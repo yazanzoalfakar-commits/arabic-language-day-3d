@@ -69,6 +69,53 @@
   .sec{font-family:"Reem Kufi";font-weight:600;font-size:15px;color:var(--lapis);background:transparent;border:0;border-radius:999px;padding:8px 18px;min-height:40px;transition:background .25s,color .25s}
   .sec:hover{background:rgba(30,58,138,.08)}
   .sec[aria-selected="true"]{background:var(--gold);color:#FFFBF2}
+  @media (max-width:480px){ .sec{padding:8px 10px;font-size:13px} .sections{gap:2px} }
+  /* ── العربية عبر العصور: صفحة تقرير ── */
+  #eras{position:fixed;inset:0;z-index:28;overflow-y:auto;background:radial-gradient(ellipse at 50% 0%,#FBF7EE 0%,#F1E8D6 60%,#E6DCC5 100%);
+    opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .45s var(--ease),transform .45s var(--ease),visibility 0s .45s}
+  #eras.open{opacity:1;visibility:visible;transform:none;transition:opacity .45s var(--ease),transform .45s var(--ease)}
+  .eras-top{position:sticky;top:0;z-index:2;background:rgba(251,247,238,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(30,58,138,.15)}
+  .eras-bar{max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px 8px}
+  .eras-bar h2{font-family:"Reem Kufi";font-size:clamp(22px,3.4vw,30px);color:var(--ink);margin:0}
+  .eras-bar h2 span{color:var(--lapis)}
+  #eras-close{font-family:"Reem Kufi";font-size:15px;color:var(--lapis);background:#FFFBF2;border:1px solid rgba(30,58,138,.35);border-radius:999px;padding:9px 18px;min-height:44px;cursor:pointer;transition:background .2s}
+  #eras-close:hover{background:rgba(30,58,138,.08)}
+  .era-tabs{max-width:980px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;padding:6px 20px 14px;scrollbar-width:none}
+  .era-tabs::-webkit-scrollbar{display:none}
+  .era-tab{flex:none;font-family:"Reem Kufi";font-size:15px;color:var(--lapis);background:#FFFBF2;border:1px solid rgba(30,58,138,.25);border-radius:14px;padding:8px 16px;min-height:44px;cursor:pointer;text-align:center;line-height:1.3;transition:background .2s,color .2s,border-color .2s}
+  .era-tab small{display:block;font-family:"Amiri";font-size:12px;color:var(--muted)}
+  .era-tab:hover{border-color:var(--lapis)}
+  .era-tab[aria-selected="true"]{background:var(--lapis);color:#FFFBF2;border-color:var(--lapis)}
+  .era-tab[aria-selected="true"] small{color:#C9D3F0}
+  #era-article{max-width:760px;margin:0 auto;padding:34px 22px 90px;animation:eraIn .5s var(--ease)}
+  @keyframes eraIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .era-years{font-family:"Reem Kufi";color:var(--gold);font-size:15px;margin-bottom:6px}
+  .era-title{font-family:"Reem Kufi";font-size:clamp(34px,6vw,52px);color:var(--ink);line-height:1.2;margin:0 0 16px}
+  .era-lead{font-size:21px;line-height:2;color:#2A3150;margin:0 0 28px}
+  .era-fig{margin:0 0 34px}
+  .era-fig img{display:block;width:100%;max-height:440px;object-fit:contain;background:#0E1A45;border-radius:14px;box-shadow:0 14px 34px rgba(16,28,72,.18)}
+  .era-fig figcaption{font-size:14px;color:var(--muted);margin-top:8px;line-height:1.6}
+  .era-fig figcaption a{color:var(--lapis)}
+  .era-part{display:grid;gap:22px;align-items:start;margin:0 0 34px}
+  .era-part.has-img{grid-template-columns:1fr 240px}
+  .era-part h3{font-family:"Reem Kufi";font-size:24px;color:var(--lapis);margin:0 0 10px;display:flex;align-items:center;gap:10px}
+  .era-part h3::before{content:"";width:22px;height:3px;border-radius:2px;background:#D19A2A}
+  .era-part p{font-size:19px;line-height:2;color:#2A3150;margin:0}
+  .era-part .era-fig{margin:0}
+  .era-part .era-fig img{max-height:260px;border-radius:12px}
+  .era-marks{background:#FFFBF2;border:1px solid rgba(30,58,138,.15);border-radius:16px;padding:20px 24px;margin:0 0 30px}
+  .era-marks h4{font-family:"Reem Kufi";font-size:18px;color:var(--gold);margin:0 0 10px}
+  .era-marks ul{margin:0;padding:0 20px 0 0;display:grid;gap:6px}
+  .era-marks li{font-size:18px;line-height:1.8;color:#2A3150}
+  .era-marks li::marker{color:var(--lapis)}
+  .era-quote{text-align:center;font-family:"Amiri";font-size:24px;line-height:1.9;color:var(--ink);border-block:1px solid rgba(209,154,42,.6);padding:22px 10px;margin:0 0 36px}
+  .era-quote small{display:block;font-size:15px;color:var(--gold);margin-top:6px}
+  .era-next{display:flex;justify-content:space-between;gap:12px}
+  .era-next button{flex:1;font-family:"Reem Kufi";font-size:15px;color:var(--lapis);background:transparent;border:1px solid rgba(30,58,138,.35);border-radius:999px;padding:10px 14px;min-height:44px;cursor:pointer}
+  .era-next button:hover{background:rgba(30,58,138,.08)}
+  .era-next button:disabled{opacity:.35;cursor:default}
+  @media (max-width:640px){ .era-part.has-img{grid-template-columns:1fr} .era-lead{font-size:19px} .era-part p{font-size:18px} .era-quote{font-size:21px} }
+  @media (prefers-reduced-motion:reduce){ #eras,#era-article{transition:none;animation:none} }
   #dots{display:none!important}
   .dots{display:flex;gap:8px;max-width:100%;overflow-x:auto;padding:4px;scrollbar-width:none}
   .dots::-webkit-scrollbar{display:none}
@@ -156,6 +203,7 @@
     <button class="sec" data-sec="artifacts" role="tab" aria-selected="true">آثار اللغة</button>
     <button class="sec" data-sec="scholars" role="tab" aria-selected="false">علماء اللغة</button>
     <button class="sec" data-sec="poets" role="tab" aria-selected="false">الشعراء</button>
+    <button class="sec" data-sec="eras" role="tab" aria-selected="false">عبر العصور</button>
   </div>
   <div class="counter">
     <button class="arrow" id="prev" aria-label="السابق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -165,6 +213,13 @@
   <div class="dots" id="dots" role="tablist"></div>
 </nav>
 
+<section id="eras" aria-labelledby="eras-h" aria-hidden="true">
+  <div class="eras-top">
+    <div class="eras-bar"><h2 id="eras-h">العربية <span>عبر العصور</span></h2><button id="eras-close">العودة إلى المتحف</button></div>
+    <div class="era-tabs" id="era-tabs" role="tablist" aria-label="العصور"></div>
+  </div>
+  <article id="era-article" role="tabpanel" tabindex="-1"></article>
+</section>
 <div id="scrim"></div>
 <aside id="panel" aria-hidden="true" aria-labelledby="p-title" role="dialog">
   <button class="close" id="close" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -590,7 +645,141 @@ function buildDots(){
 }
 buildDots();
 // التبديل بين الأقسام
+const ERAS = [
+  { key:'jahili', name:'العصر الجاهلي', years:'قبل الإسلام · حتى ٦١٠ م',
+    hero:'File:Epitaph Imru-l-Qays Louvre AO4083.jpg', heroCap:'نقش النمارة (٣٢٨ م)، من أقدم النصوص العربية المكتوبة. متحف اللوفر',
+    lead:'كانت العربية لغة قبائل الجزيرة العربية، تحفظها الذاكرة أكثر مما تحفظها الكتابة، وكان الشعر «ديوان العرب» الذي سجّل أيامهم وأخلاقهم.',
+    parts:[
+      { h:'لغة تُحفظ بالرواية', p:'لم تكن الكتابة منتشرة، فاعتمد العرب على الرواة الذين يحفظون آلاف الأبيات وينقلونها جيلًا بعد جيل. ومن أقدم ما وصلنا مكتوبًا نقش النمارة، وهو بلغة عربية لكن بحرف نبطي.' },
+      { h:'الأسواق والمعلّقات', p:'كانت أسواق مثل عكاظ ومجنّة وذي المجاز ملتقى للتجارة والشعر، يتنافس فيها الشعراء أمام الناس. ومن أجود قصائدهم المعلّقات، ويُروى أنها سُمّيت بذلك لأنها عُلّقت على الكعبة تقديرًا لها.',
+        img:'File:Antarah on horse.jpg', cap:'عنترة بن شداد، صاحب إحدى المعلّقات، في لوحة شعبية' }
+    ],
+    marks:['ثراء الألفاظ وتعدد اللهجات بين القبائل','الشعر العمودي بأوزانه وقوافيه','الخطابة والأمثال والحِكَم'],
+    quote:'ومهما تكنْ عند امرئٍ من خليقةٍ<br>وإنْ خالَها تخفى على الناسِ تُعلَمِ', qby:'زهير بن أبي سلمى' },
+
+  { key:'islam', name:'صدر الإسلام', years:'٦١٠ – ٦٦١ م',
+    hero:'File:Birmingham Quran manuscript.jpg', heroCap:'مخطوطة برمنغهام، من أقدم أوراق المصحف الباقية',
+    lead:'نزل القرآن الكريم بلسان عربي مبين، فصار أعلى نموذج للبيان العربي، وحمل العربية من الجزيرة إلى العالم.',
+    parts:[
+      { h:'القرآن يجمع اللسان', p:'توحّدت العربية حول لغة القرآن، فصارت مرجعًا للفصاحة فوق اختلاف لهجات القبائل. وبدأ تدوينه في الصحف، ثم جُمع في مصحف واحد زمن الخليفة عثمان بن عفان.',
+        img:'File:Cave Hira.jpg', cap:'غار حراء قرب مكة المكرمة، حيث نزل أول الوحي' },
+      { h:'بداية التدوين', p:'انتشرت الكتابة لتدوين الوحي والرسائل والدواوين، وكان الخط يُكتب يومها بلا نقط ولا تشكيل تقريبًا، ويعتمد القارئ على حفظه وفهمه.' }
+    ],
+    marks:['الخطابة والرسائل النبوية','شعر حسّان بن ثابت «شاعر الرسول»','انتشار العربية مع الفتوحات'],
+    quote:'﴿إِنَّا أَنزَلْنَاهُ قُرْآنًا عَرَبِيًّا لَّعَلَّكُمْ تَعْقِلُونَ﴾', qby:'سورة يوسف، الآية ٢' },
+
+  { key:'umayyad', name:'العصر الأموي', years:'٦٦١ – ٧٥٠ م',
+    hero:'File:The Umayyad Mosque, Damascus, Syria.jpg', heroCap:'الجامع الأموي في دمشق، عاصمة الدولة الأموية',
+    lead:'اتسعت الدولة من الأندلس غربًا إلى حدود الصين شرقًا، فصارت العربية لغة الحكم والإدارة في أرض واسعة وشعوب كثيرة.',
+    parts:[
+      { h:'تعريب الدواوين', p:'أمر الخليفة عبد الملك بن مروان بنقل سجلات الدولة إلى العربية بدل اليونانية والفارسية، وسكّ نقودًا عليها كتابة عربية. وزُيّنت قبة الصخرة بنقش عربي طويل من أقدم النقوش في العمارة الإسلامية.',
+        img:'File:Jerusalem-2013-Temple Mount-Dome of the Rock-Detail 01.jpg', cap:'قبة الصخرة في القدس، بُنيت سنة ٧٢ هـ / ٦٩١ م' },
+      { h:'النقط والتشكيل', p:'لما كثر الداخلون في العربية ظهر اللحن، فوضع أبو الأسود الدؤلي نقط الإعراب، ثم أُضيف نقط الإعجام لتمييز الحروف المتشابهة مثل الباء والتاء والثاء.' }
+    ],
+    marks:['النقائض بين جرير والفرزدق','الغزل العذري عند جميل بثينة وقيس بن الملوّح','بدايات النحو في البصرة والكوفة'],
+    quote:'إنّ العيونَ التي في طرفِها حَوَرٌ<br>قتلْنَنا ثمّ لم يُحيينَ قتلانا', qby:'جرير' },
+
+  { key:'abbasid', name:'العصر العباسي', years:'٧٥٠ – ١٢٥٨ م',
+    hero:'File:Maqamat al-Hariri, folio 86r (detail).jpg', heroCap:'صفحة من «مقامات الحريري» رسمها يحيى الواسطي سنة ١٢٣٧ م',
+    lead:'العصر الذهبي للعربية: صارت لغة العلم والفلسفة في العالم، وكانت بغداد عاصمة المعرفة.',
+    parts:[
+      { h:'الترجمة وبيت الحكمة', p:'ترجم العلماء كتب اليونان والفرس والهند إلى العربية، فاتسعت ألفاظها لعلوم الطب والفلك والرياضيات. ومن هنا انتقلت كلمات عربية إلى لغات العالم مثل «الجبر» و«الخوارزمية».',
+        img:'File:Bodleian MS. Huntington 214 roll332 frame36.jpg', cap:'صفحة من كتاب «الجبر والمقابلة» للخوارزمي' },
+      { h:'علوم اللغة تكتمل', p:'وضع الخليل معجم «العين» وعلم العروض، وكتب سيبويه «الكتاب» في النحو، وأبدع الجاحظ في النثر. وانتشر الورق بدل الرَّق، فكثرت الكتب والمكتبات.' }
+    ],
+    marks:['شعر المتنبي وأبي تمام وأبي نواس','فن المقامات عند بديع الزمان والحريري','الخط المنسوب عند ابن مقلة وابن البوّاب'],
+    quote:'أعزُّ مكانٍ في الدُّنى سَرْجُ سابحٍ<br>وخيرُ جليسٍ في الزمانِ كتابُ', qby:'المتنبي' },
+
+  { key:'andalus', name:'الأندلس', years:'٧١١ – ١٤٩٢ م',
+    hero:'File:Nasrid motto Alhambra Granada Andalusia Spain.jpg', heroCap:'شعار بني نصر «ولا غالب إلا الله» في قصر الحمراء بغرناطة',
+    lead:'ازدهرت العربية في إسبانيا والبرتغال نحو ثمانية قرون، وصارت قرطبة من أكبر مدن العلم في أوروبا.',
+    parts:[
+      { h:'الموشّحات', p:'ابتكر الأندلسيون الموشّح، وهو شعر متعدد القوافي يُغنّى، وقد يُختم بخرجة بالعامية أو بلغة الرومانس. ومن أشهره موشح لسان الدين بن الخطيب «جادك الغيث».' },
+      { h:'جسر إلى أوروبا', p:'تُرجمت كتب عربية كثيرة إلى اللاتينية في طليطلة، ودخلت الإسبانية آلاف الكلمات من أصل عربي مثل aceite (الزيت) وalmohada (المخدّة).',
+        img:'File:Monumento a los Amantes.jpg', cap:'نصب في قرطبة يخلّد قصة ابن زيدون وولّادة' }
+    ],
+    marks:['ابن زيدون وولّادة بنت المستكفي','ابن رشد وابن حزم وابن عبد ربّه','نقوش قصر الحمراء'],
+    quote:'جادَكَ الغيثُ إذا الغيثُ همى<br>يا زمانَ الوصلِ بالأندلسِ', qby:'لسان الدين بن الخطيب' },
+
+  { key:'mamluk', name:'المماليك والعثمانيون', years:'١٢٥٠ – ١٧٩٨ م',
+    hero:"File:Periodo mamelucco, sezione dell'al-qamus al-muhit (dizionario comprensivo) di muhammad al-firuzabadi, damasco 1389.jpg", heroCap:'نسخة مملوكية من «القاموس المحيط» للفيروزآبادي، دمشق ١٣٨٩ م',
+    lead:'بعد سقوط بغداد سنة ١٢٥٨ م انتقل مركز العلم إلى القاهرة ودمشق، فكان عصر الموسوعات والمعاجم الكبرى.',
+    parts:[
+      { h:'عصر الجمع', p:'حرص العلماء على حفظ تراث العربية بعد ما ضاع منه، فألّف ابن منظور «لسان العرب»، والفيروزآبادي «القاموس المحيط»، وكتب ابن خلدون «المقدمة».',
+        img:'File:Ibn Khaldoun statue Tunis.JPG', cap:'تمثال ابن خلدون في تونس' },
+      { h:'الألفية', p:'نظم ابن مالك قواعد النحو في نحو ألف بيت، فصارت «الألفية» أشهر متن يحفظه طلاب العربية حتى اليوم.' }
+    ],
+    marks:['موسوعة «صبح الأعشى» للقلقشندي','قصيدة «البردة» للبوصيري','ازدهار فن الخط في المساجد والمخطوطات'],
+    quote:'كلامُنا لفظٌ مفيدٌ كاستقِمْ<br>واسمٌ وفعلٌ ثمّ حرفٌ الكَلِمْ', qby:'ألفية ابن مالك' },
+
+  { key:'nahda', name:'عصر النهضة', years:'القرن ١٩ – أوائل القرن ٢٠',
+    hero:'File:Al-Ahram1876.jpg', heroCap:'الصفحة الأولى من العدد الأول لصحيفة «الأهرام»، ١٨٧٦ م',
+    lead:'مع المطابع والصحف والمدارس الحديثة استيقظت العربية من جديد، وعاد الأدباء إلى كنوزها القديمة.',
+    parts:[
+      { h:'المطبعة والصحافة', p:'أُنشئت مطبعة بولاق في القاهرة في عهد محمد علي، ثم صدرت صحف مثل «الأهرام»، فصارت العربية تُقرأ في كل بيت لا في المساجد والمدارس وحدها.' },
+      { h:'تجديد اللغة', p:'وضع العلماء ألفاظًا للمخترعات الجديدة، فألّف بطرس البستاني «محيط المحيط»، وصحّح إبراهيم اليازجي أخطاء الصحافة، وأُنشئ مجمع اللغة العربية في دمشق سنة ١٩١٩ ثم في القاهرة سنة ١٩٣٢.',
+        img:"File:Al Mu'allim Butrus al-Bustani.jpg", cap:'بطرس البستاني، صاحب «محيط المحيط»' }
+    ],
+    marks:['شعراء الإحياء: البارودي وشوقي وحافظ','أدب المهجر: جبران وأبو ماضي','ولادة الرواية والمسرح العربيين'],
+    quote:'وسِعْتُ كتابَ اللهِ لفظًا وغايةً<br>وما ضِقْتُ عن آيٍ به وعِظاتِ', qby:'حافظ إبراهيم، على لسان اللغة العربية' },
+
+  { key:'modern', name:'العصر الحديث', years:'القرن ٢٠ حتى اليوم',
+    hero:'File:United Nations General Assembly Hall (3).jpg', heroCap:'قاعة الجمعية العامة للأمم المتحدة في نيويورك',
+    lead:'يتحدث العربية اليوم أكثر من ٤٠٠ مليون إنسان، وهي لغة رسمية في أكثر من عشرين دولة، وإحدى اللغات الرسمية الست في الأمم المتحدة.',
+    parts:[
+      { h:'يوم عالمي للعربية', p:'في ١٨ ديسمبر ١٩٧٣ اعتمدت الجمعية العامة للأمم المتحدة العربية لغةً رسمية سادسة لها، ولهذا يُحتفل بهذا اليوم منذ سنة ٢٠١٢ «يومًا عالميًا للغة العربية».' },
+      { h:'أدب يصل العالم', p:'ظهر الشعر الحر عند السيّاب ونازك الملائكة، ونال نجيب محفوظ جائزة نوبل للأدب سنة ١٩٨٨. ودخلت العربية الحاسوب والإنترنت بخطوطها الرقمية ولوحات مفاتيحها.',
+        img:'File:TahaHussein.jpg', cap:'طه حسين، «عميد الأدب العربي»' }
+    ],
+    marks:['الفصحى المعاصرة في الإعلام والتعليم','الرواية العربية تُترجم إلى لغات العالم','تعلّم الفصحى بجانب اللهجات المحلية'],
+    quote:'سجّلْ<br>أنا عربي', qby:'محمود درويش' },
+];
+const erasEl = document.getElementById('eras'), eraTabs = document.getElementById('era-tabs'), eraArt = document.getElementById('era-article');
+const eraPhotos = {}; let eraCur = 0, erasOpen = false, eraPhotosReq = null;
+ERAS.forEach((e,i)=>{ const b=document.createElement('button'); b.className='era-tab'; b.role='tab'; b.innerHTML=`${e.name}<small>${e.years}</small>`;
+  b.addEventListener('click',()=>showEra(i)); eraTabs.appendChild(b); });
+function eraImgs(){
+  if (eraPhotosReq) return eraPhotosReq;
+  const titles=[...new Set(ERAS.flatMap(e=>[e.hero,...e.parts.map(p=>p.img).filter(Boolean)]))];
+  const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&iiurlwidth=1100&titles='+encodeURIComponent(titles.join('|'));
+  return eraPhotosReq = fetch(u).then(r=>r.json()).then(j=>{ const norm={}; (j.query.normalized||[]).forEach(n=>norm[n.from]=n.to);
+    const pages=Object.values(j.query.pages); titles.forEach(t=>{ const ii=pages.find(p=>p.title===(norm[t]||t))?.imageinfo?.[0]; if(ii) eraPhotos[t]={src:ii.thumburl,page:ii.descriptionurl}; }); })
+    .catch(e=>{ eraPhotosReq=null; console.warn('era photos',e); });
+}
+function fig(t, cap, cls=''){ const ph=eraPhotos[t]||{};
+  return `<figure class="era-fig ${cls}"><img src="${ph.src||''}" data-t="${t.replace(/"/g,'&quot;')}" alt="${cap}" loading="lazy"><figcaption>${cap} · <a href="${ph.page||'https://commons.wikimedia.org'}" target="_blank" rel="noopener">ويكيميديا كومنز</a></figcaption></figure>`; }
+function showEra(i, focus=true){
+  eraCur = i; const e = ERAS[i];
+  [...eraTabs.children].forEach((b,k)=>{ b.setAttribute('aria-selected', k===i); if(k===i) b.scrollIntoView({inline:'center',block:'nearest',behavior:reduced?'auto':'smooth'}); });
+  eraArt.innerHTML = `<div class="era-years">${e.years}</div><h1 class="era-title">${e.name}</h1><p class="era-lead">${e.lead}</p>`
+    + fig(e.hero, e.heroCap)
+    + e.parts.map(p=>`<section class="era-part ${p.img?'has-img':''}"><div><h3>${p.h}</h3><p>${p.p}</p></div>${p.img?fig(p.img,p.cap):''}</section>`).join('')
+    + `<div class="era-marks"><h4>أبرز الملامح</h4><ul>${e.marks.map(m=>`<li>${m}</li>`).join('')}</ul></div>`
+    + `<blockquote class="era-quote">${e.quote}<small>— ${e.qby}</small></blockquote>`
+    + `<div class="era-next"><button id="era-prev" ${i===0?'disabled':''}>→ ${i>0?ERAS[i-1].name:'السابق'}</button><button id="era-nx" ${i===ERAS.length-1?'disabled':''}>${i<ERAS.length-1?ERAS[i+1].name:'التالي'} ←</button></div>`;
+  eraArt.style.animation='none'; void eraArt.offsetWidth; eraArt.style.animation='';
+  document.getElementById('era-prev').onclick=()=>showEra(i-1);
+  document.getElementById('era-nx').onclick=()=>showEra(i+1);
+  erasEl.scrollTo({top:0, behavior:'auto'});
+  if (focus) eraArt.focus({preventScroll:true});
+  eraImgs().then(()=>eraArt.querySelectorAll('img[data-t]').forEach(im=>{ const ph=eraPhotos[im.dataset.t]; if(ph && !im.getAttribute('src')){ im.src=ph.src; im.nextElementSibling.querySelector('a').href=ph.page; } }));
+}
+function openEras(){
+  if (panelOpen) closePanel();
+  erasOpen = true; erasEl.classList.add('open'); erasEl.setAttribute('aria-hidden','false');
+  document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec==='eras'));
+  history.replaceState(null, '', '#eras');
+  showEra(eraCur, false); document.getElementById('eras-close').focus({preventScroll:true});
+}
+function closeEras(){
+  erasOpen = false; erasEl.classList.remove('open'); erasEl.setAttribute('aria-hidden','true');
+  document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===SECTION));
+  history.replaceState(null, '', SECTION==='artifacts' ? location.pathname + location.search : '#'+SECTION);
+  document.querySelector('.sec[data-sec="eras"]').focus({preventScroll:true});
+}
+document.getElementById('eras-close').onclick = closeEras;
 function switchSection(key, initial=false){
+  if (key==='eras') return openEras();
   if (!initial && key===SECTION) return;
   if (panelOpen) closePanel();
   SECTION = key; ITEMS = SECTIONS[key].items; N = ITEMS.length; STEP = Math.PI*2/N;
@@ -639,6 +828,7 @@ function closePanel(){ panel.classList.remove('open'); scrim.classList.remove('s
 document.getElementById('close').onclick = closePanel; scrim.onclick = closePanel;
 
 addEventListener('keydown', e=>{
+  if (erasOpen){ if (e.key==='Escape') closeEras(); return; }
   if (e.key==='Escape' && panelOpen) return closePanel();
   if (e.target.closest && e.target.closest('#panel') && !['ArrowLeft','ArrowRight'].includes(e.key)) return;
   if (e.key==='ArrowLeft') goTo(current+1, panelOpen);   // RTL: اليسار = التالي
@@ -749,6 +939,7 @@ function tick(){
   const hk = location.hash.slice(1);
   if (SECTIONS[hk] && hk!=='artifacts'){ SECTION=hk; ITEMS=SECTIONS[hk].items; N=ITEMS.length; STEP=Math.PI*2/N; buildDots(); document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===hk)); }
   build(); buildFloaters(); loadPhotos().catch(e=>console.warn('photos',e));
+  if (hk==='eras') openEras();
   dad.material.map = glyphTexture('ض', 512, '#A8741A'); dad.material.needsUpdate = true;
   layout(); camera.position.set(0, 1.3, camera.userData.z); setCurrent(0);
   tick();
