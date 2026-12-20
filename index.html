@@ -25,8 +25,14 @@
   #loader{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#E6DDCB,#BFB49F);
     transition:opacity .8s var(--ease)}
   #loader.hide{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .8s var(--ease),visibility 0s .8s}
-  #loader .dad{font-family:"Reem Kufi";font-size:120px;color:var(--gold);animation:pulse 1.6s ease-in-out infinite}
-  #loader p{font-family:"Reem Kufi";color:var(--muted);text-align:center;margin-top:-10px}
+  .intro{display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px;max-width:760px;width:100%}
+  .intro img{width:100%;height:auto;border-radius:18px;box-shadow:0 24px 60px rgba(40,28,12,.35);animation:rise .9s var(--ease) both}
+  .intro-cap{font-family:"Reem Kufi";font-weight:600;font-size:clamp(16px,2vw,20px);color:#3A2812}
+  #enter{font-family:"Reem Kufi";font-weight:700;font-size:18px;color:#F8F0DC;background:linear-gradient(180deg,#8A6430,#5A3E1A);
+    border:0;border-radius:999px;padding:12px 34px;min-height:48px;box-shadow:0 8px 24px rgba(60,40,15,.3);transition:transform .2s,opacity .3s}
+  #enter:hover:not(:disabled){transform:translateY(-2px)}
+  #enter:disabled{opacity:.65;cursor:progress;animation:pulse 1.6s ease-in-out infinite}
+  @keyframes rise{from{opacity:0;transform:translateY(20px) scale(.97)}}
   @keyframes pulse{50%{opacity:.35;transform:scale(.94)}}
 
   /* header */
@@ -37,11 +43,10 @@
     color:var(--gold);border:1px solid rgba(107,74,31,.4);padding:4px 12px;border-radius:999px;
     background:rgba(246,239,224,.72);backdrop-filter:blur(6px)}
   .badge i{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px rgba(107,74,31,.5)}
-  h1{font-family:"Reem Kufi";font-weight:700;font-size:clamp(26px,3.6vw,48px);line-height:1.2;margin-top:10px;
-    background:linear-gradient(180deg,#6B4A1F,#2E2419);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .tagline{font-family:"Reem Kufi";font-weight:600;font-size:clamp(17px,1.8vw,24px);color:var(--gold);margin-top:4px}
-  .en{font-family:"Reem Kufi";font-weight:700;font-size:clamp(13px,1.15vw,16px);line-height:1.35;color:var(--text);margin:8px 0 6px;text-align:right}
-  .en span{font-weight:400;color:var(--muted)}
+  h1{font-family:"Reem Kufi";font-weight:700;font-size:clamp(30px,4.2vw,56px);line-height:1.2;margin-top:10px;color:#1F140A}
+  h1 span{color:#7A3E10}
+  .tagline{font-family:"Reem Kufi";font-weight:700;font-size:clamp(18px,2vw,26px);color:#3A2812;margin:6px 0 8px;
+    display:inline-block;border-bottom:3px solid #B8862F;padding-bottom:2px}
   .sub b{color:var(--gold);font-family:"Reem Kufi";font-weight:600}
   .sub{color:var(--muted);font-size:clamp(15px,1.5vw,19px);max-width:440px}
   .hint{pointer-events:auto;font-family:"Reem Kufi";font-size:13px;color:var(--muted);text-align:left;
@@ -118,16 +123,21 @@
 </script>
 </head>
 <body>
-<div id="loader" role="status"><div><div class="dad">ض</div><p>جارٍ فتح أبواب المتحف…</p></div></div>
+<div id="loader" role="dialog" aria-modal="true" aria-label="شعار اليوم العالمي للغة العربية">
+  <div class="intro">
+    <img src="assets/theme.jpg" width="610" height="325" alt="شعار اليوم العالمي للغة العربية: اللغة العربية والتنوع الثقافي، الاحتفاء بالحوار والتفاهم">
+    <p class="intro-cap">١٨ ديسمبر · اليوم العالمي للغة العربية</p>
+    <button id="enter" disabled>جارٍ فتح أبواب المتحف…</button>
+  </div>
+</div>
 
 <canvas id="scene" aria-label="حلقة ثلاثية الأبعاد تعرض آثار اللغة العربية"></canvas>
 
 <header>
   <div class="brand">
     <span class="badge"><i></i>١٨ ديسمبر · اليوم العالمي للغة العربية</span>
-    <h1>اللغة العربية<br>والتنوع الثقافي</h1>
+    <h1>اللغة العربية<br><span>والتنوع الثقافي</span></h1>
     <p class="tagline">الاحتفاء بالحوار والتفاهم</p>
-    <p class="en" lang="en" dir="ltr">Arabic Language &amp; Cultural Diversity<br><span>Celebrating Dialogue &amp; Mutual Understanding</span></p>
     <p class="sub"><b>متحف الضاد:</b> عشرون أثرًا حقيقيًا في دائرة تدور بك عبر أكثر من ألف عام من الحرف العربي، من نقوش الصحراء إلى قصائد الأندلس.</p>
   </div>
   <div class="hint"><b>اسحب</b> لتدوير الحلقة، <b>انقر</b> على أي أثر للاقتراب منه، أو استعمل الأسهم في لوحة المفاتيح.</div>
@@ -556,7 +566,9 @@ function tick(){
   dad.material.map = glyphTexture('ض', 512, '#7A5626'); dad.material.needsUpdate = true;
   layout(); camera.position.set(0, 1.3, camera.userData.z); setCurrent(0);
   tick();
-  setTimeout(()=>document.getElementById('loader').classList.add('hide'), 200);
+  const enter = document.getElementById('enter');
+  enter.disabled = false; enter.textContent = 'ادخل المتحف'; enter.focus({preventScroll:true});
+  enter.onclick = ()=>{ document.getElementById('loader').classList.add('hide'); idle = 0; document.getElementById('explore').focus({preventScroll:true}); };
 })();
 </script>
 </body>
