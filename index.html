@@ -50,6 +50,8 @@
     display:inline-block;border-bottom:3px solid #D19A2A;padding-bottom:2px}
   .sub b{color:var(--gold);font-family:"Reem Kufi";font-weight:600}
   .sub{color:var(--muted);font-size:clamp(15px,1.5vw,19px);max-width:440px}
+  .credits{margin-top:10px;padding-top:10px;border-top:1px solid rgba(30,58,138,.15);font-size:clamp(14px,1.3vw,16px);color:var(--muted)}
+  .credits b{font-family:"Reem Kufi";font-weight:600;color:var(--lapis)}
   .hint{pointer-events:auto;font-family:"Reem Kufi";font-size:13px;color:var(--muted);text-align:left;
     background:rgba(255,251,242,.72);border:1px solid rgba(30,58,138,.2);border-radius:14px;padding:10px 14px;
     backdrop-filter:blur(6px);max-width:230px}
@@ -65,21 +67,21 @@
   #explore{font-family:"Reem Kufi";font-weight:600;font-size:16px;color:#FFFBF2;background:linear-gradient(180deg,#2B4FB5,#1E3A8A);
     border:0;border-radius:999px;padding:11px 26px;min-height:44px;box-shadow:0 8px 24px rgba(30,58,138,.3);transition:transform .2s,box-shadow .2s}
   #explore:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(30,58,138,.4)}
-  .sections{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,251,242,.8);border:1px solid rgba(30,58,138,.2);backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(16,28,72,.1)}
-  .sec{font-family:"Reem Kufi";font-weight:600;font-size:15px;color:var(--lapis);background:transparent;border:0;border-radius:999px;padding:8px 18px;min-height:40px;transition:background .25s,color .25s}
+  .sections{display:flex;flex-wrap:wrap;justify-content:center;max-width:min(860px,calc(100vw - 24px));gap:4px;padding:4px;border-radius:24px;background:rgba(255,251,242,.8);border:1px solid rgba(30,58,138,.2);backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(16,28,72,.1)}
+  .sec{white-space:nowrap;font-family:"Reem Kufi";font-weight:600;font-size:15px;color:var(--lapis);background:transparent;border:0;border-radius:999px;padding:8px 18px;min-height:40px;transition:background .25s,color .25s}
   .sec:hover{background:rgba(30,58,138,.08)}
   .sec[aria-selected="true"]{background:var(--gold);color:#FFFBF2}
   @media (max-width:480px){ .sec{padding:8px 9px;font-size:12.5px} .sections{gap:1px;flex-wrap:wrap;justify-content:center;border-radius:22px;max-width:calc(100vw - 24px)} }
   /* ── العربية عبر العصور: صفحة تقرير ── */
-  #eras,#quiz{position:fixed;inset:0;z-index:28;overflow-y:auto;background:radial-gradient(ellipse at 50% 0%,#FBF7EE 0%,#F1E8D6 60%,#E6DCC5 100%);
+  #eras,#quiz,#thanks{position:fixed;inset:0;z-index:28;overflow-y:auto;background:radial-gradient(ellipse at 50% 0%,#FBF7EE 0%,#F1E8D6 60%,#E6DCC5 100%);
     opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .45s var(--ease),transform .45s var(--ease),visibility 0s .45s}
-  #eras.open,#quiz.open{opacity:1;visibility:visible;transform:none;transition:opacity .45s var(--ease),transform .45s var(--ease)}
+  #eras.open,#quiz.open,#thanks.open{opacity:1;visibility:visible;transform:none;transition:opacity .45s var(--ease),transform .45s var(--ease)}
   .eras-top{position:sticky;top:0;z-index:2;background:rgba(251,247,238,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(30,58,138,.15)}
   .eras-bar{max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px 8px}
   .eras-bar h2{font-family:"Reem Kufi";font-size:clamp(26px,4vw,36px);color:var(--ink);margin:0}
   .eras-bar h2 span{color:var(--lapis)}
-  #eras-close,#quiz-close{font-family:"Reem Kufi";font-size:15px;color:var(--lapis);background:#FFFBF2;border:1px solid rgba(30,58,138,.35);border-radius:999px;padding:9px 18px;min-height:44px;cursor:pointer;transition:background .2s}
-  #eras-close:hover,#quiz-close:hover{background:rgba(30,58,138,.08)}
+  #eras-close,#quiz-close,#thanks-close{font-family:"Reem Kufi";font-size:15px;color:var(--lapis);background:#FFFBF2;border:1px solid rgba(30,58,138,.35);border-radius:999px;padding:9px 18px;min-height:44px;cursor:pointer;transition:background .2s}
+  #eras-close:hover,#quiz-close:hover,#thanks-close:hover{background:rgba(30,58,138,.08)}
   .era-tabs{max-width:980px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;padding:6px 20px 14px;scrollbar-width:none}
   .era-tabs::-webkit-scrollbar{display:none}
   .era-tab{flex:none;font-family:"Reem Kufi";font-size:18px;color:var(--lapis);background:#FFFBF2;border:1px solid rgba(30,58,138,.25);border-radius:14px;padding:8px 16px;min-height:44px;cursor:pointer;text-align:center;line-height:1.3;transition:background .2s,color .2s,border-color .2s}
@@ -137,6 +139,22 @@
   .quiz-score small{font-size:.35em;color:var(--gold)}
   .quiz-end p{font-size:21px;line-height:1.9;color:#2A3150;margin:0 0 8px}
   .quiz-end .acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .ty{max-width:860px;margin:0 auto;padding:38px 22px 90px;text-align:center}
+  .ty-orn{width:120px;height:3px;margin:0 auto 22px;border-radius:3px;background:linear-gradient(90deg,transparent,#D19A2A,transparent)}
+  .ty-title{font-family:"Reem Kufi";font-size:clamp(40px,8vw,66px);color:var(--ink);margin:0 0 12px}
+  .ty-lead{font-size:21px;line-height:2;color:#2A3150;max-width:640px;margin:0 auto 34px}
+  .ty h3{font-family:"Reem Kufi";font-size:clamp(22px,3.4vw,28px);color:var(--lapis);margin:0 0 16px;display:flex;align-items:center;justify-content:center;gap:12px}
+  .ty h3::before,.ty h3::after{content:"";width:28px;height:2px;background:#D19A2A;border-radius:2px}
+  .ty-block{margin:0 0 38px}
+  .ty-sup{display:inline-block;background:linear-gradient(180deg,#FFFBF2,#F6EEDC);border:1px solid rgba(209,154,42,.6);border-radius:18px;padding:20px 40px;box-shadow:0 10px 26px rgba(16,28,72,.08)}
+  .ty-sup small{display:block;font-family:"Reem Kufi";color:var(--gold);font-size:16px;margin-bottom:4px}
+  .ty-sup b{font-family:"Reem Kufi";font-size:clamp(24px,4vw,32px);color:var(--ink);font-weight:700}
+  .ty-duo{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .ty-duo .ty-sup{padding:16px 30px}
+  .ty-duo .ty-sup b{font-size:clamp(21px,3.2vw,26px)}
+  .ty-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;text-align:center;padding:0;margin:0}
+  .ty-grid li{list-style:none;font-family:"Reem Kufi";font-size:18px;color:var(--ink);background:#FFFBF2;border:1px solid rgba(30,58,138,.15);border-radius:12px;padding:12px 10px}
+  .ty-end{font-family:"Amiri";font-size:24px;color:var(--lapis);margin-top:10px}
   .era-fact{background:linear-gradient(180deg,#FFFBF2,#F6EEDC);border-inline-start:4px solid #D19A2A;border-radius:12px;padding:18px 22px;margin:0 0 36px;font-size:19px;line-height:1.9;color:#2A3150}
   .era-fact b{font-family:"Reem Kufi";color:var(--gold);margin-inline-end:6px}
   .era-next{display:flex;justify-content:space-between;gap:12px}
@@ -221,6 +239,7 @@
     <h1>اللغة العربية<br><span>والتنوع الثقافي</span></h1>
     <p class="tagline">الاحتفاء بالحوار والتفاهم</p>
     <p class="sub"><b>متحف الضاد:</b> عشرون أثرًا حقيقيًا في دائرة تدور بك عبر أكثر من ألف عام من الحرف العربي، من نقوش الصحراء إلى قصائد الأندلس.</p>
+    <p class="credits">تصميم وتطوير: <b>يزن ذوالفقار يحيى</b> و<b>بسيل موفق مفتي</b></p>
   </div>
   <div class="hint"><b>اسحب</b> لتدوير الحلقة، <b>انقر</b> على أي أثر للاقتراب منه، أو استعمل الأسهم في لوحة المفاتيح.</div>
 </header>
@@ -236,6 +255,7 @@
     <button class="sec" data-sec="eras" role="tab" aria-selected="false">عبر العصور</button>
     <button class="sec" data-sec="achievements" role="tab" aria-selected="false">الإنجازات</button>
     <button class="sec" data-sec="quiz" role="tab" aria-selected="false">اختبر معلوماتك</button>
+    <button class="sec" data-sec="thanks" role="tab" aria-selected="false">شكر وتقدير</button>
   </div>
   <div class="counter">
     <button class="arrow" id="prev" aria-label="إلى اليمين"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -255,6 +275,25 @@
 <section id="quiz" aria-labelledby="quiz-h" aria-hidden="true">
   <div class="eras-top"><div class="eras-bar"><h2 id="quiz-h">اختبر <span>معلوماتك</span></h2><button id="quiz-close">العودة إلى المتحف</button></div></div>
   <div class="quiz-wrap" id="quiz-body" tabindex="-1"></div>
+</section>
+<section id="thanks" aria-labelledby="thanks-h" aria-hidden="true">
+  <div class="eras-top"><div class="eras-bar"><h2 id="thanks-h">شكر <span>وتقدير</span></h2><button id="thanks-close">العودة إلى المتحف</button></div></div>
+  <div class="ty" tabindex="-1" id="thanks-body">
+    <div class="ty-orn"></div>
+    <p class="ty-title">شكرًا لكم</p>
+    <p class="ty-lead">نشكر كل من ساهم في إخراج «متحف الضاد» احتفاءً باليوم العالمي للغة العربية، لغة الحوار والتفاهم والتنوع الثقافي.</p>
+    <div class="ty-block"><h3>بإشراف</h3><div class="ty-sup"><small>المشرف</small><b>الأستاذ عبدالعزيز العروسي</b></div></div>
+    <div class="ty-block"><h3>تصميم وتطوير الموقع</h3><div class="ty-duo"><div class="ty-sup"><b>يزن ذوالفقار يحيى</b></div><div class="ty-sup"><b>بسيل موفق مفتي</b></div></div></div>
+    <div class="ty-block"><h3>مجلس النشاط الطلابي</h3>
+      <ul class="ty-grid">
+        <li>محمد عثمان</li><li>وهيب مغثي</li><li>عبدالله جبارة</li><li>عزام الثقفي</li><li>محمد الحازمي</li>
+        <li>فهد الدوسري</li><li>رائف نادر</li><li>عبداللطيف مليباري</li><li>يزيد ماجد</li><li>محسن باعطا</li>
+        <li>أحمد الشريف</li><li>هاشم عسيري</li><li>عبدالله الحازمي</li><li>محمد النقلي</li><li>عبدالمحسن اليمانيّ</li>
+      </ul>
+    </div>
+    <div class="ty-orn"></div>
+    <p class="ty-end">وتبقى العربية… لغةً تجمعنا</p>
+  </div>
 </section>
 <div id="scrim"></div>
 <aside id="panel" aria-hidden="true" aria-labelledby="p-title" role="dialog">
@@ -952,7 +991,7 @@ function showEra(i, focus=true){
   eraImgs().then(()=>eraArt.querySelectorAll('img[data-t]').forEach(im=>{ const ph=eraPhotos[im.dataset.t]; if(ph && !im.getAttribute('src')){ im.src=ph.src; im.nextElementSibling.querySelector('a').href=ph.page; } }));
 }
 function openEras(key='eras'){
-  if (panelOpen) closePanel(); if (quizOpen) closeQuiz();
+  if (panelOpen) closePanel(); if (quizOpen) closeQuiz(); if (thanksOpen) closeThanks();
   repKey = key; buildRepTabs();
   erasOpen = true; erasEl.classList.add('open'); erasEl.setAttribute('aria-hidden','false');
   document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===key));
@@ -1025,7 +1064,7 @@ function showEnd(){
   document.getElementById('quiz-again').focus({preventScroll:true});
 }
 function openQuiz(){
-  if (panelOpen) closePanel(); if (erasOpen) closeEras();
+  if (panelOpen) closePanel(); if (erasOpen) closeEras(); if (thanksOpen) closeThanks();
   quizOpen = true; quizEl.classList.add('open'); quizEl.setAttribute('aria-hidden','false');
   document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec==='quiz'));
   history.replaceState(null, '', '#quiz');
@@ -1038,7 +1077,22 @@ function closeQuiz(){
   document.querySelector('.sec[data-sec="quiz"]').focus({preventScroll:true});
 }
 document.getElementById('quiz-close').onclick = closeQuiz;
+const thanksEl = document.getElementById('thanks'); let thanksOpen = false;
+function openThanks(){
+  if (panelOpen) closePanel(); if (erasOpen) closeEras(); if (quizOpen) closeQuiz();
+  thanksOpen = true; thanksEl.classList.add('open'); thanksEl.setAttribute('aria-hidden','false'); thanksEl.scrollTo({top:0});
+  document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec==='thanks'));
+  history.replaceState(null, '', '#thanks'); document.getElementById('thanks-close').focus({preventScroll:true});
+}
+function closeThanks(){
+  thanksOpen = false; thanksEl.classList.remove('open'); thanksEl.setAttribute('aria-hidden','true');
+  document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===SECTION));
+  history.replaceState(null, '', SECTION==='artifacts' ? location.pathname + location.search : '#'+SECTION);
+  document.querySelector('.sec[data-sec="thanks"]').focus({preventScroll:true});
+}
+document.getElementById('thanks-close').onclick = closeThanks;
 function switchSection(key, initial=false){
+  if (key==='thanks') return openThanks();
   if (key==='quiz') return openQuiz();
   if (REPORTS[key]) return openEras(key);
   if (!initial && key===SECTION) return;
@@ -1090,6 +1144,7 @@ function closePanel(){ panel.classList.remove('open'); scrim.classList.remove('s
 document.getElementById('close').onclick = closePanel; scrim.onclick = closePanel;
 
 addEventListener('keydown', e=>{
+  if (thanksOpen){ if (e.key==='Escape') closeThanks(); return; }
   if (quizOpen){ if (e.key==='Escape') closeQuiz(); return; }
   if (erasOpen){ if (e.key==='Escape') closeEras(); return; }
   if (e.key==='Escape' && panelOpen) return closePanel();
@@ -1204,6 +1259,7 @@ function tick(){
   build(); buildFloaters(); loadPhotos().catch(e=>console.warn('photos',e));
   if (REPORTS[hk]) openEras(hk);
   if (hk==='quiz') openQuiz();
+  if (hk==='thanks') openThanks();
   dad.material.map = glyphTexture('ض', 512, '#A8741A'); dad.material.needsUpdate = true;
   layout(); camera.position.set(0, 1.3, camera.userData.z); setCurrent(0);
   tick();
