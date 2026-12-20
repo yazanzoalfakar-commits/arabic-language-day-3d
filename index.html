@@ -53,12 +53,9 @@
   .credits{margin-top:8px;padding-top:8px;border-top:1px solid rgba(30,58,138,.15);font-size:clamp(13px,1.15vw,15px);color:var(--muted)}
   .credits b{font-family:"Reem Kufi";font-weight:600;color:var(--lapis)}
   .side{display:flex;align-items:flex-start;gap:12px;pointer-events:none}
-  .logo-card{pointer-events:auto;display:inline-grid;place-items:center;background:#fff;border:1px solid rgba(30,58,138,.15);border-radius:16px;padding:8px 10px;box-shadow:0 8px 22px rgba(16,28,72,.12)}
-  .school-logo{display:block;height:92px;width:auto}
-  .logo-card.sm{padding:4px 6px;border-radius:12px;box-shadow:none}
+  .logo-card{pointer-events:auto;display:inline-grid;place-items:center}
+  .school-logo{display:block;height:100px;width:auto;filter:drop-shadow(0 1px 0 rgba(255,251,242,.9))}
   .logo-card.sm .school-logo{height:46px}
-  .logo-card.ilogo{align-self:center;margin-top:4px;box-shadow:none}
-  .logo-card.ilogo .school-logo{height:70px}
   .bar-end{display:flex;align-items:center;gap:10px}
   .hint{pointer-events:auto;font-family:"Reem Kufi";font-size:13px;color:var(--muted);text-align:left;
     background:rgba(255,251,242,.72);border:1px solid rgba(30,58,138,.2);border-radius:14px;padding:10px 14px;
@@ -220,7 +217,6 @@
     header{padding:12px;gap:10px}
     .hint{display:none}
     .school-logo{height:62px}
-    .logo-card{padding:5px 6px;border-radius:12px}
     .logo-card.sm .school-logo{height:38px}
     #panel{padding:22px 20px 50px}
   }
@@ -238,7 +234,6 @@
   <div class="intro">
     <img id="intro-art" width="294" height="294" alt="شعار اليوم العالمي للغة العربية: كلمة «عربية» بخط فني فوق مربعات زخرفية ملوّنة">
     <p class="intro-cap">١٨ ديسمبر · اليوم العالمي للغة العربية</p>
-    <span class="logo-card ilogo"><img class="school-logo" src="assets/school-logo.webp" alt="شعار مدارس الفرسان الأهلية" width="210" height="280"></span>
     <button id="enter" disabled>جارٍ فتح أبواب المتحف…</button>
   </div>
 </div>
@@ -255,7 +250,7 @@
   </div>
   <div class="side">
   <div class="hint"><b>اسحب</b> لتدوير الحلقة، <b>انقر</b> على أي أثر للاقتراب منه، أو استعمل الأسهم في لوحة المفاتيح.</div>
-  <div class="logo-card"><img class="school-logo" src="assets/school-logo.webp" alt="شعار مدارس الفرسان الأهلية" width="210" height="280"></div>
+  <div class="logo-card"><img class="school-logo" src="assets/school-logo.png" alt="شعار مدارس الفرسان الأهلية" width="138" height="237"></div>
   </div>
 </header>
 
@@ -282,17 +277,17 @@
 
 <section id="eras" aria-labelledby="eras-h" aria-hidden="true">
   <div class="eras-top">
-    <div class="eras-bar"><h2 id="eras-h">العربية <span>عبر العصور</span></h2><div class="bar-end"><button id="eras-close">العودة إلى المتحف</button><span class="logo-card sm"><img class="school-logo" src="assets/school-logo.webp" alt="شعار مدارس الفرسان الأهلية" width="210" height="280"></span></div></div>
+    <div class="eras-bar"><h2 id="eras-h">العربية <span>عبر العصور</span></h2><div class="bar-end"><button id="eras-close">العودة إلى المتحف</button><span class="logo-card sm"><img class="school-logo" src="assets/school-logo.png" alt="شعار مدارس الفرسان الأهلية" width="138" height="237"></span></div></div>
     <div class="era-tabs" id="era-tabs" role="tablist" aria-label="العصور"></div>
   </div>
   <article id="era-article" role="tabpanel" tabindex="-1"></article>
 </section>
 <section id="quiz" aria-labelledby="quiz-h" aria-hidden="true">
-  <div class="eras-top"><div class="eras-bar"><h2 id="quiz-h">اختبر <span>معلوماتك</span></h2><div class="bar-end"><button id="quiz-close">العودة إلى المتحف</button><span class="logo-card sm"><img class="school-logo" src="assets/school-logo.webp" alt="شعار مدارس الفرسان الأهلية" width="210" height="280"></span></div></div></div>
+  <div class="eras-top"><div class="eras-bar"><h2 id="quiz-h">اختبر <span>معلوماتك</span></h2><div class="bar-end"><button id="quiz-close">العودة إلى المتحف</button><span class="logo-card sm"><img class="school-logo" src="assets/school-logo.png" alt="شعار مدارس الفرسان الأهلية" width="138" height="237"></span></div></div></div>
   <div class="quiz-wrap" id="quiz-body" tabindex="-1"></div>
 </section>
 <section id="thanks" aria-labelledby="thanks-h" aria-hidden="true">
-  <div class="eras-top"><div class="eras-bar"><h2 id="thanks-h">شكر <span>وتقدير</span></h2><div class="bar-end"><button id="thanks-close">العودة إلى المتحف</button><span class="logo-card sm"><img class="school-logo" src="assets/school-logo.webp" alt="شعار مدارس الفرسان الأهلية" width="210" height="280"></span></div></div></div>
+  <div class="eras-top"><div class="eras-bar"><h2 id="thanks-h">شكر <span>وتقدير</span></h2><div class="bar-end"><button id="thanks-close">العودة إلى المتحف</button><span class="logo-card sm"><img class="school-logo" src="assets/school-logo.png" alt="شعار مدارس الفرسان الأهلية" width="138" height="237"></span></div></div></div>
   <div class="ty" tabindex="-1" id="thanks-body">
     <div class="ty-orn"></div>
     <p class="ty-title">شكرًا لكم</p>
