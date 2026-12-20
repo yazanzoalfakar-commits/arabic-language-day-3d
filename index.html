@@ -10,27 +10,27 @@
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Reem+Kufi:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --night:#D6CCB8; --night-2:#BDB29C; --gold:#6B4A1F; --gold-soft:#5A3E1A;
-    --parch:#FBF5E6; --ink:#2B1D0E; --text:#2E2419; --muted:#4F4536;
+    --night:#F1E9D8; --night-2:#E2D7BF; --gold:#9A4508; --gold-soft:#1E3A8A; --lapis:#1E3A8A;
+    --parch:#FFFBF2; --ink:#16203F; --text:#16203F; --muted:#4A5068;
     --ease: cubic-bezier(.22,1,.36,1);
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;background:radial-gradient(ellipse at 50% 35%,#E6DDCB 0%,#D2C7B1 45%,#A89E8C 100%);color:var(--text);overflow:hidden;
+  html,body{height:100%;background:radial-gradient(ellipse at 50% 35%,#FBF7EE 0%,#F1E8D6 50%,#D8CDB6 100%);color:var(--text);overflow:hidden;
     font-family:"Amiri",serif;font-size:16px;line-height:1.6}
   #scene{position:fixed;inset:0;display:block;touch-action:none}
   button{font-family:inherit;cursor:pointer}
   :focus-visible{outline:2px solid var(--gold-soft);outline-offset:3px;border-radius:8px}
 
   /* loader */
-  #loader{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#E6DDCB,#BFB49F);
+  #loader{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#FBF7EE,#E6DCC6);
     transition:opacity .8s var(--ease)}
   #loader.hide{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .8s var(--ease),visibility 0s .8s}
   .intro{display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px;max-width:760px;width:100%}
-  .intro img{width:min(420px,78vw,52vh);height:auto;filter:drop-shadow(0 2px 1px rgba(40,28,12,.35)) drop-shadow(0 18px 30px rgba(40,28,12,.3));opacity:0}
+  .intro img{width:min(420px,78vw,52vh);height:auto;filter:drop-shadow(0 2px 1px rgba(16,28,72,.35)) drop-shadow(0 18px 30px rgba(16,28,72,.3));opacity:0}
   .intro img.ready{animation:rise .9s var(--ease) both;opacity:1}
-  .intro-cap{font-family:"Reem Kufi";font-weight:600;font-size:clamp(16px,2vw,20px);color:#3A2812}
-  #enter{font-family:"Reem Kufi";font-weight:700;font-size:18px;color:#F8F0DC;background:linear-gradient(180deg,#8A6430,#5A3E1A);
-    border:0;border-radius:999px;padding:12px 34px;min-height:48px;box-shadow:0 8px 24px rgba(60,40,15,.3);transition:transform .2s,opacity .3s}
+  .intro-cap{font-family:"Reem Kufi";font-weight:600;font-size:clamp(16px,2vw,20px);color:#1E3A8A}
+  #enter{font-family:"Reem Kufi";font-weight:700;font-size:18px;color:#FFFBF2;background:linear-gradient(180deg,#2B4FB5,#1E3A8A);
+    border:0;border-radius:999px;padding:12px 34px;min-height:48px;box-shadow:0 8px 24px rgba(30,58,138,.3);transition:transform .2s,opacity .3s}
   #enter:hover:not(:disabled){transform:translateY(-2px)}
   #enter:disabled{opacity:.65;cursor:progress;animation:pulse 1.6s ease-in-out infinite}
   @keyframes rise{from{opacity:0;transform:translateY(20px) scale(.97)}}
@@ -39,69 +39,69 @@
   /* header */
   header{position:fixed;top:0;inset-inline:0;z-index:10;padding:22px 28px;display:flex;
     justify-content:space-between;align-items:flex-start;pointer-events:none;gap:16px}
-  .brand{pointer-events:auto;background:rgba(234,226,209,.86);border:1px solid rgba(107,74,31,.18);border-radius:18px;padding:14px 18px;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(60,45,25,.12);max-width:480px}
+  .brand{pointer-events:auto;background:rgba(255,251,242,.9);border:1px solid rgba(30,58,138,.18);border-radius:18px;padding:14px 18px;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(16,28,72,.12);max-width:480px}
   .badge{display:inline-flex;align-items:center;gap:8px;font-family:"Reem Kufi";font-size:13px;
-    color:var(--gold);border:1px solid rgba(107,74,31,.4);padding:4px 12px;border-radius:999px;
-    background:rgba(246,239,224,.72);backdrop-filter:blur(6px)}
-  .badge i{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px rgba(107,74,31,.5)}
-  h1{font-family:"Reem Kufi";font-weight:700;font-size:clamp(30px,4.2vw,56px);line-height:1.2;margin-top:10px;color:#1F140A}
-  h1 span{color:#7A3E10}
-  .tagline{font-family:"Reem Kufi";font-weight:700;font-size:clamp(18px,2vw,26px);color:#3A2812;margin:6px 0 8px;
-    display:inline-block;border-bottom:3px solid #B8862F;padding-bottom:2px}
+    color:var(--gold);border:1px solid rgba(30,58,138,.4);padding:4px 12px;border-radius:999px;
+    background:rgba(255,251,242,.72);backdrop-filter:blur(6px)}
+  .badge i{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px rgba(30,58,138,.5)}
+  h1{font-family:"Reem Kufi";font-weight:700;font-size:clamp(30px,4.2vw,56px);line-height:1.2;margin-top:10px;color:#16203F}
+  h1 span{color:#1E3A8A}
+  .tagline{font-family:"Reem Kufi";font-weight:700;font-size:clamp(18px,2vw,26px);color:#9A4508;margin:6px 0 8px;
+    display:inline-block;border-bottom:3px solid #D19A2A;padding-bottom:2px}
   .sub b{color:var(--gold);font-family:"Reem Kufi";font-weight:600}
   .sub{color:var(--muted);font-size:clamp(15px,1.5vw,19px);max-width:440px}
   .hint{pointer-events:auto;font-family:"Reem Kufi";font-size:13px;color:var(--muted);text-align:left;
-    background:rgba(246,239,224,.72);border:1px solid rgba(90,62,26,.2);border-radius:14px;padding:10px 14px;
+    background:rgba(255,251,242,.72);border:1px solid rgba(30,58,138,.2);border-radius:14px;padding:10px 14px;
     backdrop-filter:blur(6px);max-width:230px}
   .hint b{color:var(--gold-soft);font-weight:600}
 
   /* ring nav */
   nav{position:fixed;bottom:0;inset-inline:0;z-index:10;padding:0 16px 20px;display:flex;flex-direction:column;align-items:center;gap:12px}
   .counter{font-family:"Reem Kufi";color:var(--gold-soft);font-size:15px;display:flex;align-items:center;gap:14px}
-  .counter .arrow{width:44px;height:44px;border-radius:50%;border:1px solid rgba(107,74,31,.45);
-    background:rgba(246,239,224,.75);color:var(--gold);display:grid;place-items:center;transition:background .2s,transform .2s}
-  .counter .arrow:hover{background:rgba(107,74,31,.15);transform:scale(1.06)}
+  .counter .arrow{width:44px;height:44px;border-radius:50%;border:1px solid rgba(30,58,138,.45);
+    background:rgba(255,251,242,.75);color:var(--gold);display:grid;place-items:center;transition:background .2s,transform .2s}
+  .counter .arrow:hover{background:rgba(30,58,138,.15);transform:scale(1.06)}
   .counter .arrow svg{width:20px;height:20px}
-  #explore{font-family:"Reem Kufi";font-weight:600;font-size:16px;color:#F8F0DC;background:linear-gradient(180deg,#8A6430,#5A3E1A);
-    border:0;border-radius:999px;padding:11px 26px;min-height:44px;box-shadow:0 8px 24px rgba(60,40,15,.3);transition:transform .2s,box-shadow .2s}
-  #explore:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(60,40,15,.4)}
+  #explore{font-family:"Reem Kufi";font-weight:600;font-size:16px;color:#FFFBF2;background:linear-gradient(180deg,#2B4FB5,#1E3A8A);
+    border:0;border-radius:999px;padding:11px 26px;min-height:44px;box-shadow:0 8px 24px rgba(30,58,138,.3);transition:transform .2s,box-shadow .2s}
+  #explore:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(30,58,138,.4)}
   .dots{display:flex;gap:8px;max-width:100%;overflow-x:auto;padding:4px;scrollbar-width:none}
   .dots::-webkit-scrollbar{display:none}
-  .dot{flex:0 0 auto;font-family:"Reem Kufi";font-size:14px;color:var(--muted);background:rgba(246,239,224,.75);
-    border:1px solid rgba(90,62,26,.2);border-radius:999px;padding:8px 14px;min-height:40px;white-space:nowrap;
+  .dot{flex:0 0 auto;font-family:"Reem Kufi";font-size:14px;color:var(--muted);background:rgba(255,251,242,.75);
+    border:1px solid rgba(30,58,138,.2);border-radius:999px;padding:8px 14px;min-height:40px;white-space:nowrap;
     transition:color .25s,border-color .25s,background .25s;backdrop-filter:blur(6px)}
-  .dot:hover{color:var(--text);border-color:rgba(107,74,31,.4)}
-  .dot[aria-current="true"]{color:var(--night);background:var(--gold);border-color:var(--gold)}
+  .dot:hover{color:var(--text);border-color:rgba(30,58,138,.4)}
+  .dot[aria-current="true"]{color:#FFFBF2;background:var(--lapis);border-color:var(--lapis)}
 
   /* detail panel */
-  #panel{position:fixed;top:0;bottom:0;right:0;z-index:30;width:min(520px,100%);background:linear-gradient(180deg,#F3EBD8,#E4D7BC);
-    border-left:1px solid rgba(107,74,31,.3);transform:translateX(105%);transition:transform .6s var(--ease);
-    overflow-y:auto;padding:30px 34px 60px;box-shadow:-30px 0 80px rgba(60,45,25,.35)}
+  #panel{position:fixed;top:0;bottom:0;right:0;z-index:30;width:min(520px,100%);background:linear-gradient(180deg,#FFFBF2,#F3EBDB);
+    border-left:1px solid rgba(30,58,138,.3);transform:translateX(105%);transition:transform .6s var(--ease);
+    overflow-y:auto;padding:30px 34px 60px;box-shadow:-30px 0 80px rgba(16,28,72,.35)}
   #panel.open{transform:none}
-  #panel .close{position:sticky;top:0;float:left;width:44px;height:44px;border-radius:50%;border:1px solid rgba(107,74,31,.4);
-    background:#FBF5E6;color:var(--gold);display:grid;place-items:center}
+  #panel .close{position:sticky;top:0;float:left;width:44px;height:44px;border-radius:50%;border:1px solid rgba(30,58,138,.4);
+    background:#FFFBF2;color:var(--lapis);display:grid;place-items:center}
   #panel .close svg{width:18px;height:18px}
   .p-fig{margin:56px 0 18px}
-  .p-fig img{width:100%;max-height:340px;object-fit:contain;background:#2C241B;border:1px solid rgba(107,74,31,.4);border-radius:10px;display:block}
+  .p-fig img{width:100%;max-height:340px;object-fit:contain;background:#0E1A45;border:1px solid rgba(30,58,138,.4);border-radius:10px;display:block}
   .p-fig img[src=""]{display:none}
   .p-fig figcaption{font-size:13px;color:var(--muted);margin-top:6px}
   .p-fig a{color:var(--gold-soft)}
   .p-era{font-family:"Reem Kufi";color:var(--gold);font-size:14px;letter-spacing:.3px}
-  .p-title{font-family:"Reem Kufi";font-size:clamp(30px,4vw,40px);line-height:1.25;margin:6px 0 4px;color:#2E2419}
+  .p-title{font-family:"Reem Kufi";font-size:clamp(30px,4vw,40px);line-height:1.25;margin:6px 0 4px;color:#16203F}
   .p-place{color:var(--muted);font-size:16px;display:flex;align-items:center;gap:6px}
   .p-place svg{width:16px;height:16px;color:var(--gold)}
   .verse{margin:26px 0;padding:24px 22px;border-radius:14px;background:var(--parch);color:var(--ink);text-align:center;
     font-size:clamp(21px,2.4vw,25px);line-height:2;position:relative;box-shadow:inset 0 0 0 1px #c9ad74, inset 0 0 0 6px var(--parch), inset 0 0 0 7px #c9ad74}
   .verse small{display:block;font-size:15px;color:#6b5636;margin-top:6px}
-  .p-body p{font-size:18px;line-height:1.9;color:#3A3024;margin-bottom:14px}
-  .fact{margin-top:20px;border-right:3px solid var(--gold);padding:12px 16px;background:rgba(107,74,31,.08);border-radius:8px 0 0 8px}
+  .p-body p{font-size:18px;line-height:1.9;color:#2A3150;margin-bottom:14px}
+  .fact{margin-top:20px;border-right:3px solid var(--gold);padding:12px 16px;background:rgba(30,58,138,.08);border-radius:8px 0 0 8px}
   .fact h3{font-family:"Reem Kufi";font-size:15px;color:var(--gold);margin-bottom:4px}
   .fact p{font-size:17px;margin:0}
   .p-nav{display:flex;justify-content:space-between;margin-top:28px;gap:12px}
-  .p-nav button{flex:1;font-family:"Reem Kufi";font-size:14px;color:var(--gold-soft);background:transparent;border:1px solid rgba(107,74,31,.35);
+  .p-nav button{flex:1;font-family:"Reem Kufi";font-size:14px;color:var(--gold-soft);background:transparent;border:1px solid rgba(30,58,138,.35);
     border-radius:12px;padding:10px;min-height:44px;transition:background .2s}
-  .p-nav button:hover{background:rgba(107,74,31,.12)}
-  #scrim{position:fixed;inset:0;z-index:20;background:rgba(46,36,25,.3);opacity:0;pointer-events:none;transition:opacity .5s}
+  .p-nav button:hover{background:rgba(30,58,138,.12)}
+  #scrim{position:fixed;inset:0;z-index:20;background:rgba(16,24,56,.3);opacity:0;pointer-events:none;transition:opacity .5s}
   #scrim.show{opacity:1;pointer-events:auto}
 
   /* about strip */
@@ -288,7 +288,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
 const scene = new THREE.Scene();
 scene.background = null;
-scene.fog = new THREE.FogExp2(0xCFC4AE, 0.018);
+scene.fog = new THREE.FogExp2(0xEFE6D3, 0.018);
 const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 0.1, 200);
 
 scene.add(new THREE.AmbientLight(0xfff4e0, 1.4));
@@ -311,14 +311,14 @@ const GOLD='#D9B25F';
 function drawCard(ctx, a, i, img){
   const W=640, H=900;
   ctx.direction='rtl'; ctx.textAlign='center'; ctx.textBaseline='middle';
-  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#3A2E21'); g.addColorStop(1,'#211A12');
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#1F3678'); g.addColorStop(1,'#0E1A45');
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   ctx.strokeStyle=GOLD; ctx.lineWidth=4; ctx.strokeRect(16,16,W-32,H-32);
   ctx.lineWidth=1.5; ctx.strokeRect(28,28,W-56,H-56);
   [[28,28],[W-28,28],[28,H-28],[W-28,H-28]].forEach(([x,y])=>star(ctx,x,y,18,GOLD));
   // إطار الصورة
   const fx=50, fy=50, fw=W-100, fh=590;
-  ctx.fillStyle='#16110B'; ctx.fillRect(fx,fy,fw,fh);
+  ctx.fillStyle='#0A1333'; ctx.fillRect(fx,fy,fw,fh);
   if (img){
     const s=Math.min(fw/img.width, fh/img.height), w=img.width*s, h=img.height*s;
     // خلفية ضبابية من الصورة نفسها
@@ -332,9 +332,9 @@ function drawCard(ctx, a, i, img){
   ctx.strokeStyle=GOLD; ctx.lineWidth=2; ctx.strokeRect(fx,fy,fw,fh);
   // النصوص
   ctx.fillStyle=GOLD; ctx.font='600 22px "Reem Kufi"'; ctx.fillText('الأثر '+toAr(i+1)+' من '+toAr(N), W/2, 672);
-  ctx.fillStyle='#F3E7C9'; ctx.font='700 46px "Reem Kufi"';
+  ctx.fillStyle='#FFF6DE'; ctx.font='700 46px "Reem Kufi"';
   const tl = wrap(ctx, a.title, W-110); tl.slice(0,2).forEach((l,k)=>ctx.fillText(l, W/2, 730 + k*54 - (Math.min(tl.length,2)-1)*27));
-  ctx.fillStyle='#CDBF9F'; ctx.font='400 24px "Amiri"'; ctx.fillText(a.era, W/2, 820);
+  ctx.fillStyle='#C9D3F0'; ctx.font='400 24px "Amiri"'; ctx.fillText(a.era, W/2, 820);
 }
 function cardTexture(a, i){
   const c=document.createElement('canvas'); c.width=640; c.height=900;
@@ -378,24 +378,24 @@ function build(){
     const tex = cardTexture(a,i);
     const side = new THREE.MeshStandardMaterial({ color:0xB8913F, metalness:.8, roughness:.35 });
     const front = new THREE.MeshStandardMaterial({ map:tex, emissive:0xffffff, emissiveMap:tex, emissiveIntensity:.45, roughness:.85 });
-    const back = new THREE.MeshStandardMaterial({ color:0x3a2f22, metalness:.2, roughness:.8 });
+    const back = new THREE.MeshStandardMaterial({ color:0x14245C, metalness:.2, roughness:.8 });
     const m = new THREE.Mesh(geo, [side,side,side,side,front,back]);
     const pivot = new THREE.Group(); pivot.rotation.y = i*STEP;
     m.position.z = R; m.userData.index = i; pivot.add(m); ring.add(pivot); cards.push(m);
   });
   // الحلقة الذهبية
-  const tor = new THREE.Mesh(new THREE.TorusGeometry(R, 0.035, 12, 220), new THREE.MeshStandardMaterial({ color:0x8A6430, emissive:0x3a2810, emissiveIntensity:.5, metalness:.9, roughness:.4 }));
+  const tor = new THREE.Mesh(new THREE.TorusGeometry(R, 0.035, 12, 220), new THREE.MeshStandardMaterial({ color:0xC9952B, emissive:0x4a3410, emissiveIntensity:.5, metalness:.9, roughness:.4 }));
   tor.rotation.x = Math.PI/2; tor.position.y = -2.65; scene.add(tor);
   const tor2 = tor.clone(); tor2.scale.setScalar(1.06); tor2.position.y=-2.75; scene.add(tor2);
   // قواعد صغيرة تحت كل بطاقة
   cards.forEach((m)=>{ const b=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,.3,8), new THREE.MeshStandardMaterial({color:0xD9B25F,metalness:1,roughness:.35}));
     b.position.set(0,-2.5,0); m.add(b); });
   // أرضية عاكسة
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({ color:0xB3A68D, metalness:.05, roughness:.95 }));
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({ color:0xE6DCC5, metalness:.05, roughness:.95 }));
   floor.rotation.x = -Math.PI/2; floor.position.y = -2.8; scene.add(floor);
   // نقش زخرفي على الأرض
   const rc=document.createElement('canvas'); rc.width=rc.height=1024; const rx=rc.getContext('2d');
-  rx.translate(512,512); rx.strokeStyle='rgba(90,62,26,.55)'; rx.lineWidth=2;
+  rx.translate(512,512); rx.strokeStyle='rgba(30,58,138,.35)'; rx.lineWidth=2;
   for(let k=0;k<16;k++){ rx.rotate(Math.PI/8); rx.strokeRect(-260,-260,520,520); }
   rx.beginPath(); rx.arc(0,0,380,0,Math.PI*2); rx.stroke(); rx.beginPath(); rx.arc(0,0,420,0,Math.PI*2); rx.stroke();
   const rose = new THREE.Mesh(new THREE.PlaneGeometry(R*1.8,R*1.8), new THREE.MeshBasicMaterial({ map:new THREE.CanvasTexture(rc), transparent:true, opacity:.55, depthWrite:false }));
@@ -412,7 +412,7 @@ const starGeo = new THREE.BufferGeometry(); const SP = new Float32Array(1800*3);
 for (let k=0;k<1800;k++){ const r=40+Math.random()*60, th=Math.random()*Math.PI*2, ph=Math.acos(Math.random()*1.4-.4);
   SP[k*3]=r*Math.sin(ph)*Math.cos(th); SP[k*3+1]=r*Math.cos(ph); SP[k*3+2]=r*Math.sin(ph)*Math.sin(th); }
 starGeo.setAttribute('position', new THREE.BufferAttribute(SP,3));
-const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color:0x7A6A50, size:.22, transparent:true, opacity:.35, fog:false }));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color:0xB08A3E, size:.22, transparent:true, opacity:.35, fog:false }));
 scene.add(stars);
 
 // حروف عائمة
@@ -422,7 +422,7 @@ function buildFloaters(){
   const cache = {};
   for (let k=0;k<70;k++){
     const ch = LETTERS[k % LETTERS.length];
-    cache[ch] ??= glyphTexture(ch, 128, '#6E5434');
+    cache[ch] ??= glyphTexture(ch, 128, '#1E3A8A');
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:cache[ch], transparent:true, opacity:.15+Math.random()*.4, depthWrite:false }));
     const r = R+5 + Math.random()*16, a = Math.random()*Math.PI*2;
     s.position.set(Math.cos(a)*r, -3 + Math.random()*14, Math.sin(a)*r);
@@ -584,7 +584,7 @@ function tick(){
   const fonts = Promise.all(['700 58px "Reem Kufi"','600 26px "Reem Kufi"','400 24px "Reem Kufi"','700 50px "Amiri"','400 30px "Amiri"'].map(f=>document.fonts.load(f, 'ضاد')));
   await Promise.race([fonts, new Promise(r=>setTimeout(r, 3500))]);
   build(); buildFloaters(); loadPhotos().catch(e=>console.warn('photos',e));
-  dad.material.map = glyphTexture('ض', 512, '#7A5626'); dad.material.needsUpdate = true;
+  dad.material.map = glyphTexture('ض', 512, '#A8741A'); dad.material.needsUpdate = true;
   layout(); camera.position.set(0, 1.3, camera.userData.z); setCurrent(0);
   tick();
   const enter = document.getElementById('enter');
