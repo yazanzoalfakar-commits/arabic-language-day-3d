@@ -69,6 +69,7 @@
   .sec{font-family:"Reem Kufi";font-weight:600;font-size:15px;color:var(--lapis);background:transparent;border:0;border-radius:999px;padding:8px 18px;min-height:40px;transition:background .25s,color .25s}
   .sec:hover{background:rgba(30,58,138,.08)}
   .sec[aria-selected="true"]{background:var(--gold);color:#FFFBF2}
+  #dots{display:none!important}
   .dots{display:flex;gap:8px;max-width:100%;overflow-x:auto;padding:4px;scrollbar-width:none}
   .dots::-webkit-scrollbar{display:none}
   .dot{flex:0 0 auto;font-family:"Reem Kufi";font-size:14px;color:var(--muted);background:rgba(255,251,242,.75);
@@ -112,7 +113,6 @@
   .about{position:fixed;bottom:20px;left:24px;z-index:9;max-width:260px;font-size:14px;color:var(--muted);line-height:1.7}
   .about b{color:var(--gold-soft);font-family:"Reem Kufi";font-weight:600}
 
-  @media (min-width:901px) and (min-height:641px){ .dots{max-width:calc(100vw - 620px)} }
   @media (max-width:900px), (max-height:640px){ .about{display:none} }
   @media (max-width:640px){
     header{padding:16px}
@@ -340,10 +340,6 @@ const SCHOLARS = [
     verse:'«الأيام»<small>سيرته التي تُرجمت إلى لغات كثيرة</small>', by:'طه حسين',
     body:['فقد بصره صغيرًا، ودرس في الأزهر ثم في جامعة السوربون بفرنسا، وترأس مجمع اللغة العربية بالقاهرة في آخر سنوات حياته.'],
     fact:'رُشّح لجائزة نوبل في الأدب مرات عديدة.' },
-  { short:'بنت الشاطئ', title:'عائشة عبد الرحمن «بنت الشاطئ»', line:'أستاذة الأدب العربي، صاحبة «التفسير البياني للقرآن الكريم».', era:'١٩١٣ – ١٩٩٨ م', place:'دمياط، مصر', img:'File:Aisha-Abdel-Rahman.JPG',
-    verse:'«التفسير البياني للقرآن الكريم»<small>أشهر مؤلفاتها</small>', by:'بنت الشاطئ',
-    body:['من أوائل النساء اللواتي درّسن الأدب العربي في الجامعات، ودرست أسلوب القرآن الكريم وبيانه، ودرّست في جامعات مصر والمغرب وغيرهما.'],
-    fact:'اختارت اسم «بنت الشاطئ» لأنها نشأت على شاطئ النيل في دمياط.' },
 ];
 const SECTIONS = { artifacts:{ items:ARTIFACTS, label:'الأثر', nav:'التنقل بين الآثار' }, scholars:{ items:SCHOLARS, label:'العالِم', nav:'التنقل بين علماء اللغة' } };
 let SECTION = 'artifacts', ITEMS = ARTIFACTS;
