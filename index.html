@@ -69,7 +69,7 @@
   .sec{font-family:"Reem Kufi";font-weight:600;font-size:15px;color:var(--lapis);background:transparent;border:0;border-radius:999px;padding:8px 18px;min-height:40px;transition:background .25s,color .25s}
   .sec:hover{background:rgba(30,58,138,.08)}
   .sec[aria-selected="true"]{background:var(--gold);color:#FFFBF2}
-  @media (max-width:480px){ .sec{padding:8px 10px;font-size:13px} .sections{gap:2px} }
+  @media (max-width:480px){ .sec{padding:8px 9px;font-size:12.5px} .sections{gap:1px;flex-wrap:wrap;justify-content:center;border-radius:22px;max-width:calc(100vw - 24px)} }
   /* ── العربية عبر العصور: صفحة تقرير ── */
   #eras{position:fixed;inset:0;z-index:28;overflow-y:auto;background:radial-gradient(ellipse at 50% 0%,#FBF7EE 0%,#F1E8D6 60%,#E6DCC5 100%);
     opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .45s var(--ease),transform .45s var(--ease),visibility 0s .45s}
@@ -110,6 +110,8 @@
   .era-marks li::marker{color:var(--lapis)}
   .era-quote{text-align:center;font-family:"Amiri";font-size:24px;line-height:1.9;color:var(--ink);border-block:1px solid rgba(209,154,42,.6);padding:22px 10px;margin:0 0 36px}
   .era-quote small{display:block;font-size:15px;color:var(--gold);margin-top:6px}
+  .era-fact{background:linear-gradient(180deg,#FFFBF2,#F6EEDC);border-inline-start:4px solid #D19A2A;border-radius:12px;padding:18px 22px;margin:0 0 36px;font-size:19px;line-height:1.9;color:#2A3150}
+  .era-fact b{font-family:"Reem Kufi";color:var(--gold);margin-inline-end:6px}
   .era-next{display:flex;justify-content:space-between;gap:12px}
   .era-next button{flex:1;font-family:"Reem Kufi";font-size:15px;color:var(--lapis);background:transparent;border:1px solid rgba(30,58,138,.35);border-radius:999px;padding:10px 14px;min-height:44px;cursor:pointer}
   .era-next button:hover{background:rgba(30,58,138,.08)}
@@ -204,6 +206,7 @@
     <button class="sec" data-sec="scholars" role="tab" aria-selected="false">علماء اللغة</button>
     <button class="sec" data-sec="poets" role="tab" aria-selected="false">الشعراء</button>
     <button class="sec" data-sec="eras" role="tab" aria-selected="false">عبر العصور</button>
+    <button class="sec" data-sec="achievements" role="tab" aria-selected="false">الإنجازات</button>
   </div>
   <div class="counter">
     <button class="arrow" id="prev" aria-label="إلى اليمين"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -738,29 +741,138 @@ const ERAS = [
     marks:['الفصحى المعاصرة في الإعلام والتعليم','الرواية العربية تُترجم إلى لغات العالم','تعلّم الفصحى بجانب اللهجات المحلية'],
     quote:'سجّلْ<br>أنا عربي', qby:'محمود درويش' },
 ];
+const ACH = [
+  { key:'math', name:'الجبر والأرقام', years:'نحو ٨٢٠ م – ١٢٠٢ م',
+    hero:'File:Bodleian MS. Huntington 214 roll332 frame36.jpg', heroCap:'صفحة من «الكتاب المختصر في حساب الجبر والمقابلة» للخوارزمي',
+    lead:'من أعظم ما قدّمته العربية للعالم علمُ الجبر وطريقة الكتابة بالأرقام التي يستعملها الناس اليوم في كل مكان، من المدرسة إلى الحاسوب.',
+    parts:[
+      { h:'الخوارزمي يؤسس الجبر', p:'نحو سنة ٨٢٠ م ألّف محمد بن موسى الخوارزمي في بيت الحكمة ببغداد كتابه في «الجبر والمقابلة»، فجعل حلّ المعادلات علمًا مستقلًا له قواعد واضحة. ومن عنوان هذا الكتاب جاءت كلمة algebra في لغات أوروبا.' },
+      { h:'من «الخوارزمي» إلى «الخوارزمية»', p:'في القرن الثاني عشر تُرجم كتابه في الحساب إلى اللاتينية، وكانت الترجمة تبدأ بعبارة «Dixit Algorizmi» أي «قال الخوارزمي». ومن اسمه جاءت كلمة algorithm التي صارت اليوم أساس البرمجة وعلوم الحاسوب.',
+        img:'File:Dixit algorizmi (cropped).png', cap:'مخطوطة لاتينية تبدأ بعبارة «Dixit Algorizmi»: «قال الخوارزمي»' },
+      { h:'الأرقام والصفر يصلان إلى أوروبا', p:'أخذ العرب طريقة الأرقام والصفر عن الهند وطوّروها ونشروها، ثم نقلها الإيطالي فيبوناتشي إلى أوروبا في كتابه «كتاب الحساب» سنة ١٢٠٢ م بعد أن تعلّمها في شمال أفريقيا. فحلّت تدريجيًا محل الأرقام الرومانية الصعبة، وما زالت تُسمّى إلى اليوم «الأرقام العربية».',
+        img:'File:Liber abbaci magliab f124r.jpg', cap:'صفحة من «كتاب الحساب» لفيبوناتشي (١٢٠٢ م)' }
+    ],
+    marks:['algebra من «الجبر»','algorithm من اسم «الخوارزمي»','zero وcipher من كلمة «صِفْر»'],
+    fact:'كلمة «صِفْر» العربية هي أصل الكلمتين الإنجليزيتين zero وcipher معًا.' },
+
+  { key:'medicine', name:'الطب', years:'القرن ١٠ – القرن ١٧ م',
+    hero:'File:Avicenna canon 1597.jpg', heroCap:'افتتاحية مزخرفة من مخطوطة «القانون في الطب» لابن سينا',
+    lead:'كُتبت بالعربية موسوعات طبية ظلّت تُدرَّس في جامعات أوروبا قرونًا، ونقلت إلى العالم خبرة الأطباء في المستشفيات العربية.',
+    parts:[
+      { h:'الرازي والملاحظة الدقيقة', p:'كان أبو بكر الرازي (ت ٩٢٥ م) رئيسًا لمستشفى بغداد، وألّف موسوعة «الحاوي»، وكتب رسالة فرّق فيها بين الجدري والحصبة لأول مرة بوصف دقيق. وتُرجمت كتبه إلى اللاتينية وطُبعت في أوروبا مرات كثيرة.',
+        img:'File:Liber ad Almansorem - Contenta in hoc volumine. Wellcome L0048293.jpg', cap:'طبعة لاتينية من كتاب الرازي «المنصوري في الطب»' },
+      { h:'«القانون» لابن سينا', p:'أتمّ ابن سينا كتابه «القانون في الطب» نحو سنة ١٠٢٥ م، فجمع فيه علوم الطب في عصره بترتيب منظم. وتُرجم إلى اللاتينية في القرن الثاني عشر، وبقي مرجعًا أساسيًا في جامعات أوروبا حتى القرن السابع عشر.' },
+      { h:'الزهراوي وأدوات الجراحة', p:'في قرطبة كتب أبو القاسم الزهراوي (ت نحو ١٠١٣ م) كتابه «التصريف»، وخصّص جزءًا منه للجراحة رسم فيه أكثر من مئتي أداة جراحية. وانتقلت رسومه وطرقه إلى أوروبا بعد ترجمتها إلى اللاتينية.',
+        img:"File:Al-Zahrawi's medical treatise in Shamakhi.jpg", cap:'صفحة من كتاب الزهراوي فيها رسوم أدوات جراحية' }
+    ],
+    marks:['المستشفيات «البيمارستانات» المنظمة','الصيدلة علمًا مستقلًا عن الطب','ترجمة الكتب الطبية العربية إلى اللاتينية'],
+    fact:'طُبع «القانون» لابن سينا بالعربية في روما سنة ١٥٩٣ م، وهو من أوائل الكتب العربية المطبوعة في أوروبا.' },
+
+  { key:'astronomy', name:'الفلك وأسماء النجوم', years:'القرن ٩ – القرن ١٥ م',
+    hero:'File:Andalusian astrolabe 420 AH.jpg', heroCap:'إسطرلاب أندلسي صُنع سنة ٤٢٠ هـ / ١٠٢٩ م',
+    lead:'رصد الفلكيون العرب السماء بدقة، وصنعوا الأدوات، ووضعوا الجداول، فبقيت أسماؤهم العربية للنجوم مستعملة في علم الفلك حتى اليوم.',
+    parts:[
+      { h:'كتاب صور الكواكب', p:'سنة ٩٦٤ م أتمّ عبد الرحمن الصوفي كتاب «صور الكواكب الثابتة»، ورسم فيه الكوكبات وصحّح مواقع النجوم وألوانها. وفيه أقدم وصف مكتوب معروف لمجرّة المرأة المسلسلة (أندروميدا)، وسمّاها «اللطخة السحابية».',
+        img:'File:Kitab suwar al-kawakib al-thabita (Book of the Images of the Fixed Stars) of al-Sufi MET 18918.jpg', cap:'رسم لكوكبة من كتاب الصوفي' },
+      { h:'نجوم بأسماء عربية', p:'كثير من ألمع نجوم السماء تُعرف عالميًا بأسماء عربية: Aldebaran من «الدَّبَران»، وAltair من «الطائر»، وDeneb من «ذَنَب الدجاجة»، وRigel من «رِجل الجبّار»، وBetelgeuse من «يد الجوزاء».' },
+      { h:'الإسطرلاب والمراصد', p:'طوّر العرب الإسطرلاب لمعرفة الوقت والاتجاه ومواقع النجوم، وأُنشئت مراصد كبيرة مثل مرصد مراغة سنة ١٢٥٩ م ومرصد سمرقند. ودخلت مصطلحات فلكية عربية إلى الإنجليزية مثل azimuth من «السُّموت» وzenith من «سَمْت الرأس».' }
+    ],
+    marks:['تصحيح أرصاد بطليموس اليوناني','جداول فلكية «أزياج» دقيقة','مصطلحات عربية في لغة الفلك العالمية'],
+    fact:'يُقدَّر أن أغلب النجوم التي تحمل أسماء تقليدية في علم الفلك الحديث أسماؤها عربية الأصل.' },
+
+  { key:'optics', name:'البصريات والمنهج التجريبي', years:'نحو ١٠١١ – ١٥٧٢ م',
+    hero:'File:Thesaurus opticus Titelblatt.jpg', heroCap:'غلاف الطبعة اللاتينية لكتاب «المناظر» لابن الهيثم (١٥٧٢ م)',
+    lead:'غيّر الحسن بن الهيثم فهم العالم للضوء والرؤية، وجعل التجربة والقياس طريقًا للوصول إلى الحقيقة العلمية.',
+    parts:[
+      { h:'كيف نرى؟', p:'كان كثير من العلماء قبله يظنون أن العين تُخرج شعاعًا يلمس الأشياء. فأثبت ابن الهيثم (٩٦٥ – نحو ١٠٤٠ م) في كتابه «المناظر» أن الرؤية تحدث حين ينعكس الضوء عن الأجسام ويدخل إلى العين.' },
+      { h:'التجربة قبل الحكم', p:'لم يكتفِ ابن الهيثم بالرأي، بل صمّم تجارب يمكن تكرارها، ودرس الغرفة المظلمة التي ينفذ إليها الضوء من ثقب صغير فتتكوّن صورة مقلوبة، وهي فكرة «الكاميرا» نفسها. ولهذا يعدّه كثير من المؤرخين من روّاد المنهج العلمي التجريبي.',
+        img:'File:Kitab al-Manazir, Abu Ali Al-Hasan, 1572 (24357882068).jpg', cap:'نسخة من الطبعة اللاتينية لكتاب «المناظر» معروضة في معرض الشارقة للكتاب' },
+      { h:'أثره في أوروبا', p:'تُرجم «المناظر» إلى اللاتينية نحو سنة ١٢٠٠ م، ثم طُبع سنة ١٥٧٢ م، فقرأه علماء أوروبا مثل روجر بيكون وكبلر، وبنوا على أفكاره في علم البصريات.' }
+    ],
+    marks:['تفسير صحيح للرؤية','الغرفة المظلمة: أصل فكرة الكاميرا','التجربة المتكررة أساسًا للعلم'],
+    fact:'احتفت اليونسكو بابن الهيثم في «السنة الدولية للضوء» عام ٢٠١٥، بمرور نحو ألف عام على كتابه «المناظر».' },
+
+  { key:'translation', name:'الترجمة وحفظ تراث العالم', years:'القرن ٨ – القرن ١٣ م',
+    hero:'File:A Library in Golden Islamic Age.jpg', heroCap:'مكتبة في رسم ليحيى الواسطي من «مقامات الحريري» (١٢٣٧ م)',
+    lead:'كانت العربية جسرًا حفظ علوم اليونان والفرس والهند من الضياع، ثم سلّمها إلى أوروبا مع إضافات العلماء العرب.',
+    parts:[
+      { h:'بيت الحكمة في بغداد', p:'ازدهرت الترجمة في عهد الخليفة المأمون (٨١٣ – ٨٣٣ م)، فنُقلت إلى العربية كتب أرسطو وأفلاطون وجالينوس وإقليدس وبطليموس. وكان حنين بن إسحاق من أشهر المترجمين، يقارن بين عدة نسخ ليصل إلى أدق نص.' },
+      { h:'كتب نجت بالعربية', p:'بعض الكتب اليونانية ضاع أصلها، ولم يبق منها إلا ترجمتها العربية، مثل أجزاء من كتب جالينوس في الطب وأبولونيوس في الهندسة. ولولا العربية لما عرف العالم هذه الأعمال اليوم.' },
+      { h:'طليطلة: من العربية إلى اللاتينية', p:'بعد سنة ١٠٨٥ م صارت مدينة طليطلة في الأندلس مركزًا للترجمة من العربية إلى اللاتينية، وترجم فيها جيرارد الكريموني وحده عشرات الكتب العلمية. ومن هنا وصل كتاب بطليموس الفلكي إلى أوروبا باسمه العربي «المَجِسطي» Almagest.',
+        img:'File:Toledo Skyline Panorama, Spain - Dec 2006.jpg', cap:'مدينة طليطلة في إسبانيا، مركز الترجمة في العصور الوسطى' }
+    ],
+    marks:['ترجمة علوم اليونان والفرس والهند','حفظ كتب ضاع أصلها','نقل المعرفة إلى أوروبا عبر الأندلس وصقلية'],
+    fact:'اسم كتاب بطليموس المعروف في أوروبا Almagest مأخوذ من اسمه العربي «المجسطي».' },
+
+  { key:'philosophy', name:'الفلسفة والفكر', years:'القرن ٩ – القرن ١٧ م',
+    hero:'File:Statue of Averroes in Córdoba, Spain.jpg', heroCap:'تمثال ابن رشد في قرطبة',
+    lead:'كتب الفلاسفة العرب بالعربية شروحًا وأفكارًا أثّرت في الجامعات الأوروبية، وساعدت على قيام النهضة فيها.',
+    parts:[
+      { h:'ابن رشد «الشارح»', p:'شرح ابن رشد (١١٢٦ – ١١٩٨ م) كتب أرسطو شرحًا مفصلًا، فعرفه علماء أوروبا باسم «الشارح» Commentator. وتُرجمت شروحه إلى اللاتينية، فدُرّست في جامعات باريس وبادوفا، ونشأ تيار فكري كامل يُعرف بـ«الرشدية».' },
+      { h:'الفارابي وابن سينا', p:'لُقّب الفارابي (ت ٩٥٠ م) بـ«المعلم الثاني» بعد أرسطو، وكتب في المنطق والموسيقى والسياسة. وأثّرت كتب ابن سينا الفلسفية في كبار المفكرين الأوروبيين في العصور الوسطى.' },
+      { h:'«حي بن يقظان»', p:'كتب ابن طفيل الأندلسي قصة «حي بن يقظان» عن طفل ينشأ وحده في جزيرة ويصل بعقله إلى المعرفة. وتُرجمت إلى اللاتينية سنة ١٦٧١ م ثم إلى الإنجليزية ولغات أخرى، فلفتت أنظار المفكرين في أوروبا.' }
+    ],
+    marks:['شروح أرسطو التي دُرّست في أوروبا','المنطق والفلسفة باللغة العربية','قصص فلسفية تُرجمت إلى لغات العالم'],
+    fact:'يُعتقد أن الرسام الإيطالي رافاييل رسم ابن رشد في لوحته الشهيرة «مدرسة أثينا» (١٥٠٩ – ١٥١١ م).' },
+
+  { key:'geography', name:'الجغرافيا والرحلات', years:'١١٥٤ – ١٤٩٠ م',
+    hero:'File:TabulaRogeriana.jpg', heroCap:'خريطة الإدريسي للعالم (١١٥٤ م)، والجنوب فيها في الأعلى',
+    lead:'جاب الرحّالة والجغرافيون العرب العالم المعروف، ورسموا خرائطه ووصفوا شعوبه، فصارت كتبهم مصادر لا غنى عنها للمؤرخين حتى اليوم.',
+    parts:[
+      { h:'خريطة الإدريسي', p:'سنة ١١٥٤ م أتمّ الشريف الإدريسي لملك صقلية روجر الثاني كتاب «نزهة المشتاق في اختراق الآفاق» مع خريطة كبيرة للعالم. وبقيت خريطته من أدق خرائط العالم قرونًا، وكان الأوروبيون يعتمدون عليها.' },
+      { h:'رحلة ابن بطوطة', p:'خرج ابن بطوطة من طنجة سنة ١٣٢٥ م حاجًّا، ثم واصل السفر نحو تسعة وعشرين عامًا، فزار شمال أفريقيا والشام والجزيرة العربية والهند والصين وغيرها، وقطع أكثر من مئة ألف كيلومتر. ودوّن رحلته في كتاب «تحفة النظار».',
+        img:'File:Ibn Battuta 1325-1332.png', cap:'خريطة لجزء من رحلات ابن بطوطة بين ١٣٢٥ و١٣٣٢ م' },
+      { h:'علم البحار', p:'برع الملاحون العرب في الإبحار في المحيط الهندي بالاعتماد على النجوم والرياح الموسمية. ومن أشهرهم أحمد بن ماجد الذي ألّف نحو سنة ١٤٩٠ م كتاب «الفوائد في أصول علم البحر والقواعد».' }
+    ],
+    marks:['خرائط دقيقة للعالم المعروف','كتب رحلات تصف الشعوب والمدن','الملاحة في المحيط الهندي'],
+    fact:'الخرائط العربية القديمة كانت تضع الجنوب في الأعلى والشمال في الأسفل.' },
+
+  { key:'words', name:'كلمات عربية في لغات العالم', years:'من العصور الوسطى حتى اليوم',
+    hero:'File:Mocha Dapper 1680.jpg', heroCap:'ميناء المخا في اليمن نحو ١٦٨٠ م، ومنه أخذت قهوة «موكا» اسمها',
+    lead:'حين انتقلت العلوم والتجارة من العالم العربي، انتقلت معها كلمات عربية كثيرة صارت جزءًا من اللغات الأوروبية وغيرها.',
+    parts:[
+      { h:'من السوق والمائدة', p:'كثير من أسماء الأطعمة والسلع عربية الأصل: coffee من «قهوة»، وsugar من «سُكَّر»، وcotton من «قُطن»، وlemon من «ليمون»، وsyrup من «شراب». وقد انتقلت عبر التجارة في البحر المتوسط والأندلس.',
+        img:'File:Depiction of an Ottoman Coffeehouse.jpg', cap:'مقهى في إسطنبول أواخر القرن الثامن عشر' },
+      { h:'من العلم والإدارة', p:'من العلوم جاءت كلمات مثل alcohol من «الكُحل»، وalchemy من «الكيمياء»، وelixir من «الإكسير». ومن الإدارة والبحر جاءت admiral من «أمير البحر»، وtariff من «تعريفة»، وmagazine من «مخازن».' },
+      { h:'الإسبانية خاصة', p:'دخلت الإسبانية آلاف الكلمات من أصل عربي بعد قرون الأندلس، كثير منها يبدأ بـ«al» مثل almohada (المخدّة) وaceite (الزيت) وalcalde (القاضي). ويقول الإسبان حين يتمنّون شيئًا ojalá، وأصلها «لو شاء الله».' }
+    ],
+    marks:['أسماء أطعمة وسلع تجارية','مصطلحات في العلوم والكيمياء','آلاف الكلمات في الإسبانية والبرتغالية'],
+    fact:'كلمة safari المستعملة في لغات كثيرة جاءت إليها عبر السواحيلية من الكلمة العربية «سَفَر».' },
+];
+// صفحات التقارير: «عبر العصور» و«الإنجازات» بنفس التصميم
+const REPORTS = {
+  eras:{ title:'العربية <span>عبر العصور</span>', aria:'العصور', marks:'أبرز الملامح', items:ERAS, cur:0 },
+  achievements:{ title:'إنجازات <span>العربية</span>', aria:'الإنجازات', marks:'أثرها في العالم', items:ACH, cur:0 },
+};
 const erasEl = document.getElementById('eras'), eraTabs = document.getElementById('era-tabs'), eraArt = document.getElementById('era-article');
-const eraPhotos = {}; let eraCur = 0, erasOpen = false, eraPhotosReq = null;
-ERAS.forEach((e,i)=>{ const b=document.createElement('button'); b.className='era-tab'; b.role='tab'; b.innerHTML=`${e.name}<small>${e.years}</small>`;
-  b.addEventListener('click',()=>showEra(i)); eraTabs.appendChild(b); });
+const eraPhotos = {}; let erasOpen = false, repKey = 'eras', eraPhotosReq = null;
 function eraImgs(){
   if (eraPhotosReq) return eraPhotosReq;
-  const titles=[...new Set(ERAS.flatMap(e=>[e.hero,...e.parts.map(p=>p.img).filter(Boolean)]))];
-  const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&iiurlwidth=1100&titles='+encodeURIComponent(titles.join('|'));
-  return eraPhotosReq = fetch(u).then(r=>r.json()).then(j=>{ const norm={}; (j.query.normalized||[]).forEach(n=>norm[n.from]=n.to);
-    const pages=Object.values(j.query.pages); titles.forEach(t=>{ const ii=pages.find(p=>p.title===(norm[t]||t))?.imageinfo?.[0]; if(ii) eraPhotos[t]={src:ii.thumburl,page:ii.descriptionurl}; }); })
-    .catch(e=>{ eraPhotosReq=null; console.warn('era photos',e); });
+  const titles=[...new Set([...ERAS,...ACH].flatMap(e=>[e.hero,...e.parts.map(p=>p.img).filter(Boolean)]))];
+  const chunks=[]; for(let k=0;k<titles.length;k+=45) chunks.push(titles.slice(k,k+45));
+  return eraPhotosReq = Promise.all(chunks.map(ch=>fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&iiurlwidth=1100&titles='+encodeURIComponent(ch.join('|')))
+    .then(r=>r.json()).then(j=>{ const norm={}; (j.query.normalized||[]).forEach(n=>norm[n.from]=n.to);
+      const pages=Object.values(j.query.pages); ch.forEach(t=>{ const ii=pages.find(p=>p.title===(norm[t]||t))?.imageinfo?.[0]; if(ii) eraPhotos[t]={src:ii.thumburl,page:ii.descriptionurl}; }); })))
+    .catch(e=>{ eraPhotosReq=null; console.warn('report photos',e); });
 }
 function fig(t, cap, cls=''){ const ph=eraPhotos[t]||{};
   return `<figure class="era-fig ${cls}"><img src="${ph.src||''}" data-t="${t.replace(/"/g,'&quot;')}" alt="${cap}" loading="lazy"><figcaption>${cap} · <a href="${ph.page||'https://commons.wikimedia.org'}" target="_blank" rel="noopener">ويكيميديا كومنز</a></figcaption></figure>`; }
+function buildRepTabs(){
+  const R = REPORTS[repKey];
+  document.getElementById('eras-h').innerHTML = R.title; eraTabs.setAttribute('aria-label', R.aria); eraTabs.innerHTML='';
+  R.items.forEach((e,i)=>{ const b=document.createElement('button'); b.className='era-tab'; b.role='tab'; b.innerHTML=`${e.name}<small>${e.years}</small>`;
+    b.addEventListener('click',()=>showEra(i)); eraTabs.appendChild(b); });
+}
 function showEra(i, focus=true){
-  eraCur = i; const e = ERAS[i];
+  const R = REPORTS[repKey], L = R.items; R.cur = i; const e = L[i];
   [...eraTabs.children].forEach((b,k)=>{ b.setAttribute('aria-selected', k===i); if(k===i) b.scrollIntoView({inline:'center',block:'nearest',behavior:reduced?'auto':'smooth'}); });
   eraArt.innerHTML = `<div class="era-years">${e.years}</div><h1 class="era-title">${e.name}</h1><p class="era-lead">${e.lead}</p>`
     + fig(e.hero, e.heroCap)
     + e.parts.map(p=>`<section class="era-part ${p.img?'has-img':''}"><div><h3>${p.h}</h3><p>${p.p}</p></div>${p.img?fig(p.img,p.cap):''}</section>`).join('')
-    + `<div class="era-marks"><h4>أبرز الملامح</h4><ul>${e.marks.map(m=>`<li>${m}</li>`).join('')}</ul></div>`
-    + `<blockquote class="era-quote">${e.quote}<small>— ${e.qby}</small></blockquote>`
-    + `<div class="era-next"><button id="era-prev" ${i===0?'disabled':''}>→ ${i>0?ERAS[i-1].name:'السابق'}</button><button id="era-nx" ${i===ERAS.length-1?'disabled':''}>${i<ERAS.length-1?ERAS[i+1].name:'التالي'} ←</button></div>`;
+    + `<div class="era-marks"><h4>${R.marks}</h4><ul>${e.marks.map(m=>`<li>${m}</li>`).join('')}</ul></div>`
+    + (e.quote ? `<blockquote class="era-quote">${e.quote}<small>— ${e.qby}</small></blockquote>` : '')
+    + (e.fact ? `<aside class="era-fact"><b>هل تعلم؟</b> ${e.fact}</aside>` : '')
+    + `<div class="era-next"><button id="era-prev" ${i===0?'disabled':''}>→ ${i>0?L[i-1].name:'السابق'}</button><button id="era-nx" ${i===L.length-1?'disabled':''}>${i<L.length-1?L[i+1].name:'التالي'} ←</button></div>`;
   eraArt.style.animation='none'; void eraArt.offsetWidth; eraArt.style.animation='';
   document.getElementById('era-prev').onclick=()=>showEra(i-1);
   document.getElementById('era-nx').onclick=()=>showEra(i+1);
@@ -768,22 +880,23 @@ function showEra(i, focus=true){
   if (focus) eraArt.focus({preventScroll:true});
   eraImgs().then(()=>eraArt.querySelectorAll('img[data-t]').forEach(im=>{ const ph=eraPhotos[im.dataset.t]; if(ph && !im.getAttribute('src')){ im.src=ph.src; im.nextElementSibling.querySelector('a').href=ph.page; } }));
 }
-function openEras(){
+function openEras(key='eras'){
   if (panelOpen) closePanel();
+  repKey = key; buildRepTabs();
   erasOpen = true; erasEl.classList.add('open'); erasEl.setAttribute('aria-hidden','false');
-  document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec==='eras'));
-  history.replaceState(null, '', '#eras');
-  showEra(eraCur, false); document.getElementById('eras-close').focus({preventScroll:true});
+  document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===key));
+  history.replaceState(null, '', '#'+key);
+  showEra(REPORTS[key].cur, false); document.getElementById('eras-close').focus({preventScroll:true});
 }
 function closeEras(){
   erasOpen = false; erasEl.classList.remove('open'); erasEl.setAttribute('aria-hidden','true');
   document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===SECTION));
   history.replaceState(null, '', SECTION==='artifacts' ? location.pathname + location.search : '#'+SECTION);
-  document.querySelector('.sec[data-sec="eras"]').focus({preventScroll:true});
+  document.querySelector(`.sec[data-sec="${repKey}"]`).focus({preventScroll:true});
 }
 document.getElementById('eras-close').onclick = closeEras;
 function switchSection(key, initial=false){
-  if (key==='eras') return openEras();
+  if (REPORTS[key]) return openEras(key);
   if (!initial && key===SECTION) return;
   if (panelOpen) closePanel();
   SECTION = key; ITEMS = SECTIONS[key].items; N = ITEMS.length; STEP = Math.PI*2/N;
@@ -944,7 +1057,7 @@ function tick(){
   const hk = location.hash.slice(1);
   if (SECTIONS[hk] && hk!=='artifacts'){ SECTION=hk; ITEMS=SECTIONS[hk].items; N=ITEMS.length; STEP=Math.PI*2/N; buildDots(); document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===hk)); }
   build(); buildFloaters(); loadPhotos().catch(e=>console.warn('photos',e));
-  if (hk==='eras') openEras();
+  if (REPORTS[hk]) openEras(hk);
   dad.material.map = glyphTexture('ض', 512, '#A8741A'); dad.material.needsUpdate = true;
   layout(); camera.position.set(0, 1.3, camera.userData.z); setCurrent(0);
   tick();
