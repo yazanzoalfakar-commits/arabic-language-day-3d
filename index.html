@@ -71,15 +71,15 @@
   .sec[aria-selected="true"]{background:var(--gold);color:#FFFBF2}
   @media (max-width:480px){ .sec{padding:8px 9px;font-size:12.5px} .sections{gap:1px;flex-wrap:wrap;justify-content:center;border-radius:22px;max-width:calc(100vw - 24px)} }
   /* ── العربية عبر العصور: صفحة تقرير ── */
-  #eras{position:fixed;inset:0;z-index:28;overflow-y:auto;background:radial-gradient(ellipse at 50% 0%,#FBF7EE 0%,#F1E8D6 60%,#E6DCC5 100%);
+  #eras,#quiz{position:fixed;inset:0;z-index:28;overflow-y:auto;background:radial-gradient(ellipse at 50% 0%,#FBF7EE 0%,#F1E8D6 60%,#E6DCC5 100%);
     opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .45s var(--ease),transform .45s var(--ease),visibility 0s .45s}
-  #eras.open{opacity:1;visibility:visible;transform:none;transition:opacity .45s var(--ease),transform .45s var(--ease)}
+  #eras.open,#quiz.open{opacity:1;visibility:visible;transform:none;transition:opacity .45s var(--ease),transform .45s var(--ease)}
   .eras-top{position:sticky;top:0;z-index:2;background:rgba(251,247,238,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(30,58,138,.15)}
   .eras-bar{max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px 8px}
   .eras-bar h2{font-family:"Reem Kufi";font-size:clamp(26px,4vw,36px);color:var(--ink);margin:0}
   .eras-bar h2 span{color:var(--lapis)}
-  #eras-close{font-family:"Reem Kufi";font-size:15px;color:var(--lapis);background:#FFFBF2;border:1px solid rgba(30,58,138,.35);border-radius:999px;padding:9px 18px;min-height:44px;cursor:pointer;transition:background .2s}
-  #eras-close:hover{background:rgba(30,58,138,.08)}
+  #eras-close,#quiz-close{font-family:"Reem Kufi";font-size:15px;color:var(--lapis);background:#FFFBF2;border:1px solid rgba(30,58,138,.35);border-radius:999px;padding:9px 18px;min-height:44px;cursor:pointer;transition:background .2s}
+  #eras-close:hover,#quiz-close:hover{background:rgba(30,58,138,.08)}
   .era-tabs{max-width:980px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;padding:6px 20px 14px;scrollbar-width:none}
   .era-tabs::-webkit-scrollbar{display:none}
   .era-tab{flex:none;font-family:"Reem Kufi";font-size:18px;color:var(--lapis);background:#FFFBF2;border:1px solid rgba(30,58,138,.25);border-radius:14px;padding:8px 16px;min-height:44px;cursor:pointer;text-align:center;line-height:1.3;transition:background .2s,color .2s,border-color .2s}
@@ -110,6 +110,33 @@
   .era-marks li::marker{color:var(--lapis)}
   .era-quote{text-align:center;font-family:"Amiri";font-size:24px;line-height:1.9;color:var(--ink);border-block:1px solid rgba(209,154,42,.6);padding:22px 10px;margin:0 0 36px}
   .era-quote small{display:block;font-size:15px;color:var(--gold);margin-top:6px}
+  .quiz-wrap{max-width:720px;margin:0 auto;padding:30px 22px 80px}
+  .quiz-prog{display:flex;justify-content:space-between;align-items:center;font-family:"Reem Kufi";color:var(--gold);font-size:17px;margin-bottom:10px}
+  .quiz-bar{height:8px;border-radius:99px;background:rgba(30,58,138,.12);overflow:hidden;margin-bottom:28px}
+  .quiz-bar i{display:block;height:100%;background:linear-gradient(90deg,#D19A2A,#1E3A8A);border-radius:99px;transition:width .4s var(--ease)}
+  .quiz-q{font-family:"Reem Kufi";font-size:clamp(24px,4vw,32px);line-height:1.6;color:var(--ink);margin:0 0 22px}
+  .quiz-opts{display:grid;gap:12px}
+  .quiz-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:start;font-family:"Amiri";font-size:21px;color:#16203F;background:#FFFBF2;border:2px solid rgba(30,58,138,.2);border-radius:14px;padding:12px 18px;min-height:56px;cursor:pointer;transition:border-color .2s,background .2s,transform .15s}
+  .quiz-opt:hover:not(:disabled){border-color:var(--lapis);transform:translateY(-1px)}
+  .quiz-opt:disabled{cursor:default}
+  .quiz-opt .mk{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:"Reem Kufi";font-size:15px;background:rgba(30,58,138,.1);color:var(--lapis)}
+  .quiz-opt.ok{border-color:#1F7A4D;background:#E7F4EC}
+  .quiz-opt.ok .mk{background:#1F7A4D;color:#fff}
+  .quiz-opt.bad{border-color:#B3261E;background:#FBE9E7}
+  .quiz-opt.bad .mk{background:#B3261E;color:#fff}
+  .quiz-opt svg{width:18px;height:18px}
+  .quiz-fb{margin-top:20px;border-radius:14px;padding:16px 20px;font-size:19px;line-height:1.9;animation:eraIn .35s var(--ease)}
+  .quiz-fb b{font-family:"Reem Kufi";display:flex;align-items:center;gap:8px;font-size:20px;margin-bottom:4px}
+  .quiz-fb b svg{width:22px;height:22px}
+  .quiz-fb.ok{background:#E7F4EC;color:#14532D;border:1px solid #9FD0B3}
+  .quiz-fb.bad{background:#FBE9E7;color:#7A1A14;border:1px solid #EBB2AC}
+  .quiz-btn{font-family:"Reem Kufi";font-size:17px;color:#FFFBF2;background:linear-gradient(180deg,#2B4FB5,#1E3A8A);border:0;border-radius:999px;padding:12px 30px;min-height:48px;cursor:pointer;margin-top:22px;box-shadow:0 8px 20px rgba(16,28,72,.2)}
+  .quiz-btn.ghost{background:transparent;color:var(--lapis);border:1px solid rgba(30,58,138,.4);box-shadow:none}
+  .quiz-end{text-align:center;padding-top:20px}
+  .quiz-score{font-family:"Reem Kufi";font-size:clamp(64px,14vw,110px);line-height:1.1;color:var(--lapis);margin:10px 0}
+  .quiz-score small{font-size:.35em;color:var(--gold)}
+  .quiz-end p{font-size:21px;line-height:1.9;color:#2A3150;margin:0 0 8px}
+  .quiz-end .acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
   .era-fact{background:linear-gradient(180deg,#FFFBF2,#F6EEDC);border-inline-start:4px solid #D19A2A;border-radius:12px;padding:18px 22px;margin:0 0 36px;font-size:19px;line-height:1.9;color:#2A3150}
   .era-fact b{font-family:"Reem Kufi";color:var(--gold);margin-inline-end:6px}
   .era-next{display:flex;justify-content:space-between;gap:12px}
@@ -208,6 +235,7 @@
     <button class="sec" data-sec="scripts" role="tab" aria-selected="false">الخط العربي</button>
     <button class="sec" data-sec="eras" role="tab" aria-selected="false">عبر العصور</button>
     <button class="sec" data-sec="achievements" role="tab" aria-selected="false">الإنجازات</button>
+    <button class="sec" data-sec="quiz" role="tab" aria-selected="false">اختبر معلوماتك</button>
   </div>
   <div class="counter">
     <button class="arrow" id="prev" aria-label="إلى اليمين"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -223,6 +251,10 @@
     <div class="era-tabs" id="era-tabs" role="tablist" aria-label="العصور"></div>
   </div>
   <article id="era-article" role="tabpanel" tabindex="-1"></article>
+</section>
+<section id="quiz" aria-labelledby="quiz-h" aria-hidden="true">
+  <div class="eras-top"><div class="eras-bar"><h2 id="quiz-h">اختبر <span>معلوماتك</span></h2><button id="quiz-close">العودة إلى المتحف</button></div></div>
+  <div class="quiz-wrap" id="quiz-body" tabindex="-1"></div>
 </section>
 <div id="scrim"></div>
 <aside id="panel" aria-hidden="true" aria-labelledby="p-title" role="dialog">
@@ -920,7 +952,7 @@ function showEra(i, focus=true){
   eraImgs().then(()=>eraArt.querySelectorAll('img[data-t]').forEach(im=>{ const ph=eraPhotos[im.dataset.t]; if(ph && !im.getAttribute('src')){ im.src=ph.src; im.nextElementSibling.querySelector('a').href=ph.page; } }));
 }
 function openEras(key='eras'){
-  if (panelOpen) closePanel();
+  if (panelOpen) closePanel(); if (quizOpen) closeQuiz();
   repKey = key; buildRepTabs();
   erasOpen = true; erasEl.classList.add('open'); erasEl.setAttribute('aria-hidden','false');
   document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===key));
@@ -934,7 +966,80 @@ function closeEras(){
   document.querySelector(`.sec[data-sec="${repKey}"]`).focus({preventScroll:true});
 }
 document.getElementById('eras-close').onclick = closeEras;
+// الإجابة الصحيحة هي الخيار الأول دائمًا هنا، وتُخلط الخيارات عند العرض
+const QUIZ = [
+  { q:'في أي تاريخ اعتمدت الأمم المتحدة العربية لغةً رسمية سادسة لها؟', o:['١٨ ديسمبر ١٩٧٣','١٨ ديسمبر ٢٠١٢','٢١ فبراير ١٩٤٨','١ يناير ١٩٩٠'], why:'لهذا يُحتفل كل عام في ١٨ ديسمبر باليوم العالمي للغة العربية.' },
+  { q:'من وضع علم العروض وألّف «العين»، أول معجم عربي؟', o:['الخليل بن أحمد الفراهيدي','سيبويه','الجاحظ','ابن منظور'], why:'استخرج الخليل بحور الشعر، ورتّب معجمه «العين» على مخارج الحروف.' },
+  { q:'ما اسم كتاب سيبويه الشهير في النحو؟', o:['«الكتاب»','«الخصائص»','«لسان العرب»','«البيان والتبيين»'], why:'لم يُسمِّ سيبويه كتابه، فعُرف باسم «الكتاب» وحده.' },
+  { q:'من أول من نقط المصحف نقط الإعراب؟', o:['أبو الأسود الدؤلي','الكسائي','ابن مقلة','الخليل بن أحمد'], why:'وضع أبو الأسود نقطة حمراء فوق الحرف للفتحة، وتحته للكسرة، وأمامه للضمة.' },
+  { q:'كلمة algorithm المستعملة في البرمجة جاءت من اسم:', o:['الخوارزمي','ابن الهيثم','عبد الرحمن الصوفي','ابن سينا'], why:'كانت الترجمة اللاتينية لكتابه تبدأ بعبارة «Dixit Algorizmi»: «قال الخوارزمي».' },
+  { q:'من صاحب البيت: «الخيلُ والليلُ والبيداءُ تعرفني»؟', o:['المتنبي','أبو تمام','امرؤ القيس','أبو نواس'], why:'وعجزه: «والسيفُ والرمحُ والقرطاسُ والقلمُ».' },
+  { q:'أي خط عربي يُلقّب بـ«ملك الخطوط»؟', o:['الثلث','الرقعة','الكوفي','الديواني'], why:'الثلث أصعب الخطوط وأجملها، وتُطرّز به آيات كسوة الكعبة.' },
+  { q:'بأي خط كُتبت المصاحف الأولى على الرَّق؟', o:['الكوفي','النسخ','المغربي','النستعليق'], why:'الكوفي أقدم خطوط المصاحف، ونُسب إلى مدينة الكوفة.' },
+  { q:'من أثبت أن الرؤية تحدث حين يدخل الضوء إلى العين؟', o:['ابن الهيثم','ابن رشد','أبو بكر الرازي','الإدريسي'], why:'شرح ذلك في كتابه «المناظر»، ودرس الغرفة المظلمة التي هي أصل فكرة الكاميرا.' },
+  { q:'من رسم خريطة للعالم لملك صقلية روجر الثاني سنة ١١٥٤ م؟', o:['الشريف الإدريسي','ابن بطوطة','أحمد بن ماجد','ابن خلدون'], why:'أتمّها مع كتابه «نزهة المشتاق في اختراق الآفاق».' },
+  { q:'كتاب «القانون في الطب» الذي دُرّس في جامعات أوروبا قرونًا هو لـ:', o:['ابن سينا','الزهراوي','أبو بكر الرازي','الفارابي'], why:'أتمّه ابن سينا نحو سنة ١٠٢٥ م، وبقي مرجعًا حتى القرن السابع عشر.' },
+  { q:'«قفا نبكِ من ذكرى حبيبٍ ومنزلِ» مطلع معلّقة:', o:['امرئ القيس','عنترة بن شداد','زهير بن أبي سلمى','المتنبي'], why:'معلّقة امرئ القيس أشهر المعلّقات، ولُقّب صاحبها بـ«الملك الضِّلّيل».' },
+  { q:'من الشاعر الذي بايعه الشعراء العرب «أميرًا للشعراء» سنة ١٩٢٧؟', o:['أحمد شوقي','حافظ إبراهيم','خليل مطران','نزار قباني'], why:'ومن أشهر أبياته: «قم للمعلم وفّه التبجيلا».' },
+  { q:'الكلمة الإسبانية ojalá التي تُقال عند التمنّي أصلها العربي:', o:['«لو شاء الله»','«يا الله»','«والله»','«الحمد لله»'], why:'دخلت الإسبانية آلاف الكلمات العربية بعد قرون الأندلس.' },
+  { q:'في أي عصر ازدهر «بيت الحكمة» في بغداد وحركة الترجمة الكبرى؟', o:['العصر العباسي','العصر الأموي','عصر المماليك','عصر النهضة'], why:'ازدهرت الترجمة خاصة في عهد الخليفة المأمون (٨١٣ – ٨٣٣ م).' },
+];
+const quizEl = document.getElementById('quiz'), quizBody = document.getElementById('quiz-body');
+const ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+const ICON_BAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const LETTERS_AR = ['أ','ب','ج','د'];
+let quizOpen = false, qOrder = [], qi = 0, qScore = 0;
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function startQuiz(){ qOrder = shuffle(QUIZ.map((_,i)=>i)); qi = 0; qScore = 0; showQ(); }
+function showQ(){
+  const Q = QUIZ[qOrder[qi]], opts = shuffle(Q.o.map((t,k)=>({t, right:k===0})));
+  quizBody.innerHTML = `<div class="quiz-prog"><span>السؤال ${toAr(qi+1)} من ${toAr(QUIZ.length)}</span><span>النتيجة: ${toAr(qScore)}</span></div>
+    <div class="quiz-bar"><i style="width:${qi/QUIZ.length*100}%"></i></div>
+    <h3 class="quiz-q">${Q.q}</h3>
+    <div class="quiz-opts">${opts.map((o,k)=>`<button class="quiz-opt" data-r="${o.right?1:0}"><span class="mk">${LETTERS_AR[k]}</span><span>${o.t}</span></button>`).join('')}</div>
+    <div id="quiz-fb" aria-live="polite"></div>`;
+  quizBody.querySelectorAll('.quiz-opt').forEach(b=>b.addEventListener('click',()=>answer(b)));
+  quizEl.scrollTo({top:0}); quizBody.focus({preventScroll:true});
+}
+function answer(btn){
+  const Q = QUIZ[qOrder[qi]], right = btn.dataset.r==='1';
+  quizBody.querySelectorAll('.quiz-opt').forEach(b=>{ b.disabled = true;
+    if (b.dataset.r==='1'){ b.classList.add('ok'); b.querySelector('.mk').innerHTML = ICON_OK; } });
+  if (right) qScore++; else { btn.classList.add('bad'); btn.querySelector('.mk').innerHTML = ICON_BAD; }
+  const correct = Q.o[0], last = qi === QUIZ.length-1;
+  quizBody.querySelector('.quiz-prog span:last-child').textContent = 'النتيجة: ' + toAr(qScore);
+  quizBody.querySelector('.quiz-bar i').style.width = ((qi+1)/QUIZ.length*100) + '%';
+  document.getElementById('quiz-fb').innerHTML = `<div class="quiz-fb ${right?'ok':'bad'}"><b>${right?ICON_OK+' إجابة صحيحة!':ICON_BAD+' إجابة خاطئة'}</b>${right?'':`الإجابة الصحيحة: <strong>${correct}</strong>. `}${Q.why}</div>
+    <button class="quiz-btn" id="quiz-next">${last?'اعرض النتيجة':'السؤال التالي ←'}</button>`;
+  const nx = document.getElementById('quiz-next'); nx.onclick = ()=>{ if (last) showEnd(); else { qi++; showQ(); } };
+  nx.focus({preventScroll:true}); nx.scrollIntoView({block:'nearest', behavior: reduced?'auto':'smooth'});
+}
+function showEnd(){
+  const n = QUIZ.length, pct = qScore/n;
+  const msg = pct===1 ? 'ممتاز! أجبت عن كل الأسئلة إجابة صحيحة، أنت خبير في العربية.' : pct>=.8 ? 'رائع جدًا! معلوماتك عن العربية قوية.' : pct>=.5 ? 'جيد! تعرف الكثير، وتستطيع أن تعرف أكثر بزيارة أقسام المتحف.' : 'بداية طيبة! تجوّل في أقسام المتحف ثم أعد المحاولة.';
+  quizBody.innerHTML = `<div class="quiz-end"><div class="quiz-prog" style="justify-content:center">انتهى الاختبار</div>
+    <div class="quiz-score">${toAr(qScore)}<small> / ${toAr(n)}</small></div><p>${msg}</p>
+    <div class="acts"><button class="quiz-btn" id="quiz-again">أعد الاختبار</button><button class="quiz-btn ghost" id="quiz-back">العودة إلى المتحف</button></div></div>`;
+  document.getElementById('quiz-again').onclick = startQuiz;
+  document.getElementById('quiz-back').onclick = closeQuiz;
+  document.getElementById('quiz-again').focus({preventScroll:true});
+}
+function openQuiz(){
+  if (panelOpen) closePanel(); if (erasOpen) closeEras();
+  quizOpen = true; quizEl.classList.add('open'); quizEl.setAttribute('aria-hidden','false');
+  document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec==='quiz'));
+  history.replaceState(null, '', '#quiz');
+  startQuiz();
+}
+function closeQuiz(){
+  quizOpen = false; quizEl.classList.remove('open'); quizEl.setAttribute('aria-hidden','true');
+  document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===SECTION));
+  history.replaceState(null, '', SECTION==='artifacts' ? location.pathname + location.search : '#'+SECTION);
+  document.querySelector('.sec[data-sec="quiz"]').focus({preventScroll:true});
+}
+document.getElementById('quiz-close').onclick = closeQuiz;
 function switchSection(key, initial=false){
+  if (key==='quiz') return openQuiz();
   if (REPORTS[key]) return openEras(key);
   if (!initial && key===SECTION) return;
   if (panelOpen) closePanel();
@@ -985,6 +1090,7 @@ function closePanel(){ panel.classList.remove('open'); scrim.classList.remove('s
 document.getElementById('close').onclick = closePanel; scrim.onclick = closePanel;
 
 addEventListener('keydown', e=>{
+  if (quizOpen){ if (e.key==='Escape') closeQuiz(); return; }
   if (erasOpen){ if (e.key==='Escape') closeEras(); return; }
   if (e.key==='Escape' && panelOpen) return closePanel();
   if (e.target.closest && e.target.closest('#panel') && !['ArrowLeft','ArrowRight'].includes(e.key)) return;
@@ -1097,6 +1203,7 @@ function tick(){
   if (SECTIONS[hk] && hk!=='artifacts'){ SECTION=hk; ITEMS=SECTIONS[hk].items; N=ITEMS.length; STEP=Math.PI*2/N; buildDots(); document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===hk)); }
   build(); buildFloaters(); loadPhotos().catch(e=>console.warn('photos',e));
   if (REPORTS[hk]) openEras(hk);
+  if (hk==='quiz') openQuiz();
   dad.material.map = glyphTexture('ض', 512, '#A8741A'); dad.material.needsUpdate = true;
   layout(); camera.position.set(0, 1.3, camera.userData.z); setCurrent(0);
   tick();
