@@ -26,7 +26,8 @@
     transition:opacity .8s var(--ease)}
   #loader.hide{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .8s var(--ease),visibility 0s .8s}
   .intro{display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px;max-width:760px;width:100%}
-  .intro img{width:100%;height:auto;border-radius:18px;box-shadow:0 24px 60px rgba(40,28,12,.35);animation:rise .9s var(--ease) both}
+  .intro img{width:min(420px,78vw,52vh);height:auto;filter:drop-shadow(0 2px 1px rgba(40,28,12,.35)) drop-shadow(0 18px 30px rgba(40,28,12,.3));opacity:0}
+  .intro img.ready{animation:rise .9s var(--ease) both;opacity:1}
   .intro-cap{font-family:"Reem Kufi";font-weight:600;font-size:clamp(16px,2vw,20px);color:#3A2812}
   #enter{font-family:"Reem Kufi";font-weight:700;font-size:18px;color:#F8F0DC;background:linear-gradient(180deg,#8A6430,#5A3E1A);
     border:0;border-radius:999px;padding:12px 34px;min-height:48px;box-shadow:0 8px 24px rgba(60,40,15,.3);transition:transform .2s,opacity .3s}
@@ -125,7 +126,7 @@
 <body>
 <div id="loader" role="dialog" aria-modal="true" aria-label="شعار اليوم العالمي للغة العربية">
   <div class="intro">
-    <img src="assets/theme.jpg" width="610" height="325" alt="شعار اليوم العالمي للغة العربية: اللغة العربية والتنوع الثقافي، الاحتفاء بالحوار والتفاهم">
+    <img id="intro-art" width="294" height="294" alt="شعار اليوم العالمي للغة العربية: كلمة «عربية» بخط فني فوق مربعات زخرفية ملوّنة">
     <p class="intro-cap">١٨ ديسمبر · اليوم العالمي للغة العربية</p>
     <button id="enter" disabled>جارٍ فتح أبواب المتحف…</button>
   </div>
@@ -557,6 +558,26 @@ function tick(){
   camera.lookAt(0, .2, 0);
   renderer.render(scene, camera);
 }
+
+/* ───────────── شعار المقدمة: قصّ الرسم الأيسر من الصورة وإزالة الخلفية الكحلية ───────────── */
+(async ()=>{
+  const art = document.getElementById('intro-art');
+  try{
+    const im = new Image(); im.src = 'assets/theme.jpg'; await im.decode();
+    const sx=14, sy=16, sw=294, sh=294, bg=[0,24,62];
+    const c = document.createElement('canvas'); c.width=sw; c.height=sh;
+    const x = c.getContext('2d'); x.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+    const id = x.getImageData(0,0,sw,sh), d = id.data;
+    for (let i=0;i<d.length;i+=4){
+      const dist = Math.hypot(d[i]-bg[0], d[i+1]-bg[1], d[i+2]-bg[2]);
+      const a = Math.min(1, Math.max(0, (dist-28)/50));
+      if (a>0 && a<1) for (let k=0;k<3;k++) d[i+k] = Math.min(255, Math.max(0, (d[i+k]-bg[k]*(1-a))/a));
+      d[i+3] = Math.round(a*255);
+    }
+    x.putImageData(id,0,0); art.src = c.toDataURL('image/png');
+  } catch(e){ art.src = 'assets/theme.jpg'; }
+  art.classList.add('ready');
+})();
 
 /* ───────────── الإقلاع ───────────── */
 (async ()=>{
