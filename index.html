@@ -155,6 +155,7 @@
   <div class="sections" role="tablist" aria-label="أقسام المتحف">
     <button class="sec" data-sec="artifacts" role="tab" aria-selected="true">آثار اللغة</button>
     <button class="sec" data-sec="scholars" role="tab" aria-selected="false">علماء اللغة</button>
+    <button class="sec" data-sec="poets" role="tab" aria-selected="false">الشعراء</button>
   </div>
   <div class="counter">
     <button class="arrow" id="prev" aria-label="السابق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -341,7 +342,61 @@ const SCHOLARS = [
     body:['فقد بصره صغيرًا، ودرس في الأزهر ثم في جامعة السوربون بفرنسا، وترأس مجمع اللغة العربية بالقاهرة في آخر سنوات حياته.'],
     fact:'رُشّح لجائزة نوبل في الأدب مرات عديدة.' },
 ];
-const SECTIONS = { artifacts:{ items:ARTIFACTS, label:'الأثر', nav:'التنقل بين الآثار' }, scholars:{ items:SCHOLARS, label:'العالِم', nav:'التنقل بين علماء اللغة' } };
+const POETS = [
+  { short:'امرؤ القيس', title:'امرؤ القيس', line:['قفا نبكِ من ذكرى حبيبٍ ومنزلِ','بسِقْطِ اللِّوى بين الدَّخولِ فحَوْمَلِ'], era:'ت نحو ٥٤٠ م', place:'نجد، الجزيرة العربية', img:"File:Tomb of Imru' al-Qais in Hızırlık, Ankara, Turkey.jpg",
+    verse:'قفا نبكِ من ذكرى حبيبٍ ومنزلِ<br>بسِقْطِ اللِّوى بين الدَّخولِ فحَوْمَلِ<small>مطلع معلّقته</small>', by:'امرؤ القيس',
+    body:['«الملك الضِّلِّيل»، ابن ملك من كِندة، يُعدّ أشهر شعراء الجاهلية، ومعلّقته أشهر المعلّقات. قضى حياته يطلب ثأر أبيه المقتول، ومات في طريق عودته من بلاد الروم.'],
+    fact:'الصورة لأطلال في أنقرة يُقال إنها قبره، وهي رواية متوارثة غير مؤكدة.' },
+  { short:'أبو نواس', title:'أبو نواس', line:['دَعْ عنكَ لومي فإنّ اللومَ إغراءُ','وداوِني بالتي كانت هي الداءُ'], era:'نحو ١٤٠ – ١٩٨ هـ / ٧٥٧ – ٨١٤ م', place:'الأهواز والبصرة وبغداد', img:'File:تمثال أبو نؤاس.JPG',
+    verse:'دَعْ عنكَ لومي فإنّ اللومَ إغراءُ<br>وداوِني بالتي كانت هي الداءُ<small>من أشهر قصائده</small>', by:'أبو نواس',
+    body:['الحسن بن هانئ، شاعر العصر العباسي الأول، عاش في بغداد زمن هارون الرشيد والأمين، وجدّد في الشعر فسخر من الوقوف على الأطلال ودعا إلى وصف حياة المدينة.'],
+    fact:'الصورة لتمثاله على شارع أبي نواس المطل على نهر دجلة في بغداد.' },
+  { short:'أبو تمام', title:'أبو تمام', line:['السيفُ أصدقُ إنباءً من الكتبِ','في حدِّه الحدُّ بين الجِدِّ واللعبِ'], era:'نحو ١٨٨ – ٢٣١ هـ / ٨٠٣ – ٨٤٥ م', place:'حوران وبغداد والموصل', img:'File:Abu Tammam stamp, UAR (1961).jpg',
+    verse:'السيفُ أصدقُ إنباءً من الكتبِ<br>في حدِّه الحدُّ بين الجِدِّ واللعبِ<small>من قصيدته في فتح عمّورية</small>', by:'أبو تمام',
+    body:['حبيب بن أوس الطائي، اشتهر بقصيدته في فتح عمّورية أيام الخليفة المعتصم، وعُرف بالبديع والمعاني العميقة، وجمع مختارات «الحماسة» من شعر العرب.'],
+    fact:'الصورة طابع بريد صدر سنة ١٩٦١ تكريمًا له.' },
+  { short:'المتنبي', title:'أبو الطيب المتنبي', line:['الخيلُ والليلُ والبيداءُ تعرفني','والسيفُ والرمحُ والقرطاسُ والقلمُ'], era:'٣٠٣ – ٣٥٤ هـ / ٩١٥ – ٩٦٥ م', place:'الكوفة وحلب ومصر', img:'File:تمثال الشاعر المتنبي.jpg',
+    verse:'أنا الذي نظرَ الأعمى إلى أدبي<br>وأسمعَتْ كلماتي مَن به صَمَمُ<small>من القصيدة نفسها</small>', by:'المتنبي',
+    body:['أشهر شعراء العربية، اتصل بسيف الدولة الحمداني في حلب فقال فيه أجمل مدائحه، ثم رحل إلى مصر. امتلأ شعره بالحكمة والفخر حتى صارت أبياته أمثالًا.'],
+    fact:'يُروى أن بيت «الخيل والليل» كان سبب مقتله، إذ عيّره غلامه به حين همّ بالفرار من قطاع الطريق. والصورة لتمثاله في شارع المتنبي ببغداد.' },
+  { short:'المعري', title:'أبو العلاء المعري', line:['وإنّي وإنْ كنتُ الأخيرَ زمانُهُ','لآتٍ بما لم تستطعْهُ الأوائلُ'], era:'٣٦٣ – ٤٤٩ هـ / ٩٧٣ – ١٠٥٧ م', place:'معرّة النعمان، سوريا', img:'File:حديقة أبو العلاء المعري.jpg',
+    verse:'وإنّي وإنْ كنتُ الأخيرَ زمانُهُ<br>لآتٍ بما لم تستطعْهُ الأوائلُ<small>من «سقط الزند»</small>', by:'المعري',
+    body:['«رهين المحبسين»: فقد بصره صغيرًا ولزم بيته، فكان حبيس العمى والبيت. من أعظم شعراء الحكمة والتأمل، وصاحب «اللزوميات» و«رسالة الغفران».'],
+    fact:'الصورة لتمثال نصفي له في حديقة تحمل اسمه في دمشق.' },
+  { short:'ابن زيدون', title:'ابن زيدون', line:['أضحى التنائي بديلًا من تدانينا','وناب عن طيبِ لُقيانا تجافينا'], era:'٣٩٤ – ٤٦٣ هـ / ١٠٠٣ – ١٠٧١ م', place:'قرطبة وإشبيلية، الأندلس', img:'File:Monumento a Ibn Zaydun y la princesa Valada Córdoba.jpg',
+    verse:'أضحى التنائي بديلًا من تدانينا<br>وناب عن طيبِ لُقيانا تجافينا<small>مطلع نونيته</small>', by:'ابن زيدون',
+    body:['شاعر الأندلس الأشهر، أحب الأميرة الشاعرة ولّادة بنت المستكفي، فلما افترقا كتب نونيّته الخالدة. سُجن في قرطبة ثم صار وزيرًا في إشبيلية.'],
+    fact:'الصورة لنصب في قرطبة يجسّد يدَي ابن زيدون وولّادة.' },
+  { short:'أحمد شوقي', title:'أحمد شوقي', line:['وللحريّةِ الحمراءِ بابٌ','بكلِّ يدٍ مضرَّجةٍ يُدَقُّ'], era:'١٨٦٨ – ١٩٣٢ م', place:'القاهرة، مصر', img:'File:Ahmed Shawqi, 1921.jpg',
+    verse:'سلامٌ من صَبا بَرَدى أرقُّ<br>ودمعٌ لا يُكفكَفُ يا دمشقُ<small>مطلع قصيدته في نكبة دمشق</small>', by:'أحمد شوقي',
+    body:['«أمير الشعراء»، أعاد للقصيدة العربية جزالتها القديمة بروح عصره، ونُفي إلى الأندلس سنوات فكتب فيها أجمل حنينه إلى مصر.'],
+    fact:'كتب أول مسرحيات شعرية عربية ناضجة مثل «مصرع كليوباترا» و«مجنون ليلى».' },
+  { short:'جبران', title:'جبران خليل جبران', line:['أعطني النايَ وغَنِّ','فالغِنا سرُّ الوجودْ'], era:'١٨٨٣ – ١٩٣١ م', place:'بشرّي، لبنان ونيويورك', img:'File:Kahlil Gibran 1913.jpg',
+    verse:'أعطني النايَ وغَنِّ<br>فالغِنا سرُّ الوجودْ<small>من قصيدة «المواكب»</small>', by:'جبران',
+    body:['شاعر وكاتب ورسّام لبناني هاجر صغيرًا إلى أمريكا، وأسس مع أصحابه «الرابطة القلمية» في نيويورك، فجدّدوا الأدب العربي من المهجر.'],
+    fact:'كتابه «النبي» من أكثر الكتب ترجمةً وانتشارًا في العالم.' },
+  { short:'إيليا أبو ماضي', title:'إيليا أبو ماضي', line:['أيّهذا الشاكي وما بكَ داءٌ','كيف تغدو إذا غدوتَ عليلا'], era:'١٨٨٩ – ١٩٥٧ م', place:'لبنان ونيويورك', img:'File:Elia Abu Madi.jpg',
+    verse:'أيّهذا الشاكي وما بكَ داءٌ<br>كيف تغدو إذا غدوتَ عليلا<small>من قصيدة «فلسفة الحياة»</small>', by:'إيليا أبو ماضي',
+    body:['من أبرز شعراء المهجر وأعضاء «الرابطة القلمية»، اشتهر بشعر التفاؤل والتأمل، ومن أشهر قصائده «الطلاسم» و«فلسفة الحياة».'],
+    fact:'أصدر في نيويورك مجلة «السمير» العربية ورأس تحريرها سنوات طويلة.' },
+  { short:'الشابي', title:'أبو القاسم الشابي', line:['إذا الشعبُ يومًا أراد الحياةَ','فلا بُدَّ أن يستجيبَ القدرْ'], era:'١٩٠٩ – ١٩٣٤ م', place:'توزر، تونس', img:'File:Aboul Kacem Chebbi.jpg',
+    verse:'إذا الشعبُ يومًا أراد الحياةَ<br>فلا بُدَّ أن يستجيبَ القدرْ<small>من قصيدة «إرادة الحياة»</small>', by:'الشابي',
+    body:['شاعر تونس الأشهر، عاش خمسة وعشرين عامًا فقط، لكنه ترك ديوان «أغاني الحياة» الذي جعله من رموز التجديد في الشعر العربي.'],
+    fact:'أبيات «إرادة الحياة» صارت جزءًا من النشيد الوطني التونسي.' },
+  { short:'السيّاب', title:'بدر شاكر السيّاب', line:['عيناكِ غابتا نخيلٍ ساعةَ السَّحَرْ','أو شُرفتانِ راح ينأى عنهما القمرْ'], era:'١٩٢٦ – ١٩٦٤ م', place:'جيكور، البصرة', img:'File:Statue of Badr Shakir al Sayyeb (31042494211).jpg',
+    verse:'عيناكِ غابتا نخيلٍ ساعةَ السَّحَرْ<br>أو شُرفتانِ راح ينأى عنهما القمرْ<small>مطلع «أنشودة المطر»</small>', by:'السيّاب',
+    body:['شاعر عراقي من روّاد الشعر الحر الذي يعتمد التفعيلة بدل البيت التقليدي، وقصيدته «أنشودة المطر» من أشهر قصائد الشعر العربي الحديث.'],
+    fact:'الصورة لتمثاله البرونزي على كورنيش شط العرب في البصرة.' },
+  { short:'نزار قباني', title:'نزار قباني', line:['علّمني حبُّكِ أن أحزنْ','وأنا محتاجٌ منذ عصورْ'], era:'١٩٢٣ – ١٩٩٨ م', place:'دمشق، سوريا', img:'File:Nizar qabbani 01.jpg',
+    verse:'علّمني حبُّكِ أن أحزنْ<br>وأنا محتاجٌ منذ عصورْ<br>لامرأةٍ تجعلني أحزنْ<small>من قصيدة «علّمني حبك أن أحزن»</small>', by:'نزار قباني',
+    body:['شاعر سوري كتب بلغة قريبة من الناس، فصار من أوسع الشعراء انتشارًا في العصر الحديث، وغنّى قصائده كبار المطربين العرب.'],
+    fact:'عمل دبلوماسيًا متنقلًا بين القاهرة ولندن وبكين ومدريد قبل أن يتفرغ للشعر.' },
+  { short:'محمود درويش', title:'محمود درويش', line:['على هذه الأرضِ','ما يستحقُّ الحياةْ'], era:'١٩٤١ – ٢٠٠٨ م', place:'البروة، فلسطين', img:'File:Mahmoud Darwish- Poet al Palestinei.png',
+    verse:'على هذه الأرضِ ما يستحقُّ الحياةْ<small>من ديوان «ورد أقل»</small>', by:'محمود درويش',
+    body:['شاعر فلسطين، حمل شعره قضية وطنه إلى العالم، وتُرجمت دواوينه إلى عشرات اللغات، ومن أشهر قصائده «سجّل أنا عربي».'],
+    fact:'كتب نص «إعلان الاستقلال» الفلسطيني سنة ١٩٨٨.' },
+];
+const SECTIONS = { artifacts:{ items:ARTIFACTS, label:'الأثر', nav:'التنقل بين الآثار' }, scholars:{ items:SCHOLARS, label:'العالِم', nav:'التنقل بين علماء اللغة' }, poets:{ items:POETS, label:'الشاعر', nav:'التنقل بين الشعراء' } };
 let SECTION = 'artifacts', ITEMS = ARTIFACTS;
 /* ───────────── إعداد ───────────── */
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -406,7 +461,13 @@ function drawCard(ctx, a, i, img){
   if (a.line){ // بطاقة عالِم: الاسم ثم نبذة من سطرين
     ctx.fillText(a.title, W/2, 718);
     ctx.fillStyle='#DCE3F7'; ctx.font='400 27px "Amiri"';
-    const ll = wrap(ctx, a.line, W-120).slice(0,2); ll.forEach((l,k)=>ctx.fillText(l, W/2, 782 + k*40 - (ll.length-1)*20));
+    if (Array.isArray(a.line)){ // بيت شعر: شطران، كل شطر في سطر، يصغر الخط إن طال
+      let fs = 30; ctx.font=`700 ${fs}px "Amiri"`;
+      while (fs > 20 && Math.max(...a.line.map(l=>ctx.measureText(l).width)) > W-110){ fs -= 1; ctx.font=`700 ${fs}px "Amiri"`; }
+      ctx.fillStyle='#F3D58A'; a.line.forEach((l,k)=>ctx.fillText(l, W/2, 784 + k*44 - (a.line.length-1)*22));
+    } else {
+      const ll = wrap(ctx, a.line, W-120).slice(0,2); ll.forEach((l,k)=>ctx.fillText(l, W/2, 782 + k*40 - (ll.length-1)*20));
+    }
     return;
   }
   const tl = wrap(ctx, a.title, W-110); tl.slice(0,2).forEach((l,k)=>ctx.fillText(l, W/2, 730 + k*54 - (Math.min(tl.length,2)-1)*27));
@@ -535,7 +596,7 @@ function switchSection(key, initial=false){
   SECTION = key; ITEMS = SECTIONS[key].items; N = ITEMS.length; STEP = Math.PI*2/N;
   document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===key));
   document.querySelector('nav').setAttribute('aria-label', SECTIONS[key].nav);
-  history.replaceState(null, '', key==='scholars' ? '#scholars' : location.pathname + location.search);
+  history.replaceState(null, '', key==='artifacts' ? location.pathname + location.search : '#'+key);
   buildCards(); buildDots(); rot = target = 0; idle = 0; setCurrent(0);
   loadPhotos().catch(e=>console.warn('photos',e));
 }
@@ -685,7 +746,8 @@ function tick(){
 (async ()=>{
   const fonts = Promise.all(['700 58px "Reem Kufi"','600 26px "Reem Kufi"','400 24px "Reem Kufi"','700 50px "Amiri"','400 30px "Amiri"'].map(f=>document.fonts.load(f, 'ضاد')));
   await Promise.race([fonts, new Promise(r=>setTimeout(r, 3500))]);
-  if (location.hash==='#scholars'){ SECTION='scholars'; ITEMS=SCHOLARS; N=ITEMS.length; STEP=Math.PI*2/N; buildDots(); document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec==='scholars')); }
+  const hk = location.hash.slice(1);
+  if (SECTIONS[hk] && hk!=='artifacts'){ SECTION=hk; ITEMS=SECTIONS[hk].items; N=ITEMS.length; STEP=Math.PI*2/N; buildDots(); document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===hk)); }
   build(); buildFloaters(); loadPhotos().catch(e=>console.warn('photos',e));
   dad.material.map = glyphTexture('ض', 512, '#A8741A'); dad.material.needsUpdate = true;
   layout(); camera.position.set(0, 1.3, camera.userData.z); setCurrent(0);
