@@ -65,6 +65,10 @@
   #explore{font-family:"Reem Kufi";font-weight:600;font-size:16px;color:#FFFBF2;background:linear-gradient(180deg,#2B4FB5,#1E3A8A);
     border:0;border-radius:999px;padding:11px 26px;min-height:44px;box-shadow:0 8px 24px rgba(30,58,138,.3);transition:transform .2s,box-shadow .2s}
   #explore:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(30,58,138,.4)}
+  .sections{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,251,242,.8);border:1px solid rgba(30,58,138,.2);backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(16,28,72,.1)}
+  .sec{font-family:"Reem Kufi";font-weight:600;font-size:15px;color:var(--lapis);background:transparent;border:0;border-radius:999px;padding:8px 18px;min-height:40px;transition:background .25s,color .25s}
+  .sec:hover{background:rgba(30,58,138,.08)}
+  .sec[aria-selected="true"]{background:var(--gold);color:#FFFBF2}
   .dots{display:flex;gap:8px;max-width:100%;overflow-x:auto;padding:4px;scrollbar-width:none}
   .dots::-webkit-scrollbar{display:none}
   .dot{flex:0 0 auto;font-family:"Reem Kufi";font-size:14px;color:var(--muted);background:rgba(255,251,242,.75);
@@ -108,6 +112,7 @@
   .about{position:fixed;bottom:20px;left:24px;z-index:9;max-width:260px;font-size:14px;color:var(--muted);line-height:1.7}
   .about b{color:var(--gold-soft);font-family:"Reem Kufi";font-weight:600}
 
+  @media (min-width:901px) and (min-height:641px){ .dots{max-width:calc(100vw - 620px)} }
   @media (max-width:900px), (max-height:640px){ .about{display:none} }
   @media (max-width:640px){
     header{padding:16px}
@@ -147,10 +152,14 @@
 <p class="about"><b>لماذا ١٨ ديسمبر؟</b><br>في هذا اليوم من عام ١٩٧٣ اعتمدت الجمعية العامة للأمم المتحدة العربية لغةً رسمية سادسة لها.</p>
 
 <nav aria-label="التنقل بين الآثار">
+  <div class="sections" role="tablist" aria-label="أقسام المتحف">
+    <button class="sec" data-sec="artifacts" role="tab" aria-selected="true">آثار اللغة</button>
+    <button class="sec" data-sec="scholars" role="tab" aria-selected="false">علماء اللغة</button>
+  </div>
   <div class="counter">
-    <button class="arrow" id="prev" aria-label="الأثر السابق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="arrow" id="prev" aria-label="السابق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button id="explore">اكتشف الأثر</button>
-    <button class="arrow" id="next" aria-label="الأثر التالي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="arrow" id="next" aria-label="التالي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
   </div>
   <div class="dots" id="dots" role="tablist"></div>
 </nav>
@@ -165,7 +174,7 @@
   <div class="verse" id="p-verse"></div>
   <div class="p-body" id="p-body"></div>
   <div class="fact"><h3>هل تعلم؟</h3><p id="p-fact"></p></div>
-  <div class="p-nav"><button id="p-prev">→ الأثر السابق</button><button id="p-next">الأثر التالي ←</button></div>
+  <div class="p-nav"><button id="p-prev">→ السابق</button><button id="p-next">التالي ←</button></div>
 </aside>
 
 <script type="module">
@@ -274,9 +283,66 @@ const ARTIFACTS = [
           'الصورة لجزء من نسخة مخطوطة مملوكية من دمشق، محفوظة في متحف الفن الإسلامي بالدوحة.'],
     fact:'من شهرة هذا الكتاب صار الناس يسمّون كل معجم «قاموسًا»، مع أن القاموس في الأصل معناه البحر العظيم.' },
 ];
+const SCHOLARS = [
+  { short:'أبو الأسود الدؤلي', title:'أبو الأسود الدؤلي', line:'واضع أسس النحو، وأول من نقط المصحف نقط الإعراب.', era:'ت ٦٩ هـ / ٦٨٨ م', place:'البصرة، العراق', img:'File:أبو الأسود الدؤلي.png',
+    verse:'«ما أحسنَ السماءَ!»<small>يُروى أن خطأ ابنته في هذه الجملة دفعه إلى وضع النحو</small>', by:'أبو الأسود',
+    body:['تابعي من البصرة، يُروى أنه وضع أوائل قواعد النحو حين انتشر اللحن على ألسنة الناس، وابتكر نقط الإعراب: نقطة حمراء فوق الحرف للفتحة، وتحته للكسرة، وأمامه للضمة.'],
+    fact:'الصورة تخطيط لاسمه بالخط العربي، إذ لا توجد صور حقيقية لعلماء ذلك العصر.' },
+  { short:'الخليل الفراهيدي', title:'الخليل بن أحمد الفراهيدي', line:'واضع علم العروض، وصاحب «العين» أول معجم عربي.', era:'نحو ١٠٠ – ١٧٠ هـ / ٧١٨ – ٧٨٦ م', place:'البصرة، العراق', img:'File:فراهيدي.jpg',
+    verse:'الطويل · المديد · البسيط · الوافر · الكامل<small>من بحور الشعر التي استخرجها الخليل</small>', by:'الخليل',
+    body:['استخرج الخليل بحور الشعر العربي وضبط أوزانها، ووضع أول معجم مرتّب على مخارج الحروف، وابتكر شكل الحركات الذي نكتبه اليوم بدل النقاط.'],
+    fact:'يُروى أنه انتبه لإيقاع العروض وهو يسمع طرق النحّاسين في السوق. والصورة لتمثاله في البصرة.' },
+  { short:'سيبويه', title:'سيبويه', line:'إمام النحاة، وصاحب «الكتاب» أقدم كتاب جامع في النحو.', era:'ت نحو ١٨٠ هـ / ٧٩٦ م', place:'البصرة، العراق', img:'File:Bust of Sibawayh, 28 February 2022 (cropped).jpg',
+    verse:'«فالكَلِمُ: اسمٌ، وفعلٌ، وحرفٌ جاء لمعنى»<small>من أول «الكتاب»</small>', by:'سيبويه',
+    body:['فارسي الأصل، تتلمذ على الخليل، وجمع في «الكتاب» قواعد العربية وشواهدها حتى صار مرجع كل من جاء بعده. اشتهرت مناظرته مع الكسائي في بغداد المعروفة بـ«المسألة الزنبورية».'],
+    fact:'مات شابًا على أرجح الروايات، ولم يُسمِّ كتابه، فعُرف باسم «الكتاب» وحده. والصورة لتمثال نصفي حديث.' },
+  { short:'الكسائي', title:'الكسائي', line:'إمام مدرسة الكوفة في النحو، وأحد القرّاء السبعة.', era:'ت ١٨٩ هـ / ٨٠٥ م', place:'الكوفة وبغداد', img:'File:أبو الحسن الكسائي.png',
+    verse:'«إنما النحوُ قياسٌ يُتَّبَع»<small>من أبيات تُنسب إليه</small>', by:'الكسائي',
+    body:['علي بن حمزة الكسائي، تزعّم مدرسة الكوفة في مقابل مدرسة البصرة، وكان مؤدِّب الأمين والمأمون ابنَي هارون الرشيد.'],
+    fact:'قيل إنه لُقّب بالكسائي لأنه أحرم في كساء. والصورة تخطيط لاسمه بخط الثلث.' },
+  { short:'الجاحظ', title:'الجاحظ', line:'أمير البيان العربي، صاحب «البيان والتبيين» و«الحيوان».', era:'ت ٢٥٥ هـ / ٨٦٨ م', place:'البصرة، العراق', img:'File:Al-jahiz Portrait.png',
+    verse:'«البيانُ اسمٌ جامعٌ لكلِّ شيءٍ كشفَ لك قناعَ المعنى»<small>من «البيان والتبيين»</small>', by:'الجاحظ',
+    body:['عمرو بن بحر، من أعظم كتّاب النثر العربي، كتب في الأدب واللغة والحيوان والمجتمع بأسلوب يجمع العلم بالطرافة، وعاش قرابة تسعين عامًا.'],
+    fact:'لُقّب بالجاحظ لجحوظ عينيه. والصورة رسم تخيلي له من طابع بريد قطري.' },
+  { short:'ابن جني', title:'ابن جني', line:'فيلسوف اللغة، صاحب «الخصائص» و«سر صناعة الإعراب».', era:'ت ٣٩٢ هـ / ١٠٠٢ م', place:'الموصل وبغداد', img:'File:Manuscript Ibn Jinni Commentary al-Qawafi of al-Akhfash.jpg',
+    verse:'«حدُّ اللغةِ أصواتٌ يعبّر بها كلُّ قومٍ عن أغراضهم»<small>من «الخصائص»</small>', by:'ابن جني',
+    body:['عثمان بن جني، لازم شيخه أبا علي الفارسي نحو أربعين سنة، وبحث في أصوات العربية واشتقاقها وعللها بعمق لم يُسبق إليه.'],
+    fact:'كان صديقًا للمتنبي وشرح ديوانه، ويُروى أن المتنبي قال: «ابن جني أعرف بشعري مني». والصورة مخطوطة من مؤلفاته.' },
+  { short:'عبد القاهر الجرجاني', title:'عبد القاهر الجرجاني', line:'مؤسس علم البلاغة، وصاحب «نظرية النظم».', era:'ت ٤٧١ هـ / ١٠٧٨ م', place:'جرجان', img:'File:عبدالقاهر الجرجاني.jpg',
+    verse:'«دلائل الإعجاز» و«أسرار البلاغة»<small>كتاباه اللذان أسّسا علم البلاغة</small>', by:'الجرجاني',
+    body:['رأى أن جمال الكلام لا يكون في الألفاظ وحدها، بل في «النظم»: أي ترتيب الكلمات وتعلّق بعضها ببعض على معاني النحو.'],
+    fact:'يُروى أنه لم يغادر مدينته جرجان طوال حياته. والصورة رسم تخيلي له.' },
+  { short:'الزمخشري', title:'الزمخشري', line:'«جار الله»، صاحب «الكشّاف» و«المفصّل» و«أساس البلاغة».', era:'٤٦٧ – ٥٣٨ هـ / ١٠٧٥ – ١١٤٤ م', place:'خوارزم ومكة', img:"File:Abu'l Qasim Mahmud ibn 'Umar al-Zamakhshri (d.1144); Al-Mufassal, Near East, Wednesday 13 August 1253.jpg",
+    verse:'«المفصّل في صنعة الإعراب»<small>من أشهر كتب النحو</small>', by:'الزمخشري',
+    body:['عالم من خوارزم لم تكن العربية لغته الأم، فصار من أئمتها. جاور مكة زمنًا فلُقّب «جار الله»، وألّف «أساس البلاغة» معجمًا يميّز الحقيقة من المجاز.'],
+    fact:'الصورة صفحة من نسخة مخطوطة لكتابه «المفصّل» منسوخة سنة ١٢٥٣م.' },
+  { short:'ابن منظور', title:'ابن منظور', line:'صاحب «لسان العرب»، أوسع معاجم العربية.', era:'٦٣٠ – ٧١١ هـ / ١٢٣٢ – ١٣١١ م', place:'المغرب العربي ومصر', img:'File:Lisan al arab by Ibn Manzur.jpg',
+    verse:'«لسان العرب»<small>نحو ثمانين ألف مادة لغوية</small>', by:'ابن منظور',
+    body:['جمع في «لسان العرب» خمسة من أهم المعاجم قبله، منها «الصحاح» للجوهري و«التهذيب» للأزهري، فصار مرجعًا لا يستغني عنه دارس للعربية.'],
+    fact:'يُروى أنه ترك بخطه نحو خمسمئة مجلد. والصورة لطبعة حديثة من «لسان العرب».' },
+  { short:'ابن خلدون', title:'ابن خلدون', line:'صاحب «المقدمة»، رأى أن اللغة مَلَكة تُكتسب بالممارسة.', era:'٧٣٢ – ٨٠٨ هـ / ١٣٣٢ – ١٤٠٦ م', place:'تونس والقاهرة', img:'File:Ibn Khaldoun statue Tunis.JPG',
+    verse:'«اعلم أن اللغاتِ كلَّها ملكاتٌ شبيهةٌ بالصناعة»<small>من «المقدمة»</small>', by:'ابن خلدون',
+    body:['خصّص في «المقدمة» فصولًا للغة، ورأى أن إتقانها يأتي بكثرة السماع والحفظ والاستعمال، لا بحفظ القواعد وحدها.'],
+    fact:'الصورة لتمثاله في قلب العاصمة تونس.' },
+  { short:'حافظ إبراهيم', title:'حافظ إبراهيم', line:'«شاعر النيل»، صاحب قصيدة «اللغة العربية تنعى حظها».', era:'١٨٧٢ – ١٩٣٢ م', place:'مصر', img:'File:Hafez Ibrahim.JPG',
+    verse:'أنا البحرُ في أحشائه الدرُّ كامنٌ<br>فهل سألوا الغوّاصَ عن صدفاتي<small>على لسان اللغة العربية</small>', by:'حافظ إبراهيم',
+    body:['شاعر مصري كتب قصيدة شهيرة تتحدث فيها اللغة العربية بنفسها، تشكو هجر أبنائها لها وتذكّرهم بسعتها وثرائها.'],
+    fact:'عمل في دار الكتب المصرية رئيسًا لقسمها الأدبي.' },
+  { short:'الرافعي', title:'مصطفى صادق الرافعي', line:'أديب «وحي القلم»، ومن أشد المدافعين عن الفصحى.', era:'١٨٨٠ – ١٩٣٧ م', place:'طنطا، مصر', img:'File:Moustafa El Rafey.jpg',
+    verse:'«ما ذلّت لغةُ شعبٍ إلا ذلّ»<small>من «وحي القلم»</small>', by:'الرافعي',
+    body:['فقد سمعه في شبابه، فانقطع للقراءة والكتابة، وألّف «تاريخ آداب العرب» و«إعجاز القرآن والبلاغة النبوية» و«وحي القلم».'],
+    fact:'من كلماته نشيد «حماة الحمى» الذي صار جزءًا من النشيد الوطني التونسي.' },
+  { short:'طه حسين', title:'طه حسين', line:'«عميد الأدب العربي»، ورئيس مجمع اللغة العربية بالقاهرة.', era:'١٨٨٩ – ١٩٧٣ م', place:'مصر', img:'File:TahaHussein.jpg',
+    verse:'«الأيام»<small>سيرته التي تُرجمت إلى لغات كثيرة</small>', by:'طه حسين',
+    body:['فقد بصره صغيرًا، ودرس في الأزهر ثم في جامعة السوربون بفرنسا، وترأس مجمع اللغة العربية بالقاهرة في آخر سنوات حياته.'],
+    fact:'رُشّح لجائزة نوبل في الأدب مرات عديدة.' },
+];
+const SECTIONS = { artifacts:{ items:ARTIFACTS, label:'الأثر', nav:'التنقل بين الآثار' }, scholars:{ items:SCHOLARS, label:'العالِم', nav:'التنقل بين علماء اللغة' } };
+let SECTION = 'artifacts', ITEMS = ARTIFACTS;
 /* ───────────── إعداد ───────────── */
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const N = ARTIFACTS.length, STEP = Math.PI*2/N, R = Math.max(7.2, N*4.1/(Math.PI*2));
+let N = ITEMS.length, STEP = Math.PI*2/N;
+const R = Math.max(7.2, 20*4.1/(Math.PI*2)); // نصف قطر ثابت يتسع لأكبر قسم
 const toAr = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 
 const canvas = document.getElementById('scene');
@@ -331,8 +397,14 @@ function drawCard(ctx, a, i, img){
   }
   ctx.strokeStyle=GOLD; ctx.lineWidth=2; ctx.strokeRect(fx,fy,fw,fh);
   // النصوص
-  ctx.fillStyle=GOLD; ctx.font='600 22px "Reem Kufi"'; ctx.fillText('الأثر '+toAr(i+1)+' من '+toAr(N), W/2, 672);
+  ctx.fillStyle=GOLD; ctx.font='600 22px "Reem Kufi"'; ctx.fillText(SECTIONS[SECTION].label+' '+toAr(i+1)+' من '+toAr(N), W/2, 672);
   ctx.fillStyle='#FFF6DE'; ctx.font='700 46px "Reem Kufi"';
+  if (a.line){ // بطاقة عالِم: الاسم ثم نبذة من سطرين
+    ctx.fillText(a.title, W/2, 718);
+    ctx.fillStyle='#DCE3F7'; ctx.font='400 27px "Amiri"';
+    const ll = wrap(ctx, a.line, W-120).slice(0,2); ll.forEach((l,k)=>ctx.fillText(l, W/2, 782 + k*40 - (ll.length-1)*20));
+    return;
+  }
   const tl = wrap(ctx, a.title, W-110); tl.slice(0,2).forEach((l,k)=>ctx.fillText(l, W/2, 730 + k*54 - (Math.min(tl.length,2)-1)*27));
   ctx.fillStyle='#C9D3F0'; ctx.font='400 24px "Amiri"'; ctx.fillText(a.era, W/2, 820);
 }
@@ -343,19 +415,23 @@ function cardTexture(a, i){
 }
 // جلب الصور الحقيقية من ويكيميديا كومنز
 async function loadPhotos(){
-  const titles = ARTIFACTS.map(a=>a.img);
+  const list = ITEMS, myCards = cards.slice();
+  const paint = (a,i)=>{ if (ITEMS!==list || !a.imgEl) return; const t=myCards[i].material[4].map; drawCard(t.userData.c.getContext('2d'), a, i, a.imgEl); t.needsUpdate=true; };
+  if (list.every(a=>a.imgEl)) { list.forEach(paint); return; }
+  const titles = list.map(a=>a.img);
   const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&iiurlwidth=900&titles='+encodeURIComponent(titles.join('|'));
   const j = await (await fetch(u)).json();
   const norm = {}; (j.query.normalized||[]).forEach(n=>norm[n.from]=n.to);
   const pages = Object.values(j.query.pages);
-  ARTIFACTS.forEach((a,i)=>{
+  list.forEach((a,i)=>{
+    if (a.imgEl) return paint(a,i);
     const p = pages.find(p=>p.title===(norm[a.img]||a.img)); const info = p?.imageinfo?.[0]; if (!info) return;
     a.photo = info.thumburl; a.page = info.descriptionurl;
-    if (panelOpen && current === i){ document.getElementById('p-img').src = a.photo; document.getElementById('p-credit').href = a.page; }
+    if (panelOpen && current === i && ITEMS === list){ document.getElementById('p-img').src = a.photo; document.getElementById('p-credit').href = a.page; }
     let tries = 0;
     const load = ()=>{
       const img = new Image(); img.crossOrigin='anonymous';
-      img.onload = ()=>{ const t=cards[i].material[4].map; drawCard(t.userData.c.getContext('2d'), a, i, img); t.needsUpdate=true; };
+      img.onload = ()=>{ a.imgEl = img; paint(a,i); };
       img.onerror = ()=>{ if (++tries < 5) setTimeout(load, 1500*tries); };
       img.src = info.thumburl + (tries ? '&retry='+tries : '');
     };
@@ -372,9 +448,12 @@ function glyphTexture(ch, size=256, color='#E9C274', font='"Amiri"'){
 /* ───────────── بناء المشهد ───────────── */
 const ring = new THREE.Group(); scene.add(ring);
 const cards = [];
-function build(){
-  const geo = new THREE.BoxGeometry(3.2, 4.5, 0.08);
-  ARTIFACTS.forEach((a,i)=>{
+const cardGeo = new THREE.BoxGeometry(3.2, 4.5, 0.08);
+function buildCards(){
+  cards.forEach(m=>{ m.material[4].map.dispose(); m.material.forEach(x=>x.dispose()); });
+  ring.clear(); cards.length = 0;
+  const geo = cardGeo;
+  ITEMS.forEach((a,i)=>{
     const tex = cardTexture(a,i);
     const side = new THREE.MeshStandardMaterial({ color:0xB8913F, metalness:.8, roughness:.35 });
     const front = new THREE.MeshStandardMaterial({ map:tex, emissive:0xffffff, emissiveMap:tex, emissiveIntensity:.45, roughness:.85 });
@@ -382,14 +461,17 @@ function build(){
     const m = new THREE.Mesh(geo, [side,side,side,side,front,back]);
     const pivot = new THREE.Group(); pivot.rotation.y = i*STEP;
     m.position.z = R; m.userData.index = i; pivot.add(m); ring.add(pivot); cards.push(m);
+    const b=new THREE.Mesh(pedGeo, pedMat); b.position.set(0,-2.5,0); m.add(b);
   });
+}
+const pedGeo = new THREE.CylinderGeometry(.16,.22,.3,8), pedMat = new THREE.MeshStandardMaterial({color:0xD9B25F,metalness:1,roughness:.35});
+function build(){
+  buildCards();
   // الحلقة الذهبية
   const tor = new THREE.Mesh(new THREE.TorusGeometry(R, 0.035, 12, 220), new THREE.MeshStandardMaterial({ color:0xC9952B, emissive:0x4a3410, emissiveIntensity:.5, metalness:.9, roughness:.4 }));
   tor.rotation.x = Math.PI/2; tor.position.y = -2.65; scene.add(tor);
   const tor2 = tor.clone(); tor2.scale.setScalar(1.06); tor2.position.y=-2.75; scene.add(tor2);
   // قواعد صغيرة تحت كل بطاقة
-  cards.forEach((m)=>{ const b=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,.3,8), new THREE.MeshStandardMaterial({color:0xD9B25F,metalness:1,roughness:.35}));
-    b.position.set(0,-2.5,0); m.add(b); });
   // أرضية عاكسة
   const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({ color:0xE6DCC5, metalness:.05, roughness:.95 }));
   floor.rotation.x = -Math.PI/2; floor.position.y = -2.8; scene.add(floor);
@@ -436,8 +518,24 @@ function buildFloaters(){
 let rot = 0, target = 0, current = 0, autoT = 0, dragging = false, lastX = 0, downX = 0, downY = 0, velocity = 0;
 let idle = 0, panelOpen = false;
 const dotsEl = document.getElementById('dots');
-ARTIFACTS.forEach((a,i)=>{ const b=document.createElement('button'); b.className='dot'; b.textContent=a.short; b.role='tab';
-  b.addEventListener('click',()=>goTo(i)); dotsEl.appendChild(b); });
+function buildDots(){
+  dotsEl.innerHTML='';
+  ITEMS.forEach((a,i)=>{ const b=document.createElement('button'); b.className='dot'; b.textContent=a.short; b.role='tab';
+    b.addEventListener('click',()=>goTo(i)); dotsEl.appendChild(b); });
+}
+buildDots();
+// التبديل بين الأقسام
+function switchSection(key, initial=false){
+  if (!initial && key===SECTION) return;
+  if (panelOpen) closePanel();
+  SECTION = key; ITEMS = SECTIONS[key].items; N = ITEMS.length; STEP = Math.PI*2/N;
+  document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===key));
+  document.querySelector('nav').setAttribute('aria-label', SECTIONS[key].nav);
+  history.replaceState(null, '', key==='scholars' ? '#scholars' : location.pathname + location.search);
+  buildCards(); buildDots(); rot = target = 0; idle = 0; setCurrent(0);
+  loadPhotos().catch(e=>console.warn('photos',e));
+}
+document.querySelectorAll('.sec').forEach(b=>b.addEventListener('click',()=>switchSection(b.dataset.sec)));
 
 function nearest(i){ // أقصر طريق إلى البطاقة i
   const base = -i*STEP; const k = Math.round((rot - base)/(Math.PI*2)); return base + k*Math.PI*2;
@@ -449,7 +547,7 @@ function goTo(i, open=false){
 function setCurrent(i){
   current = i;
   [...dotsEl.children].forEach((d,k)=>{ d.setAttribute('aria-current', k===i); if(k===i) d.scrollIntoView({inline:'center',block:'nearest',behavior: reduced?'auto':'smooth'}); });
-  document.getElementById('explore').textContent = 'اكتشف: ' + ARTIFACTS[i].short;
+  document.getElementById('explore').textContent = 'اكتشف: ' + ITEMS[i].short;
 }
 document.getElementById('prev').onclick = ()=>goTo(current-1);
 document.getElementById('next').onclick = ()=>goTo(current+1);
@@ -459,7 +557,7 @@ document.getElementById('p-next').onclick = ()=>goTo(current+1, true);
 
 const panel = document.getElementById('panel'), scrim = document.getElementById('scrim');
 function openPanel(i){
-  const a = ARTIFACTS[i];
+  const a = ITEMS[i];
   document.getElementById('p-era').textContent = a.era;
   document.getElementById('p-title').textContent = a.title;
   document.getElementById('p-place').textContent = a.place;
@@ -583,6 +681,7 @@ function tick(){
 (async ()=>{
   const fonts = Promise.all(['700 58px "Reem Kufi"','600 26px "Reem Kufi"','400 24px "Reem Kufi"','700 50px "Amiri"','400 30px "Amiri"'].map(f=>document.fonts.load(f, 'ضاد')));
   await Promise.race([fonts, new Promise(r=>setTimeout(r, 3500))]);
+  if (location.hash==='#scholars'){ SECTION='scholars'; ITEMS=SCHOLARS; N=ITEMS.length; STEP=Math.PI*2/N; buildDots(); document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec==='scholars')); }
   build(); buildFloaters(); loadPhotos().catch(e=>console.warn('photos',e));
   dad.material.map = glyphTexture('ض', 512, '#A8741A'); dad.material.needsUpdate = true;
   layout(); camera.position.set(0, 1.3, camera.userData.z); setCurrent(0);
