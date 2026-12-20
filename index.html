@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>متحف الضاد — اليوم العالمي للغة العربية</title>
-<meta name="description" content="رحلة ثلاثية الأبعاد بين آثار اللغة العربية: المعلقات، نقش النمارة، معجم العين، موشحات الأندلس وغيرها.">
+<title>اللغة العربية والتنوع الثقافي — اليوم العالمي للغة العربية</title>
+<meta name="description" content="اللغة العربية والتنوع الثقافي: الاحتفاء بالحوار والتفاهم. رحلة ثلاثية الأبعاد بين آثار اللغة العربية: المعلقات، نقش النمارة، معجم العين، موشحات الأندلس وغيرها.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Reem+Kufi:wght@400;600;700&display=swap" rel="stylesheet">
@@ -32,13 +32,17 @@
   /* header */
   header{position:fixed;top:0;inset-inline:0;z-index:10;padding:22px 28px;display:flex;
     justify-content:space-between;align-items:flex-start;pointer-events:none;gap:16px}
-  .brand{pointer-events:auto}
+  .brand{pointer-events:auto;background:rgba(234,226,209,.86);border:1px solid rgba(107,74,31,.18);border-radius:18px;padding:14px 18px;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(60,45,25,.12);max-width:480px}
   .badge{display:inline-flex;align-items:center;gap:8px;font-family:"Reem Kufi";font-size:13px;
     color:var(--gold);border:1px solid rgba(107,74,31,.4);padding:4px 12px;border-radius:999px;
     background:rgba(246,239,224,.72);backdrop-filter:blur(6px)}
   .badge i{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px rgba(107,74,31,.5)}
-  h1{font-family:"Reem Kufi";font-weight:700;font-size:clamp(28px,4.2vw,54px);line-height:1.15;margin-top:10px;
+  h1{font-family:"Reem Kufi";font-weight:700;font-size:clamp(26px,3.6vw,48px);line-height:1.2;margin-top:10px;
     background:linear-gradient(180deg,#6B4A1F,#2E2419);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tagline{font-family:"Reem Kufi";font-weight:600;font-size:clamp(17px,1.8vw,24px);color:var(--gold);margin-top:4px}
+  .en{font-family:"Reem Kufi";font-weight:700;font-size:clamp(13px,1.15vw,16px);line-height:1.35;color:var(--text);margin:8px 0 6px;text-align:right}
+  .en span{font-weight:400;color:var(--muted)}
+  .sub b{color:var(--gold);font-family:"Reem Kufi";font-weight:600}
   .sub{color:var(--muted);font-size:clamp(15px,1.5vw,19px);max-width:440px}
   .hint{pointer-events:auto;font-family:"Reem Kufi";font-size:13px;color:var(--muted);text-align:left;
     background:rgba(246,239,224,.72);border:1px solid rgba(90,62,26,.2);border-radius:14px;padding:10px 14px;
@@ -121,8 +125,10 @@
 <header>
   <div class="brand">
     <span class="badge"><i></i>١٨ ديسمبر · اليوم العالمي للغة العربية</span>
-    <h1>متحف الضاد</h1>
-    <p class="sub">عشرون أثرًا حقيقيًا في دائرة تدور بك عبر أكثر من ألف عام من الحرف العربي، من نقوش الصحراء إلى قصائد الأندلس.</p>
+    <h1>اللغة العربية<br>والتنوع الثقافي</h1>
+    <p class="tagline">الاحتفاء بالحوار والتفاهم</p>
+    <p class="en" lang="en" dir="ltr">Arabic Language &amp; Cultural Diversity<br><span>Celebrating Dialogue &amp; Mutual Understanding</span></p>
+    <p class="sub"><b>متحف الضاد:</b> عشرون أثرًا حقيقيًا في دائرة تدور بك عبر أكثر من ألف عام من الحرف العربي، من نقوش الصحراء إلى قصائد الأندلس.</p>
   </div>
   <div class="hint"><b>اسحب</b> لتدوير الحلقة، <b>انقر</b> على أي أثر للاقتراب منه، أو استعمل الأسهم في لوحة المفاتيح.</div>
 </header>
@@ -491,7 +497,18 @@ function layout(){
   const aspect = innerWidth/innerHeight;
   camera.fov = 45; camera.aspect = aspect;
   const tan2 = 2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-  const dH = 5.6/(0.52*tan2);                 // البطاقة ≈ نصف ارتفاع الشاشة
+  // المساحة الحرة بين العنوان والأزرار
+  const H = innerHeight, W = innerWidth;
+  const brand = document.querySelector('header .brand').getBoundingClientRect();
+  const hint = document.querySelector('.hint').getBoundingClientRect();
+  // على الشاشات العريضة يكون العنوان على الجانب فلا يحجب البطاقة الأمامية
+  const side = brand.left > W*0.56;
+  const top = side ? Math.max(hint.bottom, 70) + 12 : brand.bottom + 12;
+  const bottom = document.querySelector('nav').getBoundingClientRect().top - 8;
+  const free = Math.max(H*0.3, bottom - top);
+  const frac = Math.min(0.6, free/H*0.92);
+  const dH = 5.6/(frac*tan2);                 // البطاقة تملأ المساحة الحرة
+  camera.setViewOffset(W, H, 0, -((top+bottom)/2 - H/2), W, H);
   const dW = 4.0/((aspect < 1 ? 0.78 : 0.34)*tan2*aspect); // وعرض مناسب
   camera.userData.z = R + Math.max(dH, dW);
   camera.updateProjectionMatrix();
