@@ -26,8 +26,8 @@
     transition:opacity .8s var(--ease)}
   #loader.hide{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .8s var(--ease),visibility 0s .8s}
   .intro{display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px;max-width:760px;width:100%}
-  .intro img{width:min(420px,78vw,52vh);height:auto;filter:drop-shadow(0 2px 1px rgba(16,28,72,.35)) drop-shadow(0 18px 30px rgba(16,28,72,.3));opacity:0}
-  .intro img.ready{animation:rise .9s var(--ease) both;opacity:1}
+  #intro-art{width:min(420px,78vw,52vh);height:auto;filter:drop-shadow(0 2px 1px rgba(16,28,72,.35)) drop-shadow(0 18px 30px rgba(16,28,72,.3));opacity:0}
+  #intro-art.ready{animation:rise .9s var(--ease) both;opacity:1}
   .intro-cap{font-family:"Reem Kufi";font-weight:600;font-size:clamp(16px,2vw,20px);color:#1E3A8A}
   #enter{font-family:"Reem Kufi";font-weight:700;font-size:18px;color:#FFFBF2;background:linear-gradient(180deg,#2B4FB5,#1E3A8A);
     border:0;border-radius:999px;padding:12px 34px;min-height:48px;box-shadow:0 8px 24px rgba(30,58,138,.3);transition:transform .2s,opacity .3s}
@@ -39,19 +39,27 @@
   /* header */
   header{position:fixed;top:0;inset-inline:0;z-index:10;padding:22px 28px;display:flex;
     justify-content:space-between;align-items:flex-start;pointer-events:none;gap:16px}
-  .brand{pointer-events:auto;background:rgba(255,251,242,.9);border:1px solid rgba(30,58,138,.18);border-radius:18px;padding:14px 18px;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(16,28,72,.12);max-width:480px}
+  .brand{pointer-events:auto;background:rgba(255,251,242,.9);border:1px solid rgba(30,58,138,.18);border-radius:16px;padding:11px 15px;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(16,28,72,.12);max-width:410px}
   .badge{display:inline-flex;align-items:center;gap:8px;font-family:"Reem Kufi";font-size:13px;
     color:var(--gold);border:1px solid rgba(30,58,138,.4);padding:4px 12px;border-radius:999px;
     background:rgba(255,251,242,.72);backdrop-filter:blur(6px)}
   .badge i{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px rgba(30,58,138,.5)}
-  h1{font-family:"Reem Kufi";font-weight:700;font-size:clamp(30px,4.2vw,56px);line-height:1.2;margin-top:10px;color:#16203F}
+  h1{font-family:"Reem Kufi";font-weight:700;font-size:clamp(26px,3.4vw,44px);line-height:1.2;margin-top:8px;color:#16203F}
   h1 span{color:#1E3A8A}
-  .tagline{font-family:"Reem Kufi";font-weight:700;font-size:clamp(18px,2vw,26px);color:#9A4508;margin:6px 0 8px;
+  .tagline{font-family:"Reem Kufi";font-weight:700;font-size:clamp(16px,1.6vw,21px);color:#9A4508;margin:4px 0 6px;
     display:inline-block;border-bottom:3px solid #D19A2A;padding-bottom:2px}
   .sub b{color:var(--gold);font-family:"Reem Kufi";font-weight:600}
-  .sub{color:var(--muted);font-size:clamp(15px,1.5vw,19px);max-width:440px}
-  .credits{margin-top:10px;padding-top:10px;border-top:1px solid rgba(30,58,138,.15);font-size:clamp(14px,1.3vw,16px);color:var(--muted)}
+  .sub{color:var(--muted);font-size:clamp(14px,1.2vw,16px);max-width:380px;line-height:1.7}
+  .credits{margin-top:8px;padding-top:8px;border-top:1px solid rgba(30,58,138,.15);font-size:clamp(13px,1.15vw,15px);color:var(--muted)}
   .credits b{font-family:"Reem Kufi";font-weight:600;color:var(--lapis)}
+  .side{display:flex;align-items:flex-start;gap:12px;pointer-events:none}
+  .logo-card{pointer-events:auto;display:inline-grid;place-items:center;background:#fff;border:1px solid rgba(30,58,138,.15);border-radius:16px;padding:8px 10px;box-shadow:0 8px 22px rgba(16,28,72,.12)}
+  .school-logo{display:block;height:92px;width:auto}
+  .logo-card.sm{padding:4px 6px;border-radius:12px;box-shadow:none}
+  .logo-card.sm .school-logo{height:46px}
+  .logo-card.ilogo{align-self:center;margin-top:4px;box-shadow:none}
+  .logo-card.ilogo .school-logo{height:70px}
+  .bar-end{display:flex;align-items:center;gap:10px}
   .hint{pointer-events:auto;font-family:"Reem Kufi";font-size:13px;color:var(--muted);text-align:left;
     background:rgba(255,251,242,.72);border:1px solid rgba(30,58,138,.2);border-radius:14px;padding:10px 14px;
     backdrop-filter:blur(6px);max-width:230px}
@@ -209,8 +217,11 @@
 
   @media (max-width:900px), (max-height:640px){ .about{display:none} }
   @media (max-width:640px){
-    header{padding:16px}
+    header{padding:12px;gap:10px}
     .hint{display:none}
+    .school-logo{height:62px}
+    .logo-card{padding:5px 6px;border-radius:12px}
+    .logo-card.sm .school-logo{height:38px}
     #panel{padding:22px 20px 50px}
   }
   @media (prefers-reduced-motion:reduce){
@@ -227,6 +238,7 @@
   <div class="intro">
     <img id="intro-art" width="294" height="294" alt="شعار اليوم العالمي للغة العربية: كلمة «عربية» بخط فني فوق مربعات زخرفية ملوّنة">
     <p class="intro-cap">١٨ ديسمبر · اليوم العالمي للغة العربية</p>
+    <span class="logo-card ilogo"><img class="school-logo" src="assets/school-logo.webp" alt="شعار مدارس الفرسان الأهلية" width="210" height="280"></span>
     <button id="enter" disabled>جارٍ فتح أبواب المتحف…</button>
   </div>
 </div>
@@ -241,7 +253,10 @@
     <p class="sub"><b>متحف الضاد:</b> عشرون أثرًا حقيقيًا في دائرة تدور بك عبر أكثر من ألف عام من الحرف العربي، من نقوش الصحراء إلى قصائد الأندلس.</p>
     <p class="credits">تصميم وتطوير: <b>يزن ذوالفقار يحيى</b> و<b>بسيل موفق مفتي</b></p>
   </div>
+  <div class="side">
   <div class="hint"><b>اسحب</b> لتدوير الحلقة، <b>انقر</b> على أي أثر للاقتراب منه، أو استعمل الأسهم في لوحة المفاتيح.</div>
+  <div class="logo-card"><img class="school-logo" src="assets/school-logo.webp" alt="شعار مدارس الفرسان الأهلية" width="210" height="280"></div>
+  </div>
 </header>
 
 <p class="about"><b>لماذا ١٨ ديسمبر؟</b><br>في هذا اليوم من عام ١٩٧٣ اعتمدت الجمعية العامة للأمم المتحدة العربية لغةً رسمية سادسة لها.</p>
@@ -267,17 +282,17 @@
 
 <section id="eras" aria-labelledby="eras-h" aria-hidden="true">
   <div class="eras-top">
-    <div class="eras-bar"><h2 id="eras-h">العربية <span>عبر العصور</span></h2><button id="eras-close">العودة إلى المتحف</button></div>
+    <div class="eras-bar"><h2 id="eras-h">العربية <span>عبر العصور</span></h2><div class="bar-end"><button id="eras-close">العودة إلى المتحف</button><span class="logo-card sm"><img class="school-logo" src="assets/school-logo.webp" alt="شعار مدارس الفرسان الأهلية" width="210" height="280"></span></div></div>
     <div class="era-tabs" id="era-tabs" role="tablist" aria-label="العصور"></div>
   </div>
   <article id="era-article" role="tabpanel" tabindex="-1"></article>
 </section>
 <section id="quiz" aria-labelledby="quiz-h" aria-hidden="true">
-  <div class="eras-top"><div class="eras-bar"><h2 id="quiz-h">اختبر <span>معلوماتك</span></h2><button id="quiz-close">العودة إلى المتحف</button></div></div>
+  <div class="eras-top"><div class="eras-bar"><h2 id="quiz-h">اختبر <span>معلوماتك</span></h2><div class="bar-end"><button id="quiz-close">العودة إلى المتحف</button><span class="logo-card sm"><img class="school-logo" src="assets/school-logo.webp" alt="شعار مدارس الفرسان الأهلية" width="210" height="280"></span></div></div></div>
   <div class="quiz-wrap" id="quiz-body" tabindex="-1"></div>
 </section>
 <section id="thanks" aria-labelledby="thanks-h" aria-hidden="true">
-  <div class="eras-top"><div class="eras-bar"><h2 id="thanks-h">شكر <span>وتقدير</span></h2><button id="thanks-close">العودة إلى المتحف</button></div></div>
+  <div class="eras-top"><div class="eras-bar"><h2 id="thanks-h">شكر <span>وتقدير</span></h2><div class="bar-end"><button id="thanks-close">العودة إلى المتحف</button><span class="logo-card sm"><img class="school-logo" src="assets/school-logo.webp" alt="شعار مدارس الفرسان الأهلية" width="210" height="280"></span></div></div></div>
   <div class="ty" tabindex="-1" id="thanks-body">
     <div class="ty-orn"></div>
     <p class="ty-title">شكرًا لكم</p>
@@ -1182,7 +1197,7 @@ function layout(){
   // المساحة الحرة بين العنوان والأزرار
   const H = innerHeight, W = innerWidth;
   const brand = document.querySelector('header .brand').getBoundingClientRect();
-  const hint = document.querySelector('.hint').getBoundingClientRect();
+  const hint = document.querySelector('header .side').getBoundingClientRect();
   // على الشاشات العريضة يكون العنوان على الجانب فلا يحجب البطاقة الأمامية
   const side = brand.left > W*0.56;
   const top = side ? Math.max(hint.bottom, 70) + 12 : brand.bottom + 12;
