@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>متحف الضاد — اليوم العالمي للغة العربية</title>
+<meta name="description" content="رحلة ثلاثية الأبعاد بين آثار اللغة العربية: المعلقات، نقش النمارة، معجم العين، موشحات الأندلس وغيرها.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Reem+Kufi:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#D6CCB8; --night-2:#BDB29C; --gold:#6B4A1F; --gold-soft:#5A3E1A;
+    --parch:#FBF5E6; --ink:#2B1D0E; --text:#2E2419; --muted:#4F4536;
+    --ease: cubic-bezier(.22,1,.36,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:radial-gradient(ellipse at 50% 35%,#E6DDCB 0%,#D2C7B1 45%,#A89E8C 100%);color:var(--text);overflow:hidden;
+    font-family:"Amiri",serif;font-size:16px;line-height:1.6}
+  #scene{position:fixed;inset:0;display:block;touch-action:none}
+  button{font-family:inherit;cursor:pointer}
+  :focus-visible{outline:2px solid var(--gold-soft);outline-offset:3px;border-radius:8px}
+
+  /* loader */
+  #loader{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#E6DDCB,#BFB49F);
+    transition:opacity .8s var(--ease)}
+  #loader.hide{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .8s var(--ease),visibility 0s .8s}
+  #loader .dad{font-family:"Reem Kufi";font-size:120px;color:var(--gold);animation:pulse 1.6s ease-in-out infinite}
+  #loader p{font-family:"Reem Kufi";color:var(--muted);text-align:center;margin-top:-10px}
+  @keyframes pulse{50%{opacity:.35;transform:scale(.94)}}
+
+  /* header */
+  header{position:fixed;top:0;inset-inline:0;z-index:10;padding:22px 28px;display:flex;
+    justify-content:space-between;align-items:flex-start;pointer-events:none;gap:16px}
+  .brand{pointer-events:auto}
+  .badge{display:inline-flex;align-items:center;gap:8px;font-family:"Reem Kufi";font-size:13px;
+    color:var(--gold);border:1px solid rgba(107,74,31,.4);padding:4px 12px;border-radius:999px;
+    background:rgba(246,239,224,.72);backdrop-filter:blur(6px)}
+  .badge i{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px rgba(107,74,31,.5)}
+  h1{font-family:"Reem Kufi";font-weight:700;font-size:clamp(28px,4.2vw,54px);line-height:1.15;margin-top:10px;
+    background:linear-gradient(180deg,#6B4A1F,#2E2419);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);font-size:clamp(15px,1.5vw,19px);max-width:440px}
+  .hint{pointer-events:auto;font-family:"Reem Kufi";font-size:13px;color:var(--muted);text-align:left;
+    background:rgba(246,239,224,.72);border:1px solid rgba(90,62,26,.2);border-radius:14px;padding:10px 14px;
+    backdrop-filter:blur(6px);max-width:230px}
+  .hint b{color:var(--gold-soft);font-weight:600}
+
+  /* ring nav */
+  nav{position:fixed;bottom:0;inset-inline:0;z-index:10;padding:0 16px 20px;display:flex;flex-direction:column;align-items:center;gap:12px}
+  .counter{font-family:"Reem Kufi";color:var(--gold-soft);font-size:15px;display:flex;align-items:center;gap:14px}
+  .counter .arrow{width:44px;height:44px;border-radius:50%;border:1px solid rgba(107,74,31,.45);
+    background:rgba(246,239,224,.75);color:var(--gold);display:grid;place-items:center;transition:background .2s,transform .2s}
+  .counter .arrow:hover{background:rgba(107,74,31,.15);transform:scale(1.06)}
+  .counter .arrow svg{width:20px;height:20px}
+  #explore{font-family:"Reem Kufi";font-weight:600;font-size:16px;color:#F8F0DC;background:linear-gradient(180deg,#8A6430,#5A3E1A);
+    border:0;border-radius:999px;padding:11px 26px;min-height:44px;box-shadow:0 8px 24px rgba(60,40,15,.3);transition:transform .2s,box-shadow .2s}
+  #explore:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(60,40,15,.4)}
+  .dots{display:flex;gap:8px;max-width:100%;overflow-x:auto;padding:4px;scrollbar-width:none}
+  .dots::-webkit-scrollbar{display:none}
+  .dot{flex:0 0 auto;font-family:"Reem Kufi";font-size:14px;color:var(--muted);background:rgba(246,239,224,.75);
+    border:1px solid rgba(90,62,26,.2);border-radius:999px;padding:8px 14px;min-height:40px;white-space:nowrap;
+    transition:color .25s,border-color .25s,background .25s;backdrop-filter:blur(6px)}
+  .dot:hover{color:var(--text);border-color:rgba(107,74,31,.4)}
+  .dot[aria-current="true"]{color:var(--night);background:var(--gold);border-color:var(--gold)}
+
+  /* detail panel */
+  #panel{position:fixed;top:0;bottom:0;right:0;z-index:30;width:min(520px,100%);background:linear-gradient(180deg,#F3EBD8,#E4D7BC);
+    border-left:1px solid rgba(107,74,31,.3);transform:translateX(105%);transition:transform .6s var(--ease);
+    overflow-y:auto;padding:30px 34px 60px;box-shadow:-30px 0 80px rgba(60,45,25,.35)}
+  #panel.open{transform:none}
+  #panel .close{position:sticky;top:0;float:left;width:44px;height:44px;border-radius:50%;border:1px solid rgba(107,74,31,.4);
+    background:#FBF5E6;color:var(--gold);display:grid;place-items:center}
+  #panel .close svg{width:18px;height:18px}
+  .p-fig{margin:56px 0 18px}
+  .p-fig img{width:100%;max-height:340px;object-fit:contain;background:#2C241B;border:1px solid rgba(107,74,31,.4);border-radius:10px;display:block}
+  .p-fig img[src=""]{display:none}
+  .p-fig figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+  .p-fig a{color:var(--gold-soft)}
+  .p-era{font-family:"Reem Kufi";color:var(--gold);font-size:14px;letter-spacing:.3px}
+  .p-title{font-family:"Reem Kufi";font-size:clamp(30px,4vw,40px);line-height:1.25;margin:6px 0 4px;color:#2E2419}
+  .p-place{color:var(--muted);font-size:16px;display:flex;align-items:center;gap:6px}
+  .p-place svg{width:16px;height:16px;color:var(--gold)}
+  .verse{margin:26px 0;padding:24px 22px;border-radius:14px;background:var(--parch);color:var(--ink);text-align:center;
+    font-size:clamp(21px,2.4vw,25px);line-height:2;position:relative;box-shadow:inset 0 0 0 1px #c9ad74, inset 0 0 0 6px var(--parch), inset 0 0 0 7px #c9ad74}
+  .verse small{display:block;font-size:15px;color:#6b5636;margin-top:6px}
+  .p-body p{font-size:18px;line-height:1.9;color:#3A3024;margin-bottom:14px}
+  .fact{margin-top:20px;border-right:3px solid var(--gold);padding:12px 16px;background:rgba(107,74,31,.08);border-radius:8px 0 0 8px}
+  .fact h3{font-family:"Reem Kufi";font-size:15px;color:var(--gold);margin-bottom:4px}
+  .fact p{font-size:17px;margin:0}
+  .p-nav{display:flex;justify-content:space-between;margin-top:28px;gap:12px}
+  .p-nav button{flex:1;font-family:"Reem Kufi";font-size:14px;color:var(--gold-soft);background:transparent;border:1px solid rgba(107,74,31,.35);
+    border-radius:12px;padding:10px;min-height:44px;transition:background .2s}
+  .p-nav button:hover{background:rgba(107,74,31,.12)}
+  #scrim{position:fixed;inset:0;z-index:20;background:rgba(46,36,25,.3);opacity:0;pointer-events:none;transition:opacity .5s}
+  #scrim.show{opacity:1;pointer-events:auto}
+
+  /* about strip */
+  .about{position:fixed;bottom:20px;left:24px;z-index:9;max-width:260px;font-size:14px;color:var(--muted);line-height:1.7}
+  .about b{color:var(--gold-soft);font-family:"Reem Kufi";font-weight:600}
+
+  @media (max-width:900px), (max-height:640px){ .about{display:none} }
+  @media (max-width:640px){
+    header{padding:16px}
+    .hint{display:none}
+    #panel{padding:22px 20px 50px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition-duration:.01ms!important;animation:none!important}
+  }
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="loader" role="status"><div><div class="dad">ض</div><p>جارٍ فتح أبواب المتحف…</p></div></div>
+
+<canvas id="scene" aria-label="حلقة ثلاثية الأبعاد تعرض آثار اللغة العربية"></canvas>
+
+<header>
+  <div class="brand">
+    <span class="badge"><i></i>١٨ ديسمبر · اليوم العالمي للغة العربية</span>
+    <h1>متحف الضاد</h1>
+    <p class="sub">عشرون أثرًا حقيقيًا في دائرة تدور بك عبر أكثر من ألف عام من الحرف العربي، من نقوش الصحراء إلى قصائد الأندلس.</p>
+  </div>
+  <div class="hint"><b>اسحب</b> لتدوير الحلقة، <b>انقر</b> على أي أثر للاقتراب منه، أو استعمل الأسهم في لوحة المفاتيح.</div>
+</header>
+
+<p class="about"><b>لماذا ١٨ ديسمبر؟</b><br>في هذا اليوم من عام ١٩٧٣ اعتمدت الجمعية العامة للأمم المتحدة العربية لغةً رسمية سادسة لها.</p>
+
+<nav aria-label="التنقل بين الآثار">
+  <div class="counter">
+    <button class="arrow" id="prev" aria-label="الأثر السابق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button id="explore">اكتشف الأثر</button>
+    <button class="arrow" id="next" aria-label="الأثر التالي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+  </div>
+  <div class="dots" id="dots" role="tablist"></div>
+</nav>
+
+<div id="scrim"></div>
+<aside id="panel" aria-hidden="true" aria-labelledby="p-title" role="dialog">
+  <button class="close" id="close" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <figure class="p-fig"><img id="p-img" alt=""><figcaption>الصورة: <a id="p-credit" target="_blank" rel="noopener">ويكيميديا كومنز</a> (رخصة حرة)</figcaption></figure>
+  <div class="p-era" id="p-era"></div>
+  <h2 class="p-title" id="p-title"></h2>
+  <div class="p-place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="p-place"></span></div>
+  <div class="verse" id="p-verse"></div>
+  <div class="p-body" id="p-body"></div>
+  <div class="fact"><h3>هل تعلم؟</h3><p id="p-fact"></p></div>
+  <div class="p-nav"><button id="p-prev">→ الأثر السابق</button><button id="p-next">الأثر التالي ←</button></div>
+</aside>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ───────────── المحتوى ───────────── */
+const ARTIFACTS = [
+  { short:'نقش النمارة', title:'نقش النمارة', era:'سنة ٣٢٨ للميلاد', place:'حوران، جنوب سوريا · متحف اللوفر', img:'File:Epitaph Imru-l-Qays Louvre AO4083.jpg',
+    verse:'تي نفس مر القيس بر عمرو ملك العرب كله<small>«هذا قبر امرئ القيس بن عمرو، ملك العرب كلهم»</small>', by:'شاهد قبر حجري',
+    body:['شاهد قبر بازلتي يُعدّ من أقدم النصوص المكتوبة باللغة العربية، نُقش بخط نبطي متأخر هو الجسر الذي عبرت منه الحروف إلى الخط العربي الذي نعرفه.',
+          'اكتُشف عام ١٩٠١، ويروي مآثر امرئ القيس بن عمرو الذي وصفه النقش بأنه «ملك العرب كلهم».'],
+    fact:'كلمة «نفس» في النقش تعني القبر أو الشاهد، وهو استعمال قديم اختفى من العربية الفصحى لاحقًا.' },
+  { short:'المعلقات', title:'المعلقات: معلقة عنترة', era:'العصر الجاهلي · القرن السادس الميلادي', place:'شبه الجزيرة العربية', img:'File:Antarah on horse.jpg',
+    verse:'هَل غادَرَ الشُعَراءُ مِن مُتَرَدَّمِ<br>أَم هَل عَرَفتَ الدارَ بَعدَ تَوَهُّمِ', by:'عنترة بن شداد',
+    body:['المعلقات قصائد طوال تُعدّ ذروة الشعر العربي قبل الإسلام، نظمها امرؤ القيس وطرفة وزهير ولبيد وعنترة وغيرهم.',
+          'حُفظت بالرواية الشفهية جيلًا بعد جيل قبل أن تُدوَّن في العصر العباسي. والصورة رسم شعبي لعنترة بن شداد فارسًا على فرسه.'],
+    fact:'تقول الرواية إنها سُمّيت معلقات لأنها عُلّقت على أستار الكعبة، ويرى كثير من الباحثين أن الاسم جاء من نفاستها كأنها قلائد.' },
+  { short:'مخطوطة برمنغهام', title:'مخطوطة برمنغهام', era:'بين ٥٦٨ و٦٤٥ للميلاد (بالكربون المشع)', place:'جامعة برمنغهام، بريطانيا', img:'File:Birmingham Quran manuscript.jpg',
+    verse:'خط حجازي مائل بلا تنقيط كامل<small>من أقدم أوراق المصحف الباقية</small>', by:'ورقتان من رَقّ',
+    body:['ورقتان من الرقّ كُتبت عليهما آيات من سور الكهف ومريم وطه بخط حجازي مائل، وهو من أقدم أنماط الخط العربي.',
+          'في عام ٢٠١٥ أظهر تحليل الكربون المشع أن الرقّ يعود إلى ما بين ٥٦٨ و٦٤٥م، فصارت من أقدم المخطوطات العربية الباقية.'],
+    fact:'ظلت الورقتان سنوات طويلة مجلدتين خطأً داخل مخطوطة أحدث منهما، حتى انتبهت لهما باحثة دكتوراه.' },
+  { short:'قبة الصخرة', title:'نقوش قبة الصخرة', era:'سنة ٧٢ هـ / ٦٩١ م', place:'القدس', img:'File:Jerusalem-2013-Temple Mount-Dome of the Rock-Detail 01.jpg',
+    verse:'شريط كتابي بالكوفي الذهبي على الفسيفساء<small>أقدم نقش عربي تأسيسي مؤرخ بهذا الطول</small>', by:'عبد الملك بن مروان',
+    body:['بنى عبد الملك بن مروان قبة الصخرة، وزيّن داخلها بشريط من الفسيفساء الذهبية مكتوب بالخط الكوفي يمتد مئات الأمتار.',
+          'يحمل النقش تاريخ البناء سنة ٧٢ للهجرة، فهو وثيقة مبكرة نادرة لشكل الحرف العربي في القرن الأول الهجري. وفي الصورة الكسوة الخارجية بالقيشاني وشريطها الكتابي، وهي أحدث عهدًا من النقش الداخلي.'],
+    fact:'في عهد عبد الملك نفسه صارت العربية لغة الدواوين الرسمية بدل اليونانية والفارسية.' },
+  { short:'كليلة ودمنة', title:'كليلة ودمنة', era:'القرن الثاني الهجري · الثامن الميلادي', place:'البصرة وبغداد', img:'File:Kalila-wa-Dimna 1.jpg',
+    verse:'حكايات على ألسنة الحيوان<small>بطلاها ابنا آوى: كليلة ودمنة</small>', by:'ابن المقفع',
+    body:['نقل عبد الله بن المقفع هذه الحكايات من الفارسية الوسطى إلى العربية بأسلوب بليغ صار نموذجًا للنثر العربي الأول.',
+          'الصورة من مخطوطة عربية مصوّرة للكتاب، تُظهر ابنَي آوى كليلة ودمنة اللذين سُمّي الكتاب باسميهما، وفوقهما النص العربي.'],
+    fact:'انتقلت كليلة ودمنة من العربية إلى عشرات اللغات، فالعربية كانت الجسر الذي عبرت منه إلى أوروبا.' },
+  { short:'الخليل الفراهيدي', title:'الخليل الفراهيدي صاحب «العين»', era:'القرن الثاني الهجري · الثامن الميلادي', place:'البصرة، العراق', img:'File:فراهيدي.jpg',
+    verse:'ع ح هـ خ غ ق ك ج ش ض<small>بداية الترتيب الصوتي للحروف عند الخليل</small>', by:'الخليل بن أحمد الفراهيدي',
+    body:['صاحب «كتاب العين»، أول معجم في تاريخ العربية، رتّب فيه الحروف بحسب مخارجها من الحلق إلى الشفتين، فبدأ بالعين لأنها أعمق الحروف مخرجًا، ومنها جاء اسم الكتاب.',
+          'الصورة لتمثال الخليل بن أحمد الفراهيدي في مدينة البصرة التي عاش فيها، أُقيم في ستينيات القرن العشرين.'],
+    fact:'الخليل هو من وضع علم العروض وبحور الشعر، وابتكر شكل الحركات التي نكتبها اليوم: الفتحة والضمة والكسرة.' },
+  { short:'سيبويه', title:'سيبويه صاحب «الكتاب»', era:'القرن الثاني الهجري · الثامن الميلادي', place:'البصرة، العراق', img:'File:Bust of Sibawayh, 28 February 2022 (cropped).jpg',
+    verse:'هذا بابُ عِلمِ ما الكَلِمُ من العربية:<br>فالكَلِمُ اسمٌ، وفعلٌ، وحرفٌ جاء لمعنى', by:'سيبويه',
+    body:['أقدم كتاب جامع في النحو العربي وصل إلينا، ألّفه سيبويه تلميذ الخليل، ولم يضع له عنوانًا فعرفه الناس باسم «الكتاب».',
+          'سمّاه العلماء «قرآن النحو». والصورة لتمثال نصفي حديث لسيبويه.'],
+    fact:'سيبويه لقب فارسي معناه «رائحة التفاح».' },
+  { short:'الجبر للخوارزمي', title:'كتاب الجبر والمقابلة', era:'نحو سنة ٨٢٠ للميلاد', place:'بغداد · النسخة في مكتبة بودليان، أكسفورد', img:'File:Bodleian MS. Huntington 214 roll332 frame36.jpg',
+    verse:'المختصر في حساب الجبر والمقابلة<small>محمد بن موسى الخوارزمي</small>', by:'الخوارزمي',
+    body:['ألّف الخوارزمي في بيت الحكمة ببغداد كتابًا أسّس علمًا جديدًا، ومن عنوانه أخذ هذا العلم اسمه: «الجبر».',
+          'الصورة من نسخة مخطوطة للكتاب محفوظة في أكسفورد.'],
+    fact:'كلمة Algebra الإنجليزية من «الجبر»، وكلمة Algorithm من اسم «الخوارزمي» نفسه.' },
+  { short:'كتاب الحيوان', title:'كتاب الحيوان للجاحظ', era:'القرن الثالث الهجري · التاسع الميلادي', place:'البصرة · مخطوطة في مكتبة أمبروزيانا، ميلانو', img:'File:Al-Jahiz - pages from Kitaab al Hayawaan 4.jpg',
+    verse:'«والكتاب نِعمَ الذُّخرُ والعُقدة»<small>من كلام الجاحظ في مدح الكتاب</small>', by:'الجاحظ',
+    body:['موسوعة أدبية في سبعة أجزاء يتحدث فيها الجاحظ عن الحيوان والطبيعة والشعر والطرائف، بأسلوب صار مضرب المثل في البيان.',
+          'الصورة ورقة مصوّرة من نسخة مخطوطة للكتاب.'],
+    fact:'يُروى أن الجاحظ مات وقد سقطت عليه كتبه، وكان يستأجر دكاكين الورّاقين ليبيت فيها قارئًا.' },
+  { short:'المصحف الأزرق', title:'المصحف الأزرق', era:'القرنان الثالث والرابع الهجريان', place:'القيروان، تونس على الأرجح · ورقة في متحف المتروبوليتان', img:'File:Folio Blue Quran Met 2004.88.jpg',
+    verse:'خط كوفي بماء الذهب على رقّ نيلي<small>من أندر المخطوطات في العالم</small>', by:'خط كوفي',
+    body:['رقوق مصبوغة بالنيلة الزرقاء كُتبت عليها الحروف بالخط الكوفي بماء الذهب.',
+          'تفرّقت أوراقه بين متاحف عدة، أكبرها مجموعة في متحف رقادة بتونس، ويمثّل قمة الخط الكوفي هيبةً وجمالًا.'],
+    fact:'الخط الكوفي خط هندسي بزوايا حادة، وكان يُكتب أحيانًا بلا نقاط على الحروف.' },
+  { short:'صور الكواكب', title:'صور الكواكب الثابتة', era:'سنة ٩٦٤ للميلاد', place:'إيران · نسخة في متحف المتروبوليتان', img:'File:Kitab suwar al-kawakib al-thabita (Book of the Images of the Fixed Stars) of al-Sufi MET 18918.jpg',
+    verse:'الدَّبَران · الطائر · النسر الواقع<small>أسماء نجوم عربية ما زالت في الفلك الحديث</small>', by:'عبد الرحمن الصوفي',
+    body:['كتاب فلكي رسم فيه الصوفي الكوكبات ونجومها وصحّح أرصاد بطليموس، مع أسمائها العربية.',
+          'الصورة ورقة من نسخة مخطوطة تُظهر إحدى الكوكبات.'],
+    fact:'Aldebaran هو «الدبران»، وAltair هو «الطائر»، وVega من «الواقع»: العربية مكتوبة في السماء.' },
+  { short:'مصحف ابن البواب', title:'مصحف ابن البواب', era:'سنة ٣٩١ هـ / ١٠٠١ م', place:'بغداد · مكتبة تشستر بيتي، دبلن', img:"File:Ibn al-Bawwab - Qur'anic Manuscript.jpg",
+    verse:'خط النسخ في أجمل صوره<small>بقلم ابن البواب</small>', by:'ابن البواب',
+    body:['بنى ابن البواب على القواعد التي وضعها ابن مقلة لنسب الحروف، فجوّد خط النسخ وجعله خطًا للكتب.',
+          'هذا المصحف هو النسخة الوحيدة الكاملة الباقية بخطه.'],
+    fact:'ابن مقلة جعل النقطة والألف مقياسًا لكل الحروف، فصار للخط العربي «هندسة» تُدرَّس.' },
+  { short:'نونية ابن زيدون', title:'نونية ابن زيدون', era:'القرن الخامس الهجري · الحادي عشر الميلادي', place:'قرطبة، الأندلس', img:'File:Monumento a los Amantes.jpg',
+    verse:'أَضحى التَنائي بَديلاً مِن تَدانينا<br>وَنابَ عَن طيبِ لُقيانا تَجافينا', by:'ابن زيدون',
+    body:['قصيدة كتبها ابن زيدون بعد فراقه ولّادة بنت المستكفي، الأميرة الشاعرة التي كان لها مجلس أدبي في قرطبة.',
+          'الصورة لـ«نصب العاشقين» في قرطبة: يدان تمتدّ كلٌّ منهما نحو الأخرى ولا تلتقيان، تخليدًا لابن زيدون وولّادة.'],
+    fact:'كانت ولّادة تكتب على طرفي ثوبها أبياتًا من شعرها بخيوط الذهب.' },
+  { short:'خريطة الإدريسي', title:'خريطة الإدريسي', era:'سنة ١١٥٤ للميلاد', place:'صقلية', img:'File:TabulaRogeriana.jpg',
+    verse:'نزهة المشتاق في اختراق الآفاق<small>الجنوب في أعلى الخريطة</small>', by:'الشريف الإدريسي',
+    body:['رسم الإدريسي خريطة العالم المعروف للملك روجر الثاني في صقلية، وكتب معها وصفًا مفصّلًا للبلدان باللغة العربية.',
+          'ظلت من أدق خرائط العالم لقرون، وأسماء المدن عليها مكتوبة بالعربية.'],
+    fact:'الخرائط العربية القديمة كانت تضع الجنوب في الأعلى، لذلك تبدو الخريطة مقلوبة لعين اليوم.' },
+  { short:'كتاب الحيل', title:'ساعة الفيل للجزري', era:'سنة ١٢٠٦ للميلاد', place:'ديار بكر · ورقة في متحف المتروبوليتان', img:'File:"The Elephant Clock", Folio from a Book of the Knowledge of Ingenious Mechanical Devices by al-Jazari MET ISL151.jpg',
+    verse:'الجامع بين العلم والعمل النافع في صناعة الحيل<small>أبو العز الجزري</small>', by:'الجزري',
+    body:['كتاب في الآلات الميكانيكية شرح فيه الجزري بالعربية والرسوم طريقة صنع خمسين آلة، منها ساعات مائية ومضخات.',
+          'الورقة من نسخة لاحقة للكتاب، وتصور «ساعة الفيل» التي تجمع رموزًا من الهند وفارس ومصر والصين وبلاد العرب.'],
+    fact:'يُعدّ الجزري من رواد الهندسة الميكانيكية، وكتب مصطلحاته التقنية كلها بالعربية.' },
+  { short:'مقامات الحريري', title:'مقامات الحريري بريشة الواسطي', era:'سنة ٦٣٤ هـ / ١٢٣٧ م', place:'بغداد · المكتبة الوطنية الفرنسية', img:'File:Maqamat al-Hariri, folio 86r (detail).jpg',
+    verse:'حدّثَ الحارثُ بنُ هَمّامٍ قال…<small>اللازمة التي تبدأ بها المقامات</small>', by:'الحريري · الواسطي',
+    body:['خمسون مقامة بنثر مسجوع بالغ البراعة، يرويها الحارث بن همام عن البطل المحتال الفصيح أبي زيد السروجي.',
+          'زيّن يحيى بن محمود الواسطي هذه النسخة بنحو مئة لوحة، وهي من أجمل ما وصل إلينا من التصوير العربي.'],
+    fact:'في المقامات أبيات كاملة كُتبت بحروف بلا نقاط، وجمل تُقرأ من الطرفين.' },
+  { short:'بياض ورياض', title:'حديث بياض ورياض', era:'القرن الثالث عشر الميلادي', place:'الأندلس أو المغرب · مكتبة الفاتيكان', img:'File:Hadîth Bayâd wa Riyâd - BAV Ar368 f10r - Garden scene.jpg',
+    verse:'قصة حب أندلسية مصوّرة<small>من المخطوطات المصوّرة القليلة الباقية من الأندلس</small>', by:'مؤلف مجهول',
+    body:['حكاية حب بين بياض التاجر الدمشقي ورياض الجارية، تتخللها قصائد ورسائل، في مخطوطة مزيّنة بالصور.',
+          'هي من أندر ما بقي من فن الكتاب في الأندلس، والصورة مشهد في حديقة يجمع رياض ورفيقاتها.'],
+    fact:'لم يبق من المخطوطات الأندلسية المصوّرة إلا عدد قليل جدًا، وهذه أشهرها.' },
+  { short:'موشح جادك الغيث', title:'موشح «جادك الغيث»', era:'القرن الثامن الهجري · الرابع عشر الميلادي', place:'غرناطة، الأندلس · المخطوطة في المكتبة الوطنية الفرنسية', img:"File:Kitab nafh al-tib min ghousn al-Andalous al-ratib wa dzikr waziriha Lisan al-Din ibn al-Khatib, histoire politique et littéraire de l'Espagne, par Ahmad ibn Mohammad al-Makkari al-Maliki al-Maghribi... - btv1b10030873v (011 of 506).jpg",
+    verse:'جادَكَ الغَيثُ إِذا الغَيثُ هَمى<br>يا زَمانَ الوَصلِ بِالأَندَلُسِ', by:'لسان الدين بن الخطيب',
+    body:['الموشّح فن شعري وُلد في الأندلس، يتنقّل بين قوافٍ متعددة وصُمّم ليُغنّى.',
+          'نظمه لسان الدين بن الخطيب وزير غرناطة، وما زال يُغنّى حتى اليوم.', 'الصورة من مخطوطة «نفح الطيب من غصن الأندلس الرطيب وذكر وزيرها لسان الدين بن الخطيب» للمقّري، الكتاب الذي جمع سيرة لسان الدين وكثيرًا من أدبه، في نسخة منسوخة سنة ١١٧٩هـ.'],
+    fact:'آخر مقطع في الموشح يسمى «الخَرجة»، وكانت تأتي أحيانًا بالعامية أو بلغة الرومانس الإسبانية القديمة.' },
+  { short:'قصر الحمراء', title:'نقوش قصر الحمراء', era:'القرن الثامن الهجري · الرابع عشر الميلادي', place:'غرناطة، الأندلس', img:'File:Nasrid motto Alhambra Granada Andalusia Spain.jpg',
+    verse:'ولا غالبَ إلا الله<small>شعار بني نصر المنقوش آلاف المرات على الجدران</small>', by:'نقوش جصية',
+    body:['قصر الحمراء ديوان شعر منقوش على الجدران: قصائد لابن زمرك وغيره تلتف حول النوافذ والقباب والنوافير.',
+          'الصورة لشعار بني نصر «ولا غالب إلا الله» محفورًا في الجص.'],
+    fact:'تضم جدران الحمراء آلاف النقوش العربية، كثير منها شعر يصف القصر نفسه.' },
+  { short:'القاموس المحيط', title:'القاموس المحيط للفيروزآبادي', era:'نهاية القرن الثامن الهجري · الرابع عشر الميلادي', place:'دمشق · متحف الفن الإسلامي، الدوحة', img:"File:Periodo mamelucco, sezione dell'al-qamus al-muhit (dizionario comprensivo) di muhammad al-firuzabadi, damasco 1389.jpg",
+    verse:'القاموس المحيط والقابوس الوسيط<small>مجد الدين الفيروزآبادي</small>', by:'الفيروزآبادي',
+    body:['معجم ضخم جمع فيه الفيروزآبادي ألفاظ العربية بإيجاز شديد، فصار أكثر المعاجم تداولًا لقرون.',
+          'الصورة لجزء من نسخة مخطوطة مملوكية من دمشق، محفوظة في متحف الفن الإسلامي بالدوحة.'],
+    fact:'من شهرة هذا الكتاب صار الناس يسمّون كل معجم «قاموسًا»، مع أن القاموس في الأصل معناه البحر العظيم.' },
+];
+/* ───────────── إعداد ───────────── */
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const N = ARTIFACTS.length, STEP = Math.PI*2/N, R = Math.max(7.2, N*4.1/(Math.PI*2));
+const toAr = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+const scene = new THREE.Scene();
+scene.background = null;
+scene.fog = new THREE.FogExp2(0xCFC4AE, 0.018);
+const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 0.1, 200);
+
+scene.add(new THREE.AmbientLight(0xfff4e0, 1.4));
+const key = new THREE.PointLight(0xffd89a, 60, 40, 1.6); key.position.set(0, 6, R+4); scene.add(key);
+const rim = new THREE.PointLight(0xffe2b0, 30, 40, 1.6); rim.position.set(0, 3, -R); scene.add(rim);
+
+/* ───────────── أدوات الرسم ───────────── */
+function star(ctx, x, y, r, color){
+  ctx.save(); ctx.translate(x,y); ctx.fillStyle = color;
+  for (let k=0;k<2;k++){ ctx.rotate(Math.PI/4); ctx.fillRect(-r/2,-r/2,r,r); }
+  ctx.restore();
+}
+function wrap(ctx, text, maxW){
+  const words = text.split(' '); const lines = []; let line = '';
+  for (const w of words){ const t = line ? line+' '+w : w;
+    if (ctx.measureText(t).width > maxW && line){ lines.push(line); line = w; } else line = t; }
+  if (line) lines.push(line); return lines;
+}
+const GOLD='#D9B25F';
+function drawCard(ctx, a, i, img){
+  const W=640, H=900;
+  ctx.direction='rtl'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#3A2E21'); g.addColorStop(1,'#211A12');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle=GOLD; ctx.lineWidth=4; ctx.strokeRect(16,16,W-32,H-32);
+  ctx.lineWidth=1.5; ctx.strokeRect(28,28,W-56,H-56);
+  [[28,28],[W-28,28],[28,H-28],[W-28,H-28]].forEach(([x,y])=>star(ctx,x,y,18,GOLD));
+  // إطار الصورة
+  const fx=50, fy=50, fw=W-100, fh=590;
+  ctx.fillStyle='#16110B'; ctx.fillRect(fx,fy,fw,fh);
+  if (img){
+    const s=Math.min(fw/img.width, fh/img.height), w=img.width*s, h=img.height*s;
+    // خلفية ضبابية من الصورة نفسها
+    ctx.save(); ctx.globalAlpha=.35; ctx.filter='blur(18px)';
+    const s2=Math.max(fw/img.width, fh/img.height); ctx.beginPath(); ctx.rect(fx,fy,fw,fh); ctx.clip();
+    ctx.drawImage(img, fx+(fw-img.width*s2)/2, fy+(fh-img.height*s2)/2, img.width*s2, img.height*s2); ctx.restore();
+    ctx.drawImage(img, fx+(fw-w)/2, fy+(fh-h)/2, w, h);
+  } else {
+    ctx.fillStyle='rgba(217,178,95,.5)'; ctx.font='400 28px "Reem Kufi"'; ctx.fillText('جارٍ تحميل الصورة…', W/2, fy+fh/2);
+  }
+  ctx.strokeStyle=GOLD; ctx.lineWidth=2; ctx.strokeRect(fx,fy,fw,fh);
+  // النصوص
+  ctx.fillStyle=GOLD; ctx.font='600 22px "Reem Kufi"'; ctx.fillText('الأثر '+toAr(i+1)+' من '+toAr(N), W/2, 672);
+  ctx.fillStyle='#F3E7C9'; ctx.font='700 46px "Reem Kufi"';
+  const tl = wrap(ctx, a.title, W-110); tl.slice(0,2).forEach((l,k)=>ctx.fillText(l, W/2, 730 + k*54 - (Math.min(tl.length,2)-1)*27));
+  ctx.fillStyle='#CDBF9F'; ctx.font='400 24px "Amiri"'; ctx.fillText(a.era, W/2, 820);
+}
+function cardTexture(a, i){
+  const c=document.createElement('canvas'); c.width=640; c.height=900;
+  drawCard(c.getContext('2d'), a, i, null);
+  const t = new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; t.userData={c}; return t;
+}
+// جلب الصور الحقيقية من ويكيميديا كومنز
+async function loadPhotos(){
+  const titles = ARTIFACTS.map(a=>a.img);
+  const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&iiurlwidth=900&titles='+encodeURIComponent(titles.join('|'));
+  const j = await (await fetch(u)).json();
+  const norm = {}; (j.query.normalized||[]).forEach(n=>norm[n.from]=n.to);
+  const pages = Object.values(j.query.pages);
+  ARTIFACTS.forEach((a,i)=>{
+    const p = pages.find(p=>p.title===(norm[a.img]||a.img)); const info = p?.imageinfo?.[0]; if (!info) return;
+    a.photo = info.thumburl; a.page = info.descriptionurl;
+    if (panelOpen && current === i){ document.getElementById('p-img').src = a.photo; document.getElementById('p-credit').href = a.page; }
+    let tries = 0;
+    const load = ()=>{
+      const img = new Image(); img.crossOrigin='anonymous';
+      img.onload = ()=>{ const t=cards[i].material[4].map; drawCard(t.userData.c.getContext('2d'), a, i, img); t.needsUpdate=true; };
+      img.onerror = ()=>{ if (++tries < 5) setTimeout(load, 1500*tries); };
+      img.src = info.thumburl + (tries ? '&retry='+tries : '');
+    };
+    load();
+  });
+}
+function glyphTexture(ch, size=256, color='#E9C274', font='"Amiri"'){
+  const c=document.createElement('canvas'); c.width=c.height=size; const ctx=c.getContext('2d');
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`700 ${size*0.62}px ${font}`;
+  ctx.shadowColor=color; ctx.shadowBlur=size*0.08; ctx.fillStyle=color; ctx.fillText(ch, size/2, size*0.52);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+
+/* ───────────── بناء المشهد ───────────── */
+const ring = new THREE.Group(); scene.add(ring);
+const cards = [];
+function build(){
+  const geo = new THREE.BoxGeometry(3.2, 4.5, 0.08);
+  ARTIFACTS.forEach((a,i)=>{
+    const tex = cardTexture(a,i);
+    const side = new THREE.MeshStandardMaterial({ color:0xB8913F, metalness:.8, roughness:.35 });
+    const front = new THREE.MeshStandardMaterial({ map:tex, emissive:0xffffff, emissiveMap:tex, emissiveIntensity:.45, roughness:.85 });
+    const back = new THREE.MeshStandardMaterial({ color:0x3a2f22, metalness:.2, roughness:.8 });
+    const m = new THREE.Mesh(geo, [side,side,side,side,front,back]);
+    const pivot = new THREE.Group(); pivot.rotation.y = i*STEP;
+    m.position.z = R; m.userData.index = i; pivot.add(m); ring.add(pivot); cards.push(m);
+  });
+  // الحلقة الذهبية
+  const tor = new THREE.Mesh(new THREE.TorusGeometry(R, 0.035, 12, 220), new THREE.MeshStandardMaterial({ color:0x8A6430, emissive:0x3a2810, emissiveIntensity:.5, metalness:.9, roughness:.4 }));
+  tor.rotation.x = Math.PI/2; tor.position.y = -2.65; scene.add(tor);
+  const tor2 = tor.clone(); tor2.scale.setScalar(1.06); tor2.position.y=-2.75; scene.add(tor2);
+  // قواعد صغيرة تحت كل بطاقة
+  cards.forEach((m)=>{ const b=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,.3,8), new THREE.MeshStandardMaterial({color:0xD9B25F,metalness:1,roughness:.35}));
+    b.position.set(0,-2.5,0); m.add(b); });
+  // أرضية عاكسة
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({ color:0xB3A68D, metalness:.05, roughness:.95 }));
+  floor.rotation.x = -Math.PI/2; floor.position.y = -2.8; scene.add(floor);
+  // نقش زخرفي على الأرض
+  const rc=document.createElement('canvas'); rc.width=rc.height=1024; const rx=rc.getContext('2d');
+  rx.translate(512,512); rx.strokeStyle='rgba(90,62,26,.55)'; rx.lineWidth=2;
+  for(let k=0;k<16;k++){ rx.rotate(Math.PI/8); rx.strokeRect(-260,-260,520,520); }
+  rx.beginPath(); rx.arc(0,0,380,0,Math.PI*2); rx.stroke(); rx.beginPath(); rx.arc(0,0,420,0,Math.PI*2); rx.stroke();
+  const rose = new THREE.Mesh(new THREE.PlaneGeometry(R*1.8,R*1.8), new THREE.MeshBasicMaterial({ map:new THREE.CanvasTexture(rc), transparent:true, opacity:.55, depthWrite:false }));
+  rose.rotation.x=-Math.PI/2; rose.position.y=-2.78; scene.add(rose); rose.name='rose';
+}
+
+// حرف الضاد في القلب
+const dad = new THREE.Sprite(new THREE.SpriteMaterial({ map:null, transparent:true, depthWrite:false }));
+dad.scale.set(6,6,1); dad.position.y = .4; scene.add(dad);
+const halo = new THREE.PointLight(0xffe6c0, 12, 12, 1.5); halo.position.set(0,.5,0); scene.add(halo);
+
+// نجوم
+const starGeo = new THREE.BufferGeometry(); const SP = new Float32Array(1800*3);
+for (let k=0;k<1800;k++){ const r=40+Math.random()*60, th=Math.random()*Math.PI*2, ph=Math.acos(Math.random()*1.4-.4);
+  SP[k*3]=r*Math.sin(ph)*Math.cos(th); SP[k*3+1]=r*Math.cos(ph); SP[k*3+2]=r*Math.sin(ph)*Math.sin(th); }
+starGeo.setAttribute('position', new THREE.BufferAttribute(SP,3));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color:0x7A6A50, size:.22, transparent:true, opacity:.35, fog:false }));
+scene.add(stars);
+
+// حروف عائمة
+const LETTERS = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'.split('');
+const floaters = [];
+function buildFloaters(){
+  const cache = {};
+  for (let k=0;k<70;k++){
+    const ch = LETTERS[k % LETTERS.length];
+    cache[ch] ??= glyphTexture(ch, 128, '#6E5434');
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:cache[ch], transparent:true, opacity:.15+Math.random()*.4, depthWrite:false }));
+    const r = R+5 + Math.random()*16, a = Math.random()*Math.PI*2;
+    s.position.set(Math.cos(a)*r, -3 + Math.random()*14, Math.sin(a)*r);
+    const sc = .5 + Math.random()*1.1; s.scale.set(sc,sc,1);
+    s.userData = { speed:.15+Math.random()*.35, a, r, drift:(Math.random()-.5)*.05 };
+    scene.add(s); floaters.push(s);
+  }
+}
+
+/* ───────────── التفاعل ───────────── */
+let rot = 0, target = 0, current = 0, autoT = 0, dragging = false, lastX = 0, downX = 0, downY = 0, velocity = 0;
+let idle = 0, panelOpen = false;
+const dotsEl = document.getElementById('dots');
+ARTIFACTS.forEach((a,i)=>{ const b=document.createElement('button'); b.className='dot'; b.textContent=a.short; b.role='tab';
+  b.addEventListener('click',()=>goTo(i)); dotsEl.appendChild(b); });
+
+function nearest(i){ // أقصر طريق إلى البطاقة i
+  const base = -i*STEP; const k = Math.round((rot - base)/(Math.PI*2)); return base + k*Math.PI*2;
+}
+function goTo(i, open=false){
+  i = (i%N+N)%N; target = nearest(i); idle = 0; setCurrent(i);
+  if (open || panelOpen) openPanel(i);
+}
+function setCurrent(i){
+  current = i;
+  [...dotsEl.children].forEach((d,k)=>{ d.setAttribute('aria-current', k===i); if(k===i) d.scrollIntoView({inline:'center',block:'nearest',behavior: reduced?'auto':'smooth'}); });
+  document.getElementById('explore').textContent = 'اكتشف: ' + ARTIFACTS[i].short;
+}
+document.getElementById('prev').onclick = ()=>goTo(current-1);
+document.getElementById('next').onclick = ()=>goTo(current+1);
+document.getElementById('explore').onclick = ()=>openPanel(current);
+document.getElementById('p-prev').onclick = ()=>goTo(current-1, true);
+document.getElementById('p-next').onclick = ()=>goTo(current+1, true);
+
+const panel = document.getElementById('panel'), scrim = document.getElementById('scrim');
+function openPanel(i){
+  const a = ARTIFACTS[i];
+  document.getElementById('p-era').textContent = a.era;
+  document.getElementById('p-title').textContent = a.title;
+  document.getElementById('p-place').textContent = a.place;
+  const im=document.getElementById('p-img'); im.src=a.photo||''; im.alt=a.title; document.getElementById('p-credit').href=a.page||'https://commons.wikimedia.org';
+  document.getElementById('p-verse').innerHTML = a.verse + (a.verse.includes('<small>') ? '' : `<small>— ${a.by}</small>`);
+  document.getElementById('p-body').innerHTML = a.body.map(p=>`<p>${p}</p>`).join('');
+  document.getElementById('p-fact').textContent = a.fact;
+  if (!panelOpen){ panel.classList.add('open'); scrim.classList.add('show'); panel.setAttribute('aria-hidden','false'); panelOpen = true;
+    setTimeout(()=>document.getElementById('close').focus({preventScroll:true}), 50); }
+  panel.scrollTop = 0;
+}
+function closePanel(){ panel.classList.remove('open'); scrim.classList.remove('show'); panel.setAttribute('aria-hidden','true'); panelOpen=false;
+  document.getElementById('explore').focus({preventScroll:true}); }
+document.getElementById('close').onclick = closePanel; scrim.onclick = closePanel;
+
+addEventListener('keydown', e=>{
+  if (e.key==='Escape' && panelOpen) return closePanel();
+  if (e.target.closest && e.target.closest('#panel') && !['ArrowLeft','ArrowRight'].includes(e.key)) return;
+  if (e.key==='ArrowLeft') goTo(current+1, panelOpen);   // RTL: اليسار = التالي
+  if (e.key==='ArrowRight') goTo(current-1, panelOpen);
+  if (e.key==='Enter' && document.activeElement===document.body) openPanel(current);
+});
+
+// سحب ونقر
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pick(x,y){ ndc.set(x/innerWidth*2-1, -(y/innerHeight)*2+1); ray.setFromCamera(ndc, camera);
+  const h = ray.intersectObjects(cards,false); return h.length ? h[0].object.userData.index : -1; }
+canvas.addEventListener('pointerdown', e=>{ dragging=true; lastX=downX=e.clientX; downY=e.clientY; velocity=0; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e=>{
+  if (dragging){ const dx=e.clientX-lastX; lastX=e.clientX; const d = dx*0.006; rot+=d; target=rot; velocity=d; idle=0; }
+  else { canvas.style.cursor = pick(e.clientX,e.clientY)>=0 ? 'pointer' : 'grab'; }
+  mouse.x = e.clientX/innerWidth-.5; mouse.y = e.clientY/innerHeight-.5;
+});
+canvas.addEventListener('pointerup', e=>{
+  dragging=false;
+  if (Math.hypot(e.clientX-downX, e.clientY-downY) < 6){
+    const i = pick(e.clientX,e.clientY);
+    if (i>=0){ i===current && Math.abs(rot-target)<.05 ? openPanel(i) : goTo(i); }
+  } else {
+    const i = Math.round(-(rot + velocity*18)/STEP); target = -i*STEP; setCurrent(((i%N)+N)%N); idle = 0;
+  }
+});
+const mouse = {x:0,y:0};
+
+function layout(){
+  const aspect = innerWidth/innerHeight;
+  camera.fov = 45; camera.aspect = aspect;
+  const tan2 = 2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const dH = 5.6/(0.52*tan2);                 // البطاقة ≈ نصف ارتفاع الشاشة
+  const dW = 4.0/((aspect < 1 ? 0.78 : 0.34)*tan2*aspect); // وعرض مناسب
+  camera.userData.z = R + Math.max(dH, dW);
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', ()=>{ camera.aspect=innerWidth/innerHeight; renderer.setSize(innerWidth,innerHeight); layout(); });
+
+/* ───────────── الحلقة الزمنية ───────────── */
+const clock = new THREE.Clock(); let visible = true;
+document.addEventListener('visibilitychange', ()=>{ visible = !document.hidden; });
+function tick(){
+  requestAnimationFrame(tick);
+  if (!visible) return;
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  // دوران تلقائي بعد الخمول
+  if (!dragging && !panelOpen && !reduced){ idle += dt; if (idle > 6){ idle = 0; goTo(current+1); } }
+  if (!dragging) rot += (target-rot) * (reduced ? 1 : Math.min(1, dt*4));
+  ring.rotation.y = rot;
+  // إبراز البطاقة الأمامية
+  cards.forEach((m,i)=>{
+    let ang = ((i*STEP + rot) % (Math.PI*2) + Math.PI*3) % (Math.PI*2) - Math.PI; // -π..π
+    const f = Math.max(0, Math.cos(ang)); const s = 1 + Math.pow(f,6)*.22;
+    m.scale.setScalar(s); m.position.y = Math.pow(f,6)*.35 + (reduced?0:Math.sin(t*1.2+i)*.06);
+    m.material[4].emissiveIntensity = .3 + Math.pow(f,4)*.35;
+  });
+  if (!reduced){
+    dad.position.y = .4 + Math.sin(t*.8)*.2; halo.intensity = 12 + Math.sin(t*1.6)*3;
+    stars.rotation.y = t*.004;
+    floaters.forEach(s=>{ const u=s.userData; s.position.y += u.speed*dt; u.a += u.drift*dt;
+      s.position.x = Math.cos(u.a)*u.r; s.position.z = Math.sin(u.a)*u.r; if (s.position.y>12) s.position.y=-3; });
+    const rose = scene.getObjectByName('rose'); if (rose) rose.rotation.z = t*.03;
+  }
+  const cz = camera.userData.z;
+  camera.position.x += ((reduced?0:mouse.x*1.6) - camera.position.x)*.05;
+  camera.position.y += ((1.3 - (reduced?0:mouse.y*1.2)) - camera.position.y)*.05;
+  camera.position.z = cz;
+  camera.lookAt(0, .2, 0);
+  renderer.render(scene, camera);
+}
+
+/* ───────────── الإقلاع ───────────── */
+(async ()=>{
+  const fonts = Promise.all(['700 58px "Reem Kufi"','600 26px "Reem Kufi"','400 24px "Reem Kufi"','700 50px "Amiri"','400 30px "Amiri"'].map(f=>document.fonts.load(f, 'ضاد')));
+  await Promise.race([fonts, new Promise(r=>setTimeout(r, 3500))]);
+  build(); buildFloaters(); loadPhotos().catch(e=>console.warn('photos',e));
+  dad.material.map = glyphTexture('ض', 512, '#7A5626'); dad.material.needsUpdate = true;
+  layout(); camera.position.set(0, 1.3, camera.userData.z); setCurrent(0);
+  tick();
+  setTimeout(()=>document.getElementById('loader').classList.add('hide'), 200);
+})();
+</script>
+</body>
+</html>
