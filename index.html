@@ -538,13 +538,12 @@
 import * as THREE from 'three';
 
 /* ───────────── المؤثرات الصوتية: تسجيلات حقيقية (ملكية عامة) من ويكيميديا كومنز ─────────────
-   صوت الزر: File:Dipswitch on off.ogg — صوت الصفحة: File:Turning a page.ogg */
+   صوت الزر: File:Dipswitch on off.ogg */
 const SFX = (() => {
   const SRC = {
-    click: { url:'https://upload.wikimedia.org/wikipedia/commons/transcoded/0/00/Dipswitch_on_off.ogg/Dipswitch_on_off.ogg.mp3', before:.006, after:.09, vol:.55 },
-    page:  { url:'https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6b/Turning_a_page.ogg/Turning_a_page.ogg.mp3', before:.42, after:.26, vol:.9 }
+    click: { url:'https://upload.wikimedia.org/wikipedia/commons/transcoded/0/00/Dipswitch_on_off.ogg/Dipswitch_on_off.ogg.mp3', before:.006, after:.09, vol:.55 }
   };
-  const MAP = { click:'click', tick:'page', swish:'page' };          // كل ما عدا ذلك صامت
+  const MAP = { click:'click' };          // صوت نقرة الأزرار فقط
   const PRIO = { click:0, page:1 };
   let ctx = null, out = null, bufs = {}, queue = [], timer = 0, lastPage = 0, loading = false;
   let on = true; try { on = localStorage.getItem('sfx') !== '0'; } catch (e) {}
