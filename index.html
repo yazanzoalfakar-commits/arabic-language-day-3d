@@ -175,50 +175,102 @@
   .ty-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;text-align:center;padding:0;margin:0}
   .ty-grid li{list-style:none;font-family:"Reem Kufi";font-size:18px;color:var(--ink);background:#FFFBF2;border:1px solid rgba(30,58,138,.15);border-radius:12px;padding:12px 10px}
   .ty-end{font-family:"Amiri";font-size:24px;color:var(--lapis);margin-top:10px}
-  #game .wrap{max-width:720px;margin:0 auto;padding:30px 22px 80px}
-  #game .orn{width:120px;height:3px;margin:0 auto 18px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--gold-bright),transparent)}
-  #game .prog{display:flex;justify-content:space-between;font-family:"Reem Kufi";color:var(--gold);font-size:17px;margin-bottom:10px}
-  #game .meter{height:8px;border-radius:99px;background:rgba(30,58,138,.12);overflow:hidden;margin-bottom:26px}
-  #game .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold-bright),var(--lapis));border-radius:99px;transition:width .4s var(--ease)}
-  #game .prompt{background:linear-gradient(180deg,#22408F,#16295F);border:2px solid #D9B25F;border-radius:18px;padding:22px;text-align:center;
-    color:#F3D58A;font-family:"Amiri";font-weight:700;font-size:clamp(22px,4vw,28px);line-height:1.9;margin-bottom:12px;box-shadow:0 14px 30px rgba(16,28,72,.2)}
-  #game .ask{font-family:"Reem Kufi";font-size:clamp(20px,3.4vw,26px);text-align:center;margin:18px 0}
-  #game .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-  #game .opt{font-family:"Reem Kufi";font-size:19px;color:var(--ink);background:var(--parch);border:2px solid rgba(30,58,138,.2);border-radius:14px;
-    padding:12px;min-height:56px;transition:border-color .2s,transform .15s,background .2s}
-  #game .opt:hover:not(:disabled){border-color:var(--lapis);transform:translateY(-2px)}
-  #game .opt:disabled{cursor:default}
-  #game .opt.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
-  #game .opt.bad{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
-  #game .fb{margin-top:18px;border-radius:14px;padding:14px 18px;font-size:19px;line-height:1.9;animation:gIn .35s var(--ease)}
-  #game .fb.ok{background:var(--ok-bg);color:#14532D;border:1px solid #9FD0B3}
-  #game .fb.bad{background:var(--bad-bg);color:#7A1A14;border:1px solid #EBB2AC}
-  #game .btn{font-family:"Reem Kufi";font-size:17px;color:var(--parch);background:linear-gradient(180deg,#2B4FB5,var(--lapis));border:0;border-radius:999px;
-    padding:12px 30px;min-height:48px;margin-top:20px;box-shadow:0 8px 20px rgba(16,28,72,.2)}
-  #game .btn.ghost{background:transparent;color:var(--lapis);border:1px solid rgba(30,58,138,.4);box-shadow:none}
-  #game .end{text-align:center}
-  #game .score{font-family:"Reem Kufi";font-size:clamp(64px,14vw,110px);line-height:1.1;color:var(--lapis)}
-  #game .score small{font-size:.35em;color:var(--gold)}
-  #game .end p{font-size:21px;margin:8px 0}
-  #game .acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-  @keyframes gIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  /* ===== لعبة ضاد أم ظاء ===== */
+  #game .wrap{max-width:760px;margin:0 auto;padding:26px 20px 90px}
+  #game .orn{width:120px;height:3px;margin:0 auto 18px;border-radius:3px;background:linear-gradient(90deg,transparent,#D19A2A,transparent)}
+  #game .gbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:"Reem Kufi";font-weight:600;font-size:18px;color:#FFFBF2;
+    background:linear-gradient(180deg,#2B4FB5,#1E3A8A);border:0;border-radius:14px;padding:13px 30px;min-height:52px;cursor:pointer;
+    box-shadow:0 8px 20px rgba(16,28,72,.22);transition:transform .15s,box-shadow .2s}
+  #game .gbtn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(16,28,72,.28)}
+  #game .gbtn:active{transform:translateY(0) scale(.98)}
+  #game .gbtn.ghost{background:#FFFBF2;color:#1E3A8A;border:1px solid rgba(30,58,138,.4);box-shadow:none}
+  #game .gbtn svg{width:20px;height:20px}
+  /* البداية */
+  #game .g-hero{text-align:center;background:linear-gradient(180deg,#FFFBF2,#F6EEDC);border:1px solid rgba(209,154,42,.6);border-radius:22px;padding:30px 22px 28px;box-shadow:0 14px 34px rgba(16,28,72,.1)}
+  #game .g-medals{display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:14px}
+  #game .g-medal{width:96px;height:96px;border-radius:22px;display:grid;place-items:center;font-family:"Amiri";font-weight:700;font-size:58px;line-height:1;color:#F3D58A;
+    background:linear-gradient(180deg,#22408F,#16295F);border:2px solid #D9B25F;box-shadow:0 10px 22px rgba(16,28,72,.25)}
+  #game .g-medal:last-child{transform:rotate(4deg)} #game .g-medal:first-child{transform:rotate(-4deg)}
+  #game .g-or{font-family:"Reem Kufi";font-size:20px;color:#9A4508}
+  #game .g-hero h3{font-family:"Reem Kufi";font-size:clamp(28px,5.4vw,40px);color:#16203F;margin:6px 0 10px}
+  #game .g-hero p{font-size:20px;line-height:1.95;color:#2A3150;max-width:560px;margin:0 auto 8px}
+  #game .g-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:16px 0 22px}
+  #game .g-chip{display:inline-flex;align-items:center;gap:6px;font-family:"Reem Kufi";font-size:15px;color:#1E3A8A;background:#fff;border:1px solid rgba(30,58,138,.2);border-radius:10px;padding:7px 12px}
+  #game .g-chip svg{width:16px;height:16px;color:#9A4508}
+  #game .g-keys{font-size:16px;color:#4A5068;margin-top:12px}
+  #game kbd{font-family:"Reem Kufi";background:#fff;border:1px solid rgba(30,58,138,.3);border-bottom-width:2px;border-radius:6px;padding:0 7px}
+  /* أعلى الجولة */
+  #game .g-hud{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+  #game .g-hud .g-chip{font-size:16px}
+  #game .g-hud .g-chip b{font-weight:700;color:#16203F}
+  #game .g-streak{color:#9A4508!important;border-color:rgba(154,69,8,.35)!important;background:#FFF4E5!important}
+  #game .g-path{display:flex;align-items:center;gap:0;margin:4px 2px 18px}
+  #game .g-node{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#FFFBF2;border:2px solid rgba(30,58,138,.25);transition:background .25s,border-color .25s}
+  #game .g-node svg{width:12px;height:12px;color:#fff}
+  #game .g-node.cur{border-color:#1E3A8A;box-shadow:0 0 0 4px rgba(30,58,138,.15)}
+  #game .g-node.ok{background:#1F7A4D;border-color:#1F7A4D}
+  #game .g-node.bad{background:#B3261E;border-color:#B3261E}
+  #game .g-link{flex:1;height:2px;background:rgba(30,58,138,.2)}
+  /* بطاقة البيت */
+  #game .g-verse{position:relative;background:linear-gradient(180deg,#22408F,#16295F);border:2px solid #D9B25F;border-radius:20px;padding:20px 20px 16px;text-align:center;
+    box-shadow:0 14px 30px rgba(16,28,72,.22);transition:box-shadow .3s,border-color .3s}
+  #game .g-verse.ok{border-color:#3FBF7F;box-shadow:0 0 0 4px rgba(31,122,77,.35),0 14px 30px rgba(16,28,72,.22)}
+  #game .g-verse.bad{border-color:#E5534B;box-shadow:0 0 0 4px rgba(179,38,30,.35),0 14px 30px rgba(16,28,72,.22)}
+  #game .g-era{display:inline-block;font-family:"Reem Kufi";font-size:14px;color:#16203F;background:#F3D58A;border-radius:8px;padding:3px 12px;margin-bottom:10px}
+  #game .g-lines{font-family:"Amiri";font-weight:700;color:#FFFBF2;font-size:clamp(22px,4.4vw,30px);line-height:2}
+  #game .g-who{display:block;font-family:"Reem Kufi";font-size:14px;color:#C9D3F0;margin-top:6px}
+  #game .gap{display:inline-grid;place-items:center;min-width:1.5em;height:1.45em;margin:0 4px;vertical-align:middle;border:2px dashed #F3D58A;border-radius:8px;color:#F3D58A;font-family:"Reem Kufi";font-size:.95em;line-height:1}
+  #game .gap.ok{background:#1F7A4D;border:2px solid #7FE0AE;color:#fff}
+  #game .gap.bad{background:#B3261E;border:2px solid #F3A39D;color:#fff}
+  #game .g-timer{height:6px;border-radius:99px;background:rgba(255,251,242,.18);overflow:hidden;margin-top:14px}
+  #game .g-timer i{display:block;height:100%;width:100%;background:#F3D58A;border-radius:99px;transition:background .3s}
+  #game .g-timer i.low{background:#FF8A80}
+  #game .g-ask{font-family:"Reem Kufi";font-size:clamp(19px,3.4vw,24px);text-align:center;margin:20px 0 14px;color:#16203F}
+  /* أزرار الحرفين */
+  #game .g-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  #game .g-opt{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:144px;padding:30px 8px 10px;cursor:pointer;
+    background:#FFFBF2;border:2px solid rgba(30,58,138,.22);border-radius:20px;color:#16203F;box-shadow:0 6px 16px rgba(16,28,72,.08);
+    transition:transform .15s,border-color .2s,background .25s,color .25s,opacity .25s,box-shadow .2s}
+  #game .g-opt:hover:not(:disabled){border-color:#1E3A8A;transform:translateY(-3px);box-shadow:0 12px 24px rgba(16,28,72,.14)}
+  #game .g-opt:active:not(:disabled){transform:scale(.97)}
+  #game .g-opt:disabled{cursor:default}
+  #game .g-opt .L{font-family:"Amiri";font-weight:700;font-size:72px;line-height:1.05}
+  #game .g-opt .N{font-family:"Reem Kufi";font-size:17px;opacity:.85}
+  #game .g-opt .badge2{position:absolute;top:10px;inset-inline-start:10px;display:none;align-items:center;gap:4px;font-family:"Reem Kufi";font-size:14px;
+    background:rgba(255,255,255,.22);border-radius:8px;padding:3px 9px 3px 7px}
+  #game .g-opt .badge2 svg{width:16px;height:16px}
+  #game .g-opt.ok{background:#1F7A4D;border-color:#1F7A4D;color:#fff;box-shadow:0 10px 24px rgba(31,122,77,.35)}
+  #game .g-opt.bad{background:#B3261E;border-color:#B3261E;color:#fff;box-shadow:0 10px 24px rgba(179,38,30,.35);animation:gShake .4s}
+  #game .g-opt.ok .badge2,#game .g-opt.bad .badge2{display:inline-flex}
+  #game .g-opt.ok.pick{animation:gPop .35s var(--ease)}
+  #game .g-opt.dim{opacity:.45}
+  /* الملاحظة بعد الإجابة */
+  #game .g-fb{margin-top:18px;border-radius:16px;padding:16px 18px;font-size:19px;line-height:1.9;animation:gIn .3s var(--ease);border:1px solid}
+  #game .g-fb.ok{background:#E7F4EC;color:#14532D;border-color:#9FD0B3}
+  #game .g-fb.bad{background:#FBE9E7;color:#7A1A14;border-color:#EBB2AC}
+  #game .g-fb h4{display:flex;align-items:center;gap:8px;font-family:"Reem Kufi";font-size:21px;margin:0 0 6px}
+  #game .g-fb h4 svg{width:24px;height:24px;flex:none}
+  #game .g-fb .w{font-family:"Reem Kufi";font-size:20px}
+  #game .g-fb .f{display:block;margin-top:6px;color:#2A3150}
+  #game .g-next{margin-top:16px;width:100%}
+  /* النتيجة */
+  #game .g-end{text-align:center;background:linear-gradient(180deg,#FFFBF2,#F6EEDC);border:1px solid rgba(209,154,42,.6);border-radius:22px;padding:28px 20px;box-shadow:0 14px 34px rgba(16,28,72,.1)}
+  #game .score{font-family:"Reem Kufi";font-size:clamp(64px,14vw,104px);line-height:1.1;color:#1E3A8A}
+  #game .score small{font-size:.35em;color:#9A4508}
+  #game .rank{display:inline-block;font-family:"Reem Kufi";font-size:clamp(20px,4.4vw,26px);color:#FFFBF2;background:#9A4508;border-radius:12px;padding:4px 18px;margin:4px 0 12px}
+  #game .g-end p{font-size:20px;line-height:1.9;color:#2A3150;margin:6px auto;max-width:540px}
+  #game .g-end .g-path{max-width:520px;margin:18px auto}
+  #game .acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+  @keyframes gIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes gShake{0%,100%{transform:none}20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+  @keyframes gPop{0%{transform:scale(1)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
+  @media (max-width:520px){
+    #game .wrap{padding:18px 14px 80px}
+    #game .g-opt{min-height:126px;padding-top:32px} #game .g-opt .L{font-size:58px} #game .g-opt .badge2{top:7px;font-size:13px}
+    #game .g-node{width:18px;height:18px} #game .g-node svg{width:10px;height:10px}
+    #game .g-medal{width:80px;height:80px;font-size:48px}
+  }
   @media (prefers-reduced-motion:reduce){ #game *{animation:none!important;transition:none!important} }
-
-  #game .card{background:linear-gradient(180deg,#FFFBF2,#F6EEDC);border:1px solid rgba(209,154,42,.6);border-radius:18px;padding:24px;box-shadow:0 10px 26px rgba(16,28,72,.08);text-align:center}
-  #game .card h3{font-family:"Reem Kufi";font-size:clamp(26px,5vw,36px);margin:12px 0}
-  #game .card p{font-size:20px;line-height:2;margin:8px 0}
-  #game .eras{text-align:center;margin-bottom:12px}
-  #game .era{display:inline-block;font-family:"Reem Kufi";font-size:15px;color:var(--parch);background:var(--gold);border-radius:999px;padding:5px 16px}
-  #game .gap{display:inline-block;min-width:1.2em;margin:0 3px;border-bottom:3px solid #D9B25F;color:#D9B25F;font-family:"Reem Kufi"}
-  #game .gap.on{color:#fff;border-color:transparent;background:rgba(217,178,95,.28);border-radius:8px;padding:0 8px}
-  #game .tm{height:6px;border-radius:99px;background:rgba(30,58,138,.12);overflow:hidden;margin:-12px 0 20px}
-  #game .tm i{display:block;height:100%;width:100%;background:var(--gold);transition:width .1s linear}
-  #game .ghint{text-align:center;color:var(--muted);font-size:20px;margin:0 0 4px}
-  #game .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  #game .opt.big{font-size:64px;min-height:120px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-  #game .opt.big small{font-size:17px;color:inherit;opacity:.8}
-  #game .src{display:block;margin-top:8px;font-family:"Reem Kufi";font-size:15px;color:var(--gold)}
-  #game .rank{font-family:"Reem Kufi";font-size:clamp(24px,5vw,32px);color:var(--gold);margin:6px 0}
   #game .ghub{display:grid;gap:16px}
   #game .ghub-card{display:flex;align-items:center;gap:18px;width:100%;text-align:start;background:linear-gradient(180deg,#FFFBF2,#F6EEDC);
     border:1px solid rgba(209,154,42,.6);border-radius:18px;padding:20px 22px;box-shadow:0 10px 26px rgba(16,28,72,.08);transition:transform .2s,box-shadow .2s}
@@ -1263,77 +1315,113 @@ const GameDad = (() => {
   ];
   const T = 20000;
   const toAr = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const I = {
+    ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+    bad:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    star:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
+    flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg>',
+    fire:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2s5 4.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 1-3.5S9 11 11 11c0-4 1-9 1-9z"/></svg>',
+    next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+    again:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/></svg>'
+  };
   const body = document.getElementById('game-body');
-  let i = 0, score = 0, streak = 0, locked = true, tm = null, cur = null;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let i = 0, score = 0, streak = 0, best = 0, locked = true, tm = null, cur = null, res = [];
+
+  const path = () => `<div class="g-path" aria-hidden="true">${R.map((_, k) =>
+      `${k ? '<span class="g-link"></span>' : ''}<span class="g-node ${res[k] === 1 ? 'ok' : res[k] === 0 ? 'bad' : k === i ? 'cur' : ''}">${res[k] === 1 ? I.ok : res[k] === 0 ? I.bad : ''}</span>`).join('')}</div>`;
+  const buzz = p => { if (!calm && navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) try { navigator.vibrate(p); } catch (e) {} };
 
   function intro(){
-    body.innerHTML = `<div class="card"><div class="orn"></div>
-      <span class="era">١٨ ديسمبر · اليوم العالمي للغة العربية</span>
+    body.innerHTML = `<div class="g-hero"><div class="orn"></div>
+      <div class="g-medals" aria-hidden="true"><span class="g-medal">ض</span><span class="g-or">أم</span><span class="g-medal">ظ</span></div>
       <h3>رحلة الضاد عبر العصور</h3>
-      <p>تُسمّى العربية «لغة الضاد» لأن هذا الحرف اشتهرت به، وقد التبس بالظاء منذ القدم حتى ألّف العلماء في التفريق بينهما.</p>
-      <p>سر مع الشعراء والعلماء من الجاهلية إلى اليوم، واختر الحرف الناقص في كل محطة.</p>
-      <p><b>${toAr(R.length)} محطات · ${toAr(T/1000)} ثانية لكل محطة</b></p>
-      <button class="btn" id="game-go">ابدأ الرحلة</button></div>`;
+      <p>تُسمّى العربية «لغة الضاد»، وقد التبس هذا الحرف بالظاء منذ القدم حتى ألّف العلماء كتبًا في التفريق بينهما.</p>
+      <p>سِر مع الشعراء والعلماء من الجاهلية إلى اليوم، واختر الحرف الناقص في كل بيت.</p>
+      <div class="g-chips"><span class="g-chip">${I.flag} ${toAr(R.length)} محطات</span><span class="g-chip">${I.clock} ${toAr(T/1000)} ثانية لكل محطة</span><span class="g-chip">${I.fire} سلسلة الإجابات الصحيحة</span></div>
+      <button class="gbtn" id="game-go">ابدأ الرحلة ${I.next}</button>
+      <p class="g-keys">يمكنك أيضًا الضغط على <kbd>ض</kbd> أو <kbd>ظ</kbd> في لوحة المفاتيح، أو <kbd>١</kbd> و<kbd>٢</kbd>.</p></div>`;
     document.getElementById('game-go').onclick = run;
   }
-  function run(){ i = 0; score = 0; streak = 0; round(); }
+  function run(){ i = 0; score = 0; streak = 0; best = 0; res = []; round(); }
+  function hud(){
+    return `<div class="g-hud"><span class="g-chip">${I.flag} المحطة <b>${toAr(i+1)}</b> من ${toAr(R.length)}</span>
+      <span style="display:flex;gap:6px">${streak > 1 ? `<span class="g-chip g-streak">${I.fire} ${toAr(streak)}</span>` : ''}<span class="g-chip">${I.star} <b>${toAr(score)}</b></span></span></div>`;
+  }
   function round(){
     cur = R[i]; locked = false;
-    const lines = cur.v.map(l => l.replace('_', '<span class="gap">؟</span>')).join('<br>');
-    body.innerHTML = `
-      <div class="prog"><span>المحطة ${toAr(i+1)} من ${toAr(R.length)}</span><span>النقاط: ${toAr(score)}${streak > 1 ? ' · سلسلة ' + toAr(streak) : ''}</span></div>
-      <div class="meter"><i style="width:${i/R.length*100}%"></i></div>
-      <div class="tm" aria-hidden="true"><i></i></div>
-      <div class="eras"><span class="era">${cur.era} · ${cur.date}</span></div>
-      <div class="prompt">${lines}</div>
-      <p class="ask">أي الحرفين ينقص الكلمة؟</p>
-      <div class="pair">${['ض','ظ'].map(l => `<button class="opt big" data-l="${l}">${l}<small>${l === 'ض' ? 'ضاد' : 'ظاء'}</small></button>`).join('')}</div>
+    const lines = cur.v.map(l => l.replace('_', '<span class="gap" aria-label="حرف ناقص">؟</span>')).join('<br>');
+    body.innerHTML = `${hud()}${path()}
+      <div class="g-verse" id="g-verse"><span class="g-era">${cur.era} · ${cur.date}</span>
+        <div class="g-lines">${lines}</div><span class="g-who">${cur.who}</span>
+        <div class="g-timer" aria-hidden="true"><i></i></div></div>
+      <p class="g-ask">أي الحرفين ينقص الكلمة؟</p>
+      <div class="g-pair">${['ض','ظ'].map(l => `<button class="g-opt" data-l="${l}" aria-label="${l === 'ض' ? 'ضاد' : 'ظاء'}">
+        <span class="badge2"></span><span class="L">${l}</span><span class="N">${l === 'ض' ? 'ضاد' : 'ظاء'}</span></button>`).join('')}</div>
       <div id="game-fb" aria-live="polite"></div>`;
-    body.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(b.dataset.l));
-    const t0 = Date.now(), bar = body.querySelector('.tm i');
+    body.querySelectorAll('.g-opt').forEach(b => b.onclick = () => answer(b.dataset.l));
+    const t0 = Date.now(), bar = body.querySelector('.g-timer i');
     clearInterval(tm);
     tm = setInterval(() => {
       const r = 1 - (Date.now() - t0) / T;
       bar.style.width = Math.max(r, 0) * 100 + '%';
+      if (r < .25) bar.classList.add('low');
       if (r <= 0) answer(null);
     }, 100);
   }
   function answer(l){
     if (locked) return; locked = true; clearInterval(tm);
     const right = l === cur.a;
-    body.querySelectorAll('.opt').forEach(b => {
+    body.querySelectorAll('.g-opt').forEach(b => {
       b.disabled = true;
-      if (b.dataset.l === cur.a) b.classList.add('ok'); else if (b.dataset.l === l) b.classList.add('bad');
+      const bd = b.querySelector('.badge2');
+      if (b.dataset.l === cur.a){ b.classList.add('ok'); bd.innerHTML = I.ok + 'صحيح'; if (right) b.classList.add('pick'); }
+      else if (b.dataset.l === l){ b.classList.add('bad'); bd.innerHTML = I.bad + 'خطأ'; }
+      else b.classList.add('dim');
     });
-    const g = body.querySelector('.gap'); g.textContent = cur.a; g.classList.add('on');
-    if (right){ score++; streak++; } else streak = 0;
-    body.querySelector('.meter i').style.width = ((i+1)/R.length*100) + '%';
+    const g = body.querySelector('.gap'); g.textContent = cur.a; g.classList.add(right ? 'ok' : 'bad');
+    document.getElementById('g-verse').classList.add(right ? 'ok' : 'bad');
+    res[i] = right ? 1 : 0;
+    if (right){ score++; streak++; best = Math.max(best, streak); buzz(15); } else { streak = 0; buzz([30, 40, 30]); }
+    body.querySelector('.g-hud').outerHTML = hud();
+    body.querySelector('.g-path').outerHTML = path();
     const last = i === R.length - 1;
-    const head = l === null ? 'انتهى الوقت!' : right ? 'أحسنت!' : 'ليست هذه الإجابة.';
+    const head = l === null ? I.clock + ' انتهى الوقت!' : right ? I.ok + ' إجابة صحيحة!' : I.bad + ' إجابة خاطئة';
     document.getElementById('game-fb').innerHTML =
-      `<div class="fb ${right ? 'ok' : 'bad'}">${head} الكلمة: <b>${cur.w}</b><br>${cur.m}<br>${cur.f}<span class="src">${cur.who}</span></div>
-       <button class="btn" id="game-next">${last ? 'اعرض النتيجة' : 'المحطة التالية ←'}</button>`;
+      `<div class="g-fb ${right ? 'ok' : 'bad'}"><h4>${head}</h4>
+        <span class="w">الكلمة: <b>${cur.w}</b></span> · ${cur.m}<span class="f">${cur.f}</span></div>
+       <button class="gbtn g-next" id="game-next">${last ? 'اعرض النتيجة' : 'المحطة التالية'} ${I.next}</button>`;
     const nx = document.getElementById('game-next');
     nx.onclick = () => last ? end() : (i++, round());
-    nx.focus();
+    nx.focus({preventScroll:true});
+    setTimeout(() => nx.scrollIntoView({block:'nearest', behavior: calm ? 'auto' : 'smooth'}), 60);
   }
   function end(){
     const n = R.length;
     const rank = score === n ? 'حارس الضاد' : score >= n * .8 ? 'خبير الضاد والظاء' : score >= n * .5 ? 'رحّالة واعد' : 'مبتدئ في الرحلة';
-    body.innerHTML = `<div class="end"><div class="orn"></div>
+    i = n;
+    body.innerHTML = `<div class="g-end"><div class="orn"></div>
       <div class="score">${toAr(score)}<small> / ${toAr(n)}</small></div>
       <div class="rank">${rank}</div>
-      <p>${score === n ? 'أتممت الرحلة بلا خطأ، وهذا إتقان يليق بلغة الضاد.' : 'أحسنت! أعد الرحلة لتثبّت الفرق بين الحرفين.'}</p>
+      ${path()}
+      <p>${score === n ? 'أتممت الرحلة بلا خطأ، وهذا إتقان يليق بلغة الضاد.' : 'أحسنت! أعد الرحلة لتثبّت الفرق بين الحرفين.'}${best > 2 ? ` أطول سلسلة إجابات صحيحة: ${toAr(best)}.` : ''}</p>
       <p>يوافق ١٨ ديسمبر ذكرى اعتماد الأمم المتحدة العربيةَ لغةً رسمية فيها عام ١٩٧٣م.</p>
-      <div class="acts"><button class="btn" id="game-again">العب مرة أخرى</button><button class="btn ghost" id="game-exit">العودة إلى المتحف</button></div></div>`;
+      <div class="acts"><button class="gbtn" id="game-again">${I.again} العب مرة أخرى</button><button class="gbtn ghost" id="game-exit">العودة إلى المتحف</button></div></div>`;
     document.getElementById('game-again').onclick = run;
     document.getElementById('game-exit').onclick = closeGames;
+    document.getElementById('game-again').focus({preventScroll:true});
   }
-  const key = e => { if (!locked && (e.key === 'ض' || e.key === 'ظ')) answer(e.key); };
+  const key = e => {
+    if (locked) return;
+    const m = { 'ض':'ض', 'ظ':'ظ', '1':'ض', '2':'ظ', '١':'ض', '٢':'ظ' }[e.key];
+    if (m) answer(m);
+  };
   function start(){ document.removeEventListener('keydown', key); document.addEventListener('keydown', key); intro(); }
   function stop(){ clearInterval(tm); locked = true; document.removeEventListener('keydown', key); }
   return { start, stop };
 })();
+
 const GAMES = [
   { key:'dad', icon:'ض', title:'ضاد أم ظاء؟', desc:'رحلة عبر العصور مع الشعراء والعلماء: اختر الحرف الناقص في كل بيت قبل أن ينتهي الوقت.', game:GameDad },
 ];
