@@ -42,25 +42,7 @@
   .mb-btn.tour{background:linear-gradient(180deg,#B5651D,#9A4508);color:#FFFBF2;border-color:#9A4508;box-shadow:0 4px 12px rgba(154,69,8,.3)}
   .mb-btn.tour:hover{background:linear-gradient(180deg,#C2722A,#A24E10)}
   .mb-btn.tour[aria-pressed="true"]{background:#1E3A8A;border-color:#1E3A8A}
-  /* ── شريط الجولة ── */
-  #tour-bar{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(560px,calc(100vw - 20px));
-    background:rgba(22,32,63,.94);color:#FFFBF2;border:1px solid rgba(217,178,95,.55);border-radius:18px;padding:12px 14px 10px;
-    box-shadow:0 18px 40px rgba(10,16,40,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:eraIn .4s var(--ease)}
-  #tour-bar[hidden]{display:none}
-  .tb-head{display:flex;align-items:center;gap:10px;font-family:"Reem Kufi";font-size:15px;min-height:22px}
-  .tb-live{display:inline-flex;align-items:center;gap:6px;color:#F3D58A;white-space:nowrap}
-  .tb-live i{width:8px;height:8px;border-radius:50%;background:#FF6B5E;animation:pulse 1.4s infinite}
-  .tb-where{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#DCE3F7}
-  .tb-prog{height:4px;border-radius:9px;background:rgba(255,255,255,.15);margin:9px 0 10px;overflow:hidden}
-  .tb-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#D19A2A,#F3D58A);border-radius:9px;transition:width .5s var(--ease)}
-  .tb-btns{display:flex;align-items:center;justify-content:center;gap:10px}
-  .tb-btns button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:46px;min-height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.2);
-    background:rgba(255,255,255,.08);color:#FFFBF2;font-family:"Reem Kufi";font-size:14px;cursor:pointer;transition:background .2s}
-  .tb-btns button:hover{background:rgba(255,255,255,.18)}
-  .tb-btns svg{width:20px;height:20px}
-  #tb-play{min-width:56px;background:#D9B25F;color:#16203F;border-color:#D9B25F}
-  #tb-play .i-play{display:none} #tb-play.paused .i-play{display:block} #tb-play.paused .i-pause{display:none}
-  .tb-btns .stop{padding:0 14px;margin-inline-start:6px}
+  .mb-btn.tour .t-stop{display:none} .mb-btn.tour[aria-pressed="true"] .t-stop{display:block} .mb-btn.tour[aria-pressed="true"] .t-play{display:none}
   body.touring nav .counter{visibility:hidden}
   /* ── الانتقال السينمائي ── */
   #cine{position:fixed;inset:0;z-index:55;pointer-events:none;overflow:hidden;visibility:hidden}
@@ -95,7 +77,6 @@
   #panel.open .verse{animation-delay:.4s} #panel.open .p-body{animation-delay:.48s} #panel.open .fact{animation-delay:.56s}
   @keyframes pUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
   .p-fig{overflow:hidden}
-  @media (max-width:699px){ .tb-btns .stop span{display:none} .tb-btns .stop{padding:0;margin:0} }
   @media (prefers-reduced-motion:reduce){ #cine{display:none} #panel.open *{animation:none!important} }
   #loader.hide #intro-art{animation:none;opacity:0;transform:scale(1.35);filter:blur(10px);transition:all .7s cubic-bezier(.5,0,.75,0)}
   #loader.hide{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .8s var(--ease),visibility 0s .8s}
@@ -545,7 +526,8 @@
       <span class="mb-lbl">إخفاء العنوان</span>
     </button>
     <button id="tour-btn" class="mb-btn tour" aria-pressed="false">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+      <svg class="t-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+      <svg class="t-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
       <span class="mb-lbl">جولة تلقائية</span>
     </button>
     <button id="sfx-toggle" class="mb-btn" aria-pressed="true" title="إيقاف الصوت">
@@ -628,16 +610,6 @@
 </section>
 <div id="cine" aria-hidden="true"><div class="cn-v"></div><div class="cn-bar top"></div><div class="cn-bar bot"></div><div class="cn-sweep"></div>
   <div class="cn-tt"><span class="cn-line"></span><div class="cn-t"></div><div class="cn-s"></div><span class="cn-line"></span></div></div>
-<div id="tour-bar" role="region" aria-label="الجولة التلقائية" hidden>
-  <div class="tb-head"><span class="tb-live"><i></i> جولة تلقائية</span><span class="tb-where" aria-live="polite"></span></div>
-  <div class="tb-prog"><i></i></div>
-  <div class="tb-btns">
-    <button id="tb-prev" aria-label="السابق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v14M18 6l-8 6 8 6z"/></svg></button>
-    <button id="tb-play" aria-label="إيقاف مؤقت"><svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M17 5v14L6 12z"/></svg></button>
-    <button id="tb-next" aria-label="التالي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5v14M6 6l8 6-8 6z"/></svg></button>
-    <button id="tb-stop" class="stop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>إنهاء الجولة</span></button>
-  </div>
-</div>
 <div id="scrim"></div>
 <aside id="panel" aria-hidden="true" aria-labelledby="p-title" role="dialog">
   <button class="close" id="close" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -2004,7 +1976,7 @@ function switchSection(key, initial=false){
 }
 
 /* ───────────── الجولة التلقائية ───────────── */
-const tourBar = document.getElementById('tour-bar'), tourBtn = document.getElementById('tour-btn');
+const tourBtn = document.getElementById('tour-btn');
 const tour = { on:false, paused:false, steps:[], k:0, id:0 };
 function tourSteps(){
   const s = [];
@@ -2040,20 +2012,14 @@ function glide(el, ms, id){                     // تمرير هادئ حتى آ
 }
 function secTitle(key){ return document.querySelector(`.sec[data-sec="${key}"]`)?.textContent || ''; }
 function paintTour(){
-  const st = tour.steps[tour.k] || {}, total = tour.steps.length;
-  let where = '';
-  if (st.t === 'sec' || st.t === 'card') where = secTitle(st.key) + (st.t === 'card' ? ' · ' + SECTIONS[st.key].items[st.i].short : '');
-  else if (st.t === 'era') where = secTitle(st.key) + ' · ' + REPORTS[st.key].items[st.i].name;
-  else if (st.t === 'thanks') where = 'شكر وتقدير';
-  tourBar.querySelector('.tb-where').textContent = where;
-  tourBar.querySelector('.tb-prog i').style.width = ((tour.k + 1) / total * 100).toFixed(1) + '%';
-  const pp = tourBar.querySelector('#tb-play'); pp.setAttribute('aria-label', tour.paused ? 'تشغيل' : 'إيقاف مؤقت');
-  pp.classList.toggle('paused', tour.paused);
+  const on = tour.on; tourBtn.setAttribute('aria-pressed', on);
+  tourBtn.querySelector('.mb-lbl').textContent = on ? 'إنهاء الجولة' : 'جولة تلقائية';
+  tourBtn.title = on ? 'إنهاء الجولة' : 'جولة تلقائية';
 }
 async function runTour(){
   const id = ++tour.id;
   while (tour.on && tour.id === id && tour.k < tour.steps.length){
-    const st = tour.steps[tour.k]; paintTour();
+    const st = tour.steps[tour.k];
     if (st.t === 'sec'){
       if (quizOpen) closeQuiz(); if (gamesOpen) closeGames(); if (thanksOpen) closeThanks(); if (erasOpen) closeEras(); if (panelOpen) closePanel();
       if (SECTION !== st.key) switchSection(st.key); else cinema(secTitle(st.key), SEC_SUB[st.key], 1550);
@@ -2088,28 +2054,15 @@ async function runTour(){
 function startTour(){
   if (quizOpen) closeQuiz(); if (gamesOpen) closeGames(); if (thanksOpen) closeThanks(); if (erasOpen) closeEras(); if (panelOpen) closePanel();
   tour.steps = tourSteps(); tour.k = 0; tour.on = true; tour.paused = false;
-  document.body.classList.add('touring'); tourBar.hidden = false; tourBtn.setAttribute('aria-pressed', 'true');
+  document.body.classList.add('touring'); paintTour();
   runTour();
 }
 function stopTour(finished=false){
-  tour.on = false; tour.id++; document.body.classList.remove('touring'); tourBar.hidden = true; tourBtn.setAttribute('aria-pressed', 'false');
+  tour.on = false; tour.paused = false; tour.id++; document.body.classList.remove('touring'); paintTour();
+  if (!finished && panelOpen) closePanel();
   if (finished){ if (thanksOpen) closeThanks(); cinema('انتهت الجولة', 'شكرًا لزيارتكم متحف الضاد', 2200); }
 }
-function jumpTour(d){                              // السابق والتالي داخل الجولة
-  if (!tour.on) return;
-  tour.k = Math.max(0, Math.min(tour.steps.length - 1, tour.k + d));
-  if (d < 0 && tour.steps[tour.k].t === 'sec' && tour.k > 0) tour.k--;
-  if (panelOpen) closePanel();
-  tour.paused = false; runTour();
-}
 tourBtn.onclick = () => tour.on ? stopTour() : startTour();
-document.getElementById('tb-play').onclick = () => { tour.paused = !tour.paused; paintTour(); };
-document.getElementById('tb-next').onclick = () => jumpTour(1);
-document.getElementById('tb-prev').onclick = () => jumpTour(-1);
-document.getElementById('tb-stop').onclick = () => stopTour();
-// أي تفاعل يدوي من الزائر يوقف الجولة مؤقتًا حتى يقرر
-addEventListener('pointerdown', e => { if (tour.on && !tour.paused && !e.target.closest('#tour-bar,#tour-btn')){ tour.paused = true; paintTour(); } }, true);
-addEventListener('wheel', () => { if (tour.on && !tour.paused){ tour.paused = true; paintTour(); } }, { passive:true });
 
 function doSwitch(key, initial=false){
   if (!initial) SFX.play('whoosh');
@@ -2171,7 +2124,6 @@ document.getElementById('close').onclick = closePanel; scrim.onclick = closePane
 
 addEventListener('keydown', e=>{
   if (tour.on && e.key==='Escape'){ stopTour(); return; }
-  if (tour.on && e.key===' ' && e.target===document.body){ e.preventDefault(); tour.paused=!tour.paused; paintTour(); return; }
   if (gamesOpen){ if (e.key==='Escape') closeGames(); return; }
   if (thanksOpen){ if (e.key==='Escape') closeThanks(); return; }
   if (quizOpen){ if (e.key==='Escape') closeQuiz(); return; }
