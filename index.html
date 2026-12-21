@@ -2018,7 +2018,8 @@ function paintTour(){
 }
 async function runTour(){
   const id = ++tour.id;
-  while (tour.on && tour.id === id && tour.k < tour.steps.length){
+  while (tour.on && tour.id === id){
+    if (tour.k >= tour.steps.length) tour.k = 0;   // دورة لا تنتهي: بعد آخر خطوة تعود الجولة إلى البداية
     const st = tour.steps[tour.k];
     if (st.t === 'sec'){
       if (quizOpen) closeQuiz(); if (gamesOpen) closeGames(); if (thanksOpen) closeThanks(); if (erasOpen) closeEras(); if (panelOpen) closePanel();
@@ -2049,7 +2050,6 @@ async function runTour(){
     if (tour.id !== id) return;
     tour.k++;
   }
-  if (tour.id === id) stopTour(true);
 }
 function startTour(){
   if (quizOpen) closeQuiz(); if (gamesOpen) closeGames(); if (thanksOpen) closeThanks(); if (erasOpen) closeEras(); if (panelOpen) closePanel();
