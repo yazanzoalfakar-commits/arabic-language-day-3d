@@ -537,129 +537,57 @@
 <script type="module">
 import * as THREE from 'three';
 
-/* ───────────── المؤثرات الصوتية: آلات طبيعية (عود، دربكة، خشب، ورق) تُبنى بالمحاكاة الفيزيائية ───────────── */
+/* ───────────── المؤثرات الصوتية: تسجيلات حقيقية (ملكية عامة) من ويكيميديا كومنز ─────────────
+   صوت الزر: File:Dipswitch on off.ogg — صوت الصفحة: File:Turning a page.ogg */
 const SFX = (() => {
-  let ctx = null, out = null, wet = null, queue = [], timer = 0;
+  const SRC = {
+    click: { url:'https://upload.wikimedia.org/wikipedia/commons/transcoded/0/00/Dipswitch_on_off.ogg/Dipswitch_on_off.ogg.mp3', before:.006, after:.09, vol:.55 },
+    page:  { url:'https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6b/Turning_a_page.ogg/Turning_a_page.ogg.mp3', before:.42, after:.26, vol:.9 }
+  };
+  const MAP = { click:'click', tick:'page', swish:'page' };          // كل ما عدا ذلك صامت
+  const PRIO = { click:0, page:1 };
+  let ctx = null, out = null, bufs = {}, queue = [], timer = 0, lastPage = 0, loading = false;
   let on = true; try { on = localStorage.getItem('sfx') !== '0'; } catch (e) {}
-  const PRIO = { click:0, tick:1, tock:1, swish:2, close:2, whoosh:3, toggle:3, open:4, correct:5, wrong:5, fanfare:6, enter:6 };
-  const cache = {};
+  // قصّ الجزء الأقوى من التسجيل حول ذروته، مع تلاشٍ ناعم في الطرفين
+  function trim(a, before, after){
+    const d = a.getChannelData(0), sr = a.sampleRate; let pk = 0, pi = 0;
+    for (let k = 0; k < d.length; k++){ const v = Math.abs(d[k]); if (v > pk){ pk = v; pi = k; } }
+    const s = Math.max(0, pi - Math.round(before * sr)), e = Math.min(d.length, pi + Math.round(after * sr)), n = e - s;
+    const b = ctx.createBuffer(1, n, sr), o = b.getChannelData(0), fi = Math.round(.004 * sr), fo = Math.round(Math.min(.06, after * .5) * sr);
+    for (let k = 0; k < n; k++){ let g = 1; if (k < fi) g = k / fi; if (k > n - fo) g = (n - k) / fo; o[k] = d[s + k] * g / (pk || 1); }
+    return b;
+  }
+  function load(){
+    if (loading) return; loading = true;
+    Object.entries(SRC).forEach(([k, s]) => fetch(s.url).then(r => r.arrayBuffer())
+      .then(ab => new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no)))
+      .then(a => { bufs[k] = trim(a, s.before, s.after); }).catch(() => {}));
+  }
   function ready(){
     if (!on) return false;
     if (!ctx){
       if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return false;
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-      ctx = new AC();
-      const master = ctx.createGain(); master.gain.value = .9;
-      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
-      master.connect(comp); comp.connect(ctx.destination);
-      // صدى غرفة خفيف حتى لا يكون الصوت جافًّا
-      const rev = ctx.createConvolver(), len = ctx.sampleRate * 1.6, ir = ctx.createBuffer(2, len, ctx.sampleRate);
-      for (let c = 0; c < 2; c++){ const d = ir.getChannelData(c); for (let k = 0; k < len; k++) d[k] = (Math.random()*2-1) * Math.pow(1 - k/len, 3.2); }
-      rev.buffer = ir; wet = ctx.createGain(); wet.gain.value = .22; wet.connect(rev); rev.connect(master);
-      out = ctx.createGain(); out.connect(master); out.connect(wet);
+      ctx = new AC(); out = ctx.createGain(); out.gain.value = .8; out.connect(ctx.destination); load();
     }
     if (ctx.state === 'suspended') ctx.resume();
     return true;
   }
-  // وتر منقور (خوارزمية كاربلس-سترونغ): يشبه العود والقانون
-  function pluckBuf(f, dur, bright){
-    const key = f.toFixed(1) + '|' + bright; if (cache[key]) return cache[key];
-    const sr = ctx.sampleRate, n = Math.floor(sr * dur), b = ctx.createBuffer(1, n, sr), y = b.getChannelData(0);
-    const P = Math.max(2, Math.round(sr / f)); let last = 0;
-    for (let k = 0; k < P; k++){ const r = Math.random()*2-1; last = last + (r - last) * bright; y[k] = last; } // ريشة أنعم كلما قلّ bright
-    const decay = .996 - (f > 600 ? .002 : 0);
-    for (let k = P; k < n; k++) y[k] = decay * .5 * (y[k-P] + y[k-P-1]);
-    let peak = 0; for (let k = 0; k < n; k++) peak = Math.max(peak, Math.abs(y[k]));
-    for (let k = 0; k < n; k++) y[k] /= peak || 1;
-    return cache[key] = b;
+  function fire(k){
+    if (!bufs[k]) return;
+    if (k === 'page'){ const now = performance.now(); if (now - lastPage < 140) return; lastPage = now; }
+    const s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = bufs[k]; g.gain.value = SRC[k].vol;
+    if (k === 'page') s.playbackRate.value = .94 + Math.random() * .14;   // تنويع بسيط حتى لا يتكرر الصوت نفسه حرفيًّا
+    s.connect(g); g.connect(out); s.start();
   }
-  function pluck(f, t, { vol=.22, dur=1.4, bright=.55, pan=0 } = {}){
-    const s = ctx.createBufferSource(), g = ctx.createGain(), lp = ctx.createBiquadFilter(), st = ctx.currentTime + t;
-    s.buffer = pluckBuf(f, dur, bright); lp.type = 'lowpass'; lp.frequency.value = 3200 + f;
-    g.gain.setValueAtTime(vol, st); g.gain.setTargetAtTime(0, st + dur * .6, dur * .15);
-    let node = g; if (ctx.createStereoPanner){ const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
-    s.connect(lp); lp.connect(g); node.connect(out); s.start(st);
-  }
-  function noiseBuf(dur){
-    const key = 'n' + dur; if (cache[key]) return cache[key];
-    const n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
-    for (let k = 0; k < n; k++) d[k] = Math.random()*2-1; return cache[key] = b;
-  }
-  // نقرة خشب: نبضة قصيرة في مرشّحين رنّانين
-  function knock(t, { f=1100, vol=.35, q=14 } = {}){
-    const st = ctx.currentTime + t, s = ctx.createBufferSource(), g = ctx.createGain();
-    s.buffer = noiseBuf(.02); g.gain.setValueAtTime(vol, st); g.gain.exponentialRampToValueAtTime(.001, st + .018);
-    s.connect(g);
-    [[f, q, 1], [f * 2.37, q * .8, .45]].forEach(([fr, qq, a]) => {
-      const bp = ctx.createBiquadFilter(), ga = ctx.createGain(); bp.type = 'bandpass'; bp.frequency.value = fr; bp.Q.value = qq; ga.gain.value = a * 3;
-      g.connect(bp); bp.connect(ga); ga.connect(out);
-    });
-    s.start(st); s.stop(st + .03);
-  }
-  // دربكة: «دُم» عميقة و«تك» حادّة
-  function doum(t, vol=.55){
-    const st = ctx.currentTime + t, o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'sine'; o.frequency.setValueAtTime(115, st); o.frequency.exponentialRampToValueAtTime(58, st + .35);
-    g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(vol, st + .004); g.gain.exponentialRampToValueAtTime(.001, st + .45);
-    o.connect(g); g.connect(out); o.start(st); o.stop(st + .5);
-    const n = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), gn = ctx.createGain();
-    n.buffer = noiseBuf(.06); lp.type = 'lowpass'; lp.frequency.value = 900; gn.gain.setValueAtTime(vol * .5, st); gn.gain.exponentialRampToValueAtTime(.001, st + .05);
-    n.connect(lp); lp.connect(gn); gn.connect(out); n.start(st);
-  }
-  function tek(t, vol=.3){
-    const st = ctx.currentTime + t, n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
-    n.buffer = noiseBuf(.06); bp.type = 'bandpass'; bp.frequency.value = 3400; bp.Q.value = 2.5;
-    g.gain.setValueAtTime(vol, st); g.gain.exponentialRampToValueAtTime(.001, st + .05);
-    n.connect(bp); bp.connect(g); g.connect(out); n.start(st);
-    knock(t, { f:2100, vol:vol * .5, q:20 });
-  }
-  // ورق يُقلَّب: ضوضاء متقطّعة الحبيبات
-  function paper(t, dur=.32, vol=.16){
-    const sr = ctx.sampleRate, n = Math.floor(sr * dur), b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0);
-    let gate = 0;
-    for (let k = 0; k < n; k++){
-      if (k % 220 === 0) gate = Math.random() < .55 ? Math.random() : gate * .4;
-      const env = Math.sin(Math.PI * k / n) ** 1.5;
-      d[k] = (Math.random()*2-1) * gate * env;
-    }
-    const s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), pk = ctx.createBiquadFilter(), g = ctx.createGain(), st = ctx.currentTime + t;
-    s.buffer = b; hp.type = 'highpass'; hp.frequency.value = 1400; pk.type = 'peaking'; pk.frequency.value = 4200; pk.gain.value = 5; g.gain.value = vol;
-    s.connect(hp); hp.connect(pk); pk.connect(g); g.connect(out); s.start(st);
-  }
-  // هواء يمرّ
-  function air(t, dur=.5, vol=.12){
-    const st = ctx.currentTime + t, s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
-    s.buffer = noiseBuf(dur); bp.type = 'bandpass'; bp.Q.value = .9;
-    bp.frequency.setValueAtTime(380, st); bp.frequency.exponentialRampToValueAtTime(1500, st + dur * .45); bp.frequency.exponentialRampToValueAtTime(500, st + dur);
-    g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(vol, st + dur * .45); g.gain.linearRampToValueAtTime(0, st + dur);
-    s.connect(bp); bp.connect(g); g.connect(out); s.start(st);
-  }
-  // مقام الحجاز على ري
-  const N = { D3:146.83, G3:196, A3:220, D4:293.66, Eb4:311.13, Fs4:369.99, G4:392, A4:440, Bb4:466.16, C5:523.25, D5:587.33 };
-  const S = {
-    click:  () => knock(0, { f:1250, vol:.22 }),
-    tick:   () => knock(0, { f:2300, vol:.11, q:22 }),
-    tock:   () => knock(0, { f:850, vol:.3 }),
-    swish:  () => paper(0, .28, .14),
-    whoosh: () => { air(0, .48, .11); paper(.05, .3, .07); },
-    toggle: () => { pluck(N.A4, 0, { vol:.16, dur:.9 }); pluck(N.D5, .07, { vol:.14, dur:.9 }); },
-    open:   () => { pluck(N.G3, 0, { vol:.2, bright:.45, pan:-.2 }); pluck(N.D4, .085, { vol:.18, bright:.5, pan:.2 }); paper(0, .22, .05); },
-    close:  () => { pluck(N.D4, 0, { vol:.16, bright:.45 }); pluck(N.G3, .08, { vol:.16, bright:.4 }); },
-    correct:() => { pluck(N.D4, 0, { vol:.2, bright:.7, dur:1 }); pluck(N.Fs4, .09, { vol:.2, bright:.7, dur:1 }); pluck(N.A4, .18, { vol:.22, bright:.75, dur:1.3 }); pluck(N.D5, .27, { vol:.16, bright:.8, dur:1.5 }); },
-    wrong:  () => { doum(0, .5); pluck(N.Eb4, .02, { vol:.13, bright:.35, dur:.8 }); pluck(N.D4, .16, { vol:.13, bright:.3, dur:.9 }); },
-    fanfare:() => { doum(0); tek(.18); tek(.3); doum(.45); tek(.63);
-                    [N.D4, N.Eb4, N.Fs4, N.G4, N.A4, N.D5].forEach((f, k) => pluck(f, .1 + k * .12, { vol:.2, bright:.65, pan:(k%2?.25:-.25) }));
-                    [N.D4, N.A4, N.D5].forEach(f => pluck(f, .9, { vol:.16, bright:.6, dur:2 })); },
-    enter:  () => { [N.D3, N.A3, N.D4, N.Eb4, N.Fs4, N.G4, N.A4].forEach((f, k) => pluck(f, k * .11, { vol:.19, bright:.5 + k * .03, dur:1.8, pan:(k%2?.2:-.2) }));
-                    doum(0, .35); pluck(N.D5, .85, { vol:.15, bright:.6, dur:2.2 }); }
-  };
   function flush(){
     timer = 0; if (!queue.length) return;
     const best = queue.reduce((a, b) => PRIO[b] > PRIO[a] ? b : a); queue = [];
-    if (ready()) try { S[best](); } catch (e) {}
+    if (ready()) try { fire(best); } catch (e) {}
   }
-  function play(name){ if (!on) return; queue.push(name); if (!timer) timer = setTimeout(flush, 0); }
-  function setOn(v){ on = v; try { localStorage.setItem('sfx', v ? '1' : '0'); } catch (e) {} if (v){ queue = []; if (ready()) S.toggle(); } }
+  function play(name){ const k = MAP[name]; if (!on || !k) return; queue.push(k); if (!timer) timer = setTimeout(flush, 0); }
+  function setOn(v){ on = v; try { localStorage.setItem('sfx', v ? '1' : '0'); } catch (e) {} if (v){ queue = []; ready(); } }
   return { play, setOn, get on(){ return on; } };
 })();
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) SFX.play('click'); }, true);
@@ -1098,7 +1026,7 @@ function buildFloaters(){
 
 /* ───────────── التفاعل ───────────── */
 let rot = 0, target = 0, current = 0, autoT = 0, dragging = false, lastX = 0, downX = 0, downY = 0, velocity = 0;
-let idle = 0, panelOpen = false, dragTick = -1;
+let idle = 0, panelOpen = false, dragTick = -1, quietMove = false;
 const dotsEl = document.getElementById('dots');
 function buildDots(){
   dotsEl.innerHTML='';
@@ -1799,7 +1727,7 @@ function goTo(i, open=false){
   if (open || panelOpen) openPanel(i);
 }
 function setCurrent(i){
-  if (i !== current) SFX.play('tick');
+  if (i !== current && !quietMove) SFX.play('tick');
   current = i;
   [...dotsEl.children].forEach((d,k)=>{ d.setAttribute('aria-current', k===i); if(k===i) d.scrollIntoView({inline:'center',block:'nearest',behavior: reduced?'auto':'smooth'}); });
   document.getElementById('explore').textContent = 'اكتشف: ' + ITEMS[i].short;
@@ -1896,7 +1824,7 @@ function tick(){
   if (!visible) return;
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
   // دوران تلقائي بعد الخمول
-  if (!dragging && !panelOpen && !reduced){ idle += dt; if (idle > 6){ idle = 0; goTo(current+1); } }
+  if (!dragging && !panelOpen && !reduced){ idle += dt; if (idle > 6){ idle = 0; quietMove = true; goTo(current+1); quietMove = false; } }
   if (!dragging) rot += (target-rot) * (reduced ? 1 : Math.min(1, dt*4));
   ring.rotation.y = rot;
   // إبراز البطاقة الأمامية
