@@ -93,15 +93,15 @@
   .sec:hover{background:#F3EAD6;border-color:rgba(30,58,138,.4)}
   .sec[aria-selected="true"]{background:var(--gold);border-color:var(--gold);color:#FFFBF2;box-shadow:0 4px 12px rgba(154,69,8,.25)}
   /* ── العربية عبر العصور: صفحة تقرير ── */
-  #eras,#quiz,#thanks{position:fixed;inset:0;z-index:28;overflow-y:auto;background:radial-gradient(ellipse at 50% 0%,#FBF7EE 0%,#F1E8D6 60%,#E6DCC5 100%);
+  #eras,#quiz,#thanks,#games{position:fixed;inset:0;z-index:28;overflow-y:auto;background:radial-gradient(ellipse at 50% 0%,#FBF7EE 0%,#F1E8D6 60%,#E6DCC5 100%);
     opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .45s var(--ease),transform .45s var(--ease),visibility 0s .45s}
-  #eras.open,#quiz.open,#thanks.open{opacity:1;visibility:visible;transform:none;transition:opacity .45s var(--ease),transform .45s var(--ease)}
+  #eras.open,#quiz.open,#thanks.open,#games.open{opacity:1;visibility:visible;transform:none;transition:opacity .45s var(--ease),transform .45s var(--ease)}
   .eras-top{position:sticky;top:0;z-index:2;background:rgba(251,247,238,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(30,58,138,.15)}
   .eras-bar{max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px 8px}
   .eras-bar h2{font-family:"Reem Kufi";font-size:clamp(26px,4vw,36px);color:var(--ink);margin:0}
   .eras-bar h2 span{color:var(--lapis)}
-  #eras-close,#quiz-close,#thanks-close{font-family:"Reem Kufi";font-size:15px;color:var(--lapis);background:#FFFBF2;border:1px solid rgba(30,58,138,.35);border-radius:999px;padding:9px 18px;min-height:44px;cursor:pointer;transition:background .2s}
-  #eras-close:hover,#quiz-close:hover,#thanks-close:hover{background:rgba(30,58,138,.08)}
+  #eras-close,#quiz-close,#thanks-close,#games-close,#games-list{font-family:"Reem Kufi";font-size:15px;color:var(--lapis);background:#FFFBF2;border:1px solid rgba(30,58,138,.35);border-radius:999px;padding:9px 18px;min-height:44px;cursor:pointer;transition:background .2s}
+  #eras-close:hover,#quiz-close:hover,#thanks-close:hover,#games-close:hover,#games-list:hover{background:rgba(30,58,138,.08)}
   .era-tabs{max-width:980px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;padding:6px 20px 14px;scrollbar-width:none}
   .era-tabs::-webkit-scrollbar{display:none}
   .era-tab{flex:none;font-family:"Reem Kufi";font-size:18px;color:var(--lapis);background:#FFFBF2;border:1px solid rgba(30,58,138,.25);border-radius:14px;padding:8px 16px;min-height:44px;cursor:pointer;text-align:center;line-height:1.3;transition:background .2s,color .2s,border-color .2s}
@@ -175,6 +175,60 @@
   .ty-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;text-align:center;padding:0;margin:0}
   .ty-grid li{list-style:none;font-family:"Reem Kufi";font-size:18px;color:var(--ink);background:#FFFBF2;border:1px solid rgba(30,58,138,.15);border-radius:12px;padding:12px 10px}
   .ty-end{font-family:"Amiri";font-size:24px;color:var(--lapis);margin-top:10px}
+  #game .wrap{max-width:720px;margin:0 auto;padding:30px 22px 80px}
+  #game .orn{width:120px;height:3px;margin:0 auto 18px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--gold-bright),transparent)}
+  #game .prog{display:flex;justify-content:space-between;font-family:"Reem Kufi";color:var(--gold);font-size:17px;margin-bottom:10px}
+  #game .meter{height:8px;border-radius:99px;background:rgba(30,58,138,.12);overflow:hidden;margin-bottom:26px}
+  #game .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold-bright),var(--lapis));border-radius:99px;transition:width .4s var(--ease)}
+  #game .prompt{background:linear-gradient(180deg,#22408F,#16295F);border:2px solid #D9B25F;border-radius:18px;padding:22px;text-align:center;
+    color:#F3D58A;font-family:"Amiri";font-weight:700;font-size:clamp(22px,4vw,28px);line-height:1.9;margin-bottom:12px;box-shadow:0 14px 30px rgba(16,28,72,.2)}
+  #game .ask{font-family:"Reem Kufi";font-size:clamp(20px,3.4vw,26px);text-align:center;margin:18px 0}
+  #game .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  #game .opt{font-family:"Reem Kufi";font-size:19px;color:var(--ink);background:var(--parch);border:2px solid rgba(30,58,138,.2);border-radius:14px;
+    padding:12px;min-height:56px;transition:border-color .2s,transform .15s,background .2s}
+  #game .opt:hover:not(:disabled){border-color:var(--lapis);transform:translateY(-2px)}
+  #game .opt:disabled{cursor:default}
+  #game .opt.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+  #game .opt.bad{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+  #game .fb{margin-top:18px;border-radius:14px;padding:14px 18px;font-size:19px;line-height:1.9;animation:gIn .35s var(--ease)}
+  #game .fb.ok{background:var(--ok-bg);color:#14532D;border:1px solid #9FD0B3}
+  #game .fb.bad{background:var(--bad-bg);color:#7A1A14;border:1px solid #EBB2AC}
+  #game .btn{font-family:"Reem Kufi";font-size:17px;color:var(--parch);background:linear-gradient(180deg,#2B4FB5,var(--lapis));border:0;border-radius:999px;
+    padding:12px 30px;min-height:48px;margin-top:20px;box-shadow:0 8px 20px rgba(16,28,72,.2)}
+  #game .btn.ghost{background:transparent;color:var(--lapis);border:1px solid rgba(30,58,138,.4);box-shadow:none}
+  #game .end{text-align:center}
+  #game .score{font-family:"Reem Kufi";font-size:clamp(64px,14vw,110px);line-height:1.1;color:var(--lapis)}
+  #game .score small{font-size:.35em;color:var(--gold)}
+  #game .end p{font-size:21px;margin:8px 0}
+  #game .acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  @keyframes gIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){ #game *{animation:none!important;transition:none!important} }
+
+  #game .card{background:linear-gradient(180deg,#FFFBF2,#F6EEDC);border:1px solid rgba(209,154,42,.6);border-radius:18px;padding:24px;box-shadow:0 10px 26px rgba(16,28,72,.08);text-align:center}
+  #game .card h3{font-family:"Reem Kufi";font-size:clamp(26px,5vw,36px);margin:12px 0}
+  #game .card p{font-size:20px;line-height:2;margin:8px 0}
+  #game .eras{text-align:center;margin-bottom:12px}
+  #game .era{display:inline-block;font-family:"Reem Kufi";font-size:15px;color:var(--parch);background:var(--gold);border-radius:999px;padding:5px 16px}
+  #game .gap{display:inline-block;min-width:1.2em;margin:0 3px;border-bottom:3px solid #D9B25F;color:#D9B25F;font-family:"Reem Kufi"}
+  #game .gap.on{color:#fff;border-color:transparent;background:rgba(217,178,95,.28);border-radius:8px;padding:0 8px}
+  #game .tm{height:6px;border-radius:99px;background:rgba(30,58,138,.12);overflow:hidden;margin:-12px 0 20px}
+  #game .tm i{display:block;height:100%;width:100%;background:var(--gold);transition:width .1s linear}
+  #game .ghint{text-align:center;color:var(--muted);font-size:20px;margin:0 0 4px}
+  #game .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  #game .opt.big{font-size:64px;min-height:120px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  #game .opt.big small{font-size:17px;color:inherit;opacity:.8}
+  #game .src{display:block;margin-top:8px;font-family:"Reem Kufi";font-size:15px;color:var(--gold)}
+  #game .rank{font-family:"Reem Kufi";font-size:clamp(24px,5vw,32px);color:var(--gold);margin:6px 0}
+  #game .ghub{display:grid;gap:16px}
+  #game .ghub-card{display:flex;align-items:center;gap:18px;width:100%;text-align:start;background:linear-gradient(180deg,#FFFBF2,#F6EEDC);
+    border:1px solid rgba(209,154,42,.6);border-radius:18px;padding:20px 22px;box-shadow:0 10px 26px rgba(16,28,72,.08);transition:transform .2s,box-shadow .2s}
+  #game .ghub-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(16,28,72,.14)}
+  #game .ghub-ic{flex:none;width:84px;height:84px;border-radius:16px;display:grid;place-items:center;font-family:"Reem Kufi";font-size:40px;color:#F3D58A;
+    background:linear-gradient(180deg,#22408F,#16295F);border:2px solid #D9B25F}
+  #game .ghub-card h3{font-family:"Reem Kufi";font-size:clamp(22px,4vw,28px);color:var(--ink);margin:0 0 4px}
+  #game .ghub-card p{font-size:18px;line-height:1.8;color:#2A3150;margin:0}
+  #game .ghub-card .go{display:inline-block;margin-top:8px;font-family:"Reem Kufi";font-size:15px;color:var(--lapis)}
+  #game .ghub-lead{text-align:center;font-size:20px;color:#2A3150;margin:0 0 22px}
   .era-fact{background:linear-gradient(180deg,#FFFBF2,#F6EEDC);border-inline-start:4px solid #D19A2A;border-radius:12px;padding:18px 22px;margin:0 0 36px;font-size:19px;line-height:1.9;color:#2A3150}
   .era-fact b{font-family:"Reem Kufi";color:var(--gold);margin-inline-end:6px}
   .era-next{display:flex;justify-content:space-between;gap:12px}
@@ -244,10 +298,10 @@
     .counter .arrow svg{width:22px;height:22px}
     #explore{font-size:17px;min-height:52px;padding:12px 28px}
   }
-  /* الآيباد بالطول: الأقسام في صفّين من أربعة */
+  /* الآيباد بالطول: الأقسام في صفّين */
   @media (min-width:700px) and (max-width:1023px){
-    .sections{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}
-    .sec{width:100%;margin:0!important;padding-inline:8px}
+    .sections{display:grid;grid-template-columns:repeat(5,1fr);overflow:visible;gap:5px}
+    .sec{width:100%;margin:0!important;padding-inline:4px;font-size:14px}
   }
   /* الجوال: صف يمرَّر أفقيًا، وزر العنوان أيقونة فقط */
   @media (max-width:699px){
@@ -306,6 +360,7 @@
       <button class="sec" data-sec="eras" role="tab" aria-selected="false">عبر العصور</button>
       <button class="sec" data-sec="achievements" role="tab" aria-selected="false">الإنجازات</button>
       <button class="sec" data-sec="quiz" role="tab" aria-selected="false">اختبر معلوماتك</button>
+      <button class="sec" data-sec="games" role="tab" aria-selected="false">الألعاب</button>
       <button class="sec" data-sec="thanks" role="tab" aria-selected="false">شكر وتقدير</button>
     </div>
     <div class="logo-card"><img class="school-logo" src="assets/school-logo.png" alt="شعار مدارس الفرسان الأهلية" width="138" height="237"></div>
@@ -364,6 +419,10 @@
     <div class="ty-orn"></div>
     <p class="ty-end">وتبقى العربية… لغةً تجمعنا</p>
   </div>
+</section>
+<section id="games" aria-labelledby="games-h" aria-hidden="true">
+  <div class="eras-top"><div class="eras-bar"><h2 id="games-h">الألعاب</h2><div class="bar-end"><button id="games-list" hidden>كل الألعاب</button><button id="games-close">العودة إلى المتحف</button><span class="logo-card sm"><img class="school-logo" src="assets/school-logo.png" alt="شعار مدارس الفرسان الأهلية" width="138" height="237"></span></div></div></div>
+  <div id="game"><div class="wrap" id="game-body" tabindex="-1"></div></div>
 </section>
 <div id="scrim"></div>
 <aside id="panel" aria-hidden="true" aria-labelledby="p-title" role="dialog">
@@ -1061,7 +1120,7 @@ function showEra(i, focus=true){
   eraImgs().then(()=>eraArt.querySelectorAll('img[data-t]').forEach(im=>{ const ph=eraPhotos[im.dataset.t]; if(ph && !im.getAttribute('src')){ im.src=ph.src; im.nextElementSibling.querySelector('a').href=ph.page; } }));
 }
 function openEras(key='eras'){
-  if (panelOpen) closePanel(); if (quizOpen) closeQuiz(); if (thanksOpen) closeThanks();
+  if (panelOpen) closePanel(); if (quizOpen) closeQuiz(); if (thanksOpen) closeThanks(); if (gamesOpen) closeGames();
   repKey = key; buildRepTabs();
   erasOpen = true; erasEl.classList.add('open'); erasEl.setAttribute('aria-hidden','false');
   document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===key));
@@ -1134,7 +1193,7 @@ function showEnd(){
   document.getElementById('quiz-again').focus({preventScroll:true});
 }
 function openQuiz(){
-  if (panelOpen) closePanel(); if (erasOpen) closeEras(); if (thanksOpen) closeThanks();
+  if (panelOpen) closePanel(); if (erasOpen) closeEras(); if (thanksOpen) closeThanks(); if (gamesOpen) closeGames();
   quizOpen = true; quizEl.classList.add('open'); quizEl.setAttribute('aria-hidden','false');
   document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec==='quiz'));
   history.replaceState(null, '', '#quiz');
@@ -1165,7 +1224,7 @@ function centerSec(smooth=true){ const a=document.querySelector('.sec[aria-selec
 document.querySelectorAll('.sec').forEach(b=>b.addEventListener('click',()=>setTimeout(centerSec,30)));
 const thanksEl = document.getElementById('thanks'); let thanksOpen = false;
 function openThanks(){
-  if (panelOpen) closePanel(); if (erasOpen) closeEras(); if (quizOpen) closeQuiz();
+  if (panelOpen) closePanel(); if (erasOpen) closeEras(); if (quizOpen) closeQuiz(); if (gamesOpen) closeGames();
   thanksOpen = true; thanksEl.classList.add('open'); thanksEl.setAttribute('aria-hidden','false'); thanksEl.scrollTo({top:0});
   document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec==='thanks'));
   history.replaceState(null, '', '#thanks'); document.getElementById('thanks-close').focus({preventScroll:true});
@@ -1177,8 +1236,140 @@ function closeThanks(){
   document.querySelector('.sec[data-sec="thanks"]').focus({preventScroll:true});
 }
 document.getElementById('thanks-close').onclick = closeThanks;
+
+/* ───────────── الألعاب ───────────── */
+const GameDad = (() => {
+  const R = [
+    {era:'العصر الجاهلي', date:'قبل الإسلام', who:'عنترة بن شدّاد، من المعلّقات', v:['ولقد نزلتِ فلا ت_نّي غيرَهُ','منّي بمنزلةِ المحبِّ المكرَمِ'], a:'ظ', w:'تظنّي', m:'«تظنّي» بمعنى: تحسبي',
+      f:'الظاء من الحروف اللثوية: يلامس طرفُ اللسان أطرافَ الثنايا العليا، وتُنطق مفخّمة.'},
+    {era:'العصر الجاهلي', date:'قبل الإسلام', who:'زهير بن أبي سلمى، من المعلّقات', v:['ومَن لم يُصانِعْ في أمورٍ كثيرةٍ','يُ_رَّسْ بأنيابٍ ويُوطَأْ بمنسِمِ'], a:'ض', w:'يُضَرَّسْ', m:'«يُضرَّس» بمعنى: يُنهَش ويُؤذى',
+      f:'الكلمة من «الضِّرس»، وقد وصف سيبويه مخرج الضاد بأنه من أول حافة اللسان وما يليها من الأضراس.'},
+    {era:'صدر الإسلام', date:'القرن ١ هـ', who:'سورة الفاتحة', v:['ولا ال_ّالّين'], a:'ض', w:'الضالّين', m:'«الضالّين» بمعنى: التائهين عن الطريق',
+      f:'لصعوبة مخرج الضاد عُني علماء التجويد بها، وأفردوا لها رسائل تبيّن الفرق بينها وبين الظاء.'},
+    {era:'العصر العباسي', date:'القرن ٢ هـ', who:'الإمام الشافعي (ت ٢٠٤ هـ)', v:['دَعِ الأيامَ تفعلُ ما تشاءُ','وطِبْ نفسًا إذا حكمَ القَ_اءُ'], a:'ض', w:'القضاء', m:'«القضاء» بمعنى: ما قُدِّر من أمر الله',
+      f:'عُرف الشافعي بفصاحته، وأقام سنواتٍ في بني هُذَيل يتعلّم لسان العرب الخالص.'},
+    {era:'العصر العباسي', date:'القرن ٤ هـ', who:'المتنبي (ت ٣٥٤ هـ)', v:['إذا رأيتَ نيوبَ الليثِ بارزةً','فلا ت_نَّنَّ أنَّ الليثَ يبتسمُ'], a:'ظ', w:'تظنَّنَّ', m:'«تظنَّنَّ» بمعنى: تحسبنَّ',
+      f:'معنى البيت: لا تحسب إظهار العدو أنيابَه ابتسامةً ودّية. وهو من أشهر ما قيل في الحذر.'},
+    {era:'العصر الأندلسي', date:'القرن ٥ هـ', who:'ابن زيدون (ت ٤٦٣ هـ)', v:['أ_حى التنائي بديلًا من تدانينا','وناب عن طيبِ لقيانا تجافينا'], a:'ض', w:'أضحى', m:'«أضحى» بمعنى: صار',
+      f:'مطلع نونيته الشهيرة التي كتبها شوقًا إلى ولّادة بنت المستكفي في قرطبة.'},
+    {era:'عصر التأليف والتفريق', date:'القرن ٧ هـ', who:'من نظائر الضاد والظاء', v:['_لَّ المسافرُ طريقَهُ في الصحراءِ'], a:'ض', w:'ضلَّ', m:'«ضلَّ» بمعنى: تاه',
+      f:'ألّف ابن مالك صاحب الألفية (ت ٦٧٢ هـ) كتاب «الاعتماد في نظائر الظاء والضاد» ليحصر الكلمات المتشابهة.'},
+    {era:'عصر التأليف والتفريق', date:'القرن ٧ هـ', who:'من نظائر الضاد والظاء', v:['_لَّ المسافرُ ساهرًا ينتظرُ الفجرَ'], a:'ظ', w:'ظلَّ', m:'«ظلَّ» بمعنى: بقي واستمرّ',
+      f:'تتشابه «ضلَّ» و«ظلَّ» في اللفظ وتختلفان في المعنى: الأولى للتيه، والثانية للبقاء والاستمرار.'},
+    {era:'العصر الحديث', date:'القرن ١٤ هـ', who:'أحمد شوقي، أمير الشعراء (ت ١٩٣٢ م)', v:['وللحريةِ الحمراءِ بابٌ','بكلِّ يدٍ مُ_رَّجةٍ يُدَقُّ'], a:'ض', w:'مُضَرَّجة', m:'«مضرَّجة» بمعنى: ملطّخة بالدم',
+      f:'من قصيدته الشهيرة في دمشق، وفيها عبارة صارت مثلًا في الحرية.'},
+    {era:'العصر الحديث', date:'القرن ١٤ هـ', who:'حافظ إبراهيم، شاعر النيل (ت ١٩٣٢ م)', v:['وسعتُ كتابَ اللهِ لفظًا وغايةً','وما _قتُ عن آيٍ به وعِظاتِ'], a:'ض', w:'ضِقتُ', m:'«ضقتُ» بمعنى: لم أتّسع',
+      f:'يقوله على لسان اللغة العربية نفسها، وفي البيت كلمة «عِظات» بالظاء، فجمع الحرفين معًا.'}
+  ];
+  const T = 20000;
+  const toAr = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const body = document.getElementById('game-body');
+  let i = 0, score = 0, streak = 0, locked = true, tm = null, cur = null;
+
+  function intro(){
+    body.innerHTML = `<div class="card"><div class="orn"></div>
+      <span class="era">١٨ ديسمبر · اليوم العالمي للغة العربية</span>
+      <h3>رحلة الضاد عبر العصور</h3>
+      <p>تُسمّى العربية «لغة الضاد» لأن هذا الحرف اشتهرت به، وقد التبس بالظاء منذ القدم حتى ألّف العلماء في التفريق بينهما.</p>
+      <p>سر مع الشعراء والعلماء من الجاهلية إلى اليوم، واختر الحرف الناقص في كل محطة.</p>
+      <p><b>${toAr(R.length)} محطات · ${toAr(T/1000)} ثانية لكل محطة</b></p>
+      <button class="btn" id="game-go">ابدأ الرحلة</button></div>`;
+    document.getElementById('game-go').onclick = run;
+  }
+  function run(){ i = 0; score = 0; streak = 0; round(); }
+  function round(){
+    cur = R[i]; locked = false;
+    const lines = cur.v.map(l => l.replace('_', '<span class="gap">؟</span>')).join('<br>');
+    body.innerHTML = `
+      <div class="prog"><span>المحطة ${toAr(i+1)} من ${toAr(R.length)}</span><span>النقاط: ${toAr(score)}${streak > 1 ? ' · سلسلة ' + toAr(streak) : ''}</span></div>
+      <div class="meter"><i style="width:${i/R.length*100}%"></i></div>
+      <div class="tm" aria-hidden="true"><i></i></div>
+      <div class="eras"><span class="era">${cur.era} · ${cur.date}</span></div>
+      <div class="prompt">${lines}</div>
+      <p class="ask">أي الحرفين ينقص الكلمة؟</p>
+      <div class="pair">${['ض','ظ'].map(l => `<button class="opt big" data-l="${l}">${l}<small>${l === 'ض' ? 'ضاد' : 'ظاء'}</small></button>`).join('')}</div>
+      <div id="game-fb" aria-live="polite"></div>`;
+    body.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(b.dataset.l));
+    const t0 = Date.now(), bar = body.querySelector('.tm i');
+    clearInterval(tm);
+    tm = setInterval(() => {
+      const r = 1 - (Date.now() - t0) / T;
+      bar.style.width = Math.max(r, 0) * 100 + '%';
+      if (r <= 0) answer(null);
+    }, 100);
+  }
+  function answer(l){
+    if (locked) return; locked = true; clearInterval(tm);
+    const right = l === cur.a;
+    body.querySelectorAll('.opt').forEach(b => {
+      b.disabled = true;
+      if (b.dataset.l === cur.a) b.classList.add('ok'); else if (b.dataset.l === l) b.classList.add('bad');
+    });
+    const g = body.querySelector('.gap'); g.textContent = cur.a; g.classList.add('on');
+    if (right){ score++; streak++; } else streak = 0;
+    body.querySelector('.meter i').style.width = ((i+1)/R.length*100) + '%';
+    const last = i === R.length - 1;
+    const head = l === null ? 'انتهى الوقت!' : right ? 'أحسنت!' : 'ليست هذه الإجابة.';
+    document.getElementById('game-fb').innerHTML =
+      `<div class="fb ${right ? 'ok' : 'bad'}">${head} الكلمة: <b>${cur.w}</b><br>${cur.m}<br>${cur.f}<span class="src">${cur.who}</span></div>
+       <button class="btn" id="game-next">${last ? 'اعرض النتيجة' : 'المحطة التالية ←'}</button>`;
+    const nx = document.getElementById('game-next');
+    nx.onclick = () => last ? end() : (i++, round());
+    nx.focus();
+  }
+  function end(){
+    const n = R.length;
+    const rank = score === n ? 'حارس الضاد' : score >= n * .8 ? 'خبير الضاد والظاء' : score >= n * .5 ? 'رحّالة واعد' : 'مبتدئ في الرحلة';
+    body.innerHTML = `<div class="end"><div class="orn"></div>
+      <div class="score">${toAr(score)}<small> / ${toAr(n)}</small></div>
+      <div class="rank">${rank}</div>
+      <p>${score === n ? 'أتممت الرحلة بلا خطأ، وهذا إتقان يليق بلغة الضاد.' : 'أحسنت! أعد الرحلة لتثبّت الفرق بين الحرفين.'}</p>
+      <p>يوافق ١٨ ديسمبر ذكرى اعتماد الأمم المتحدة العربيةَ لغةً رسمية فيها عام ١٩٧٣م.</p>
+      <div class="acts"><button class="btn" id="game-again">العب مرة أخرى</button><button class="btn ghost" id="game-exit">العودة إلى المتحف</button></div></div>`;
+    document.getElementById('game-again').onclick = run;
+    document.getElementById('game-exit').onclick = closeGames;
+  }
+  const key = e => { if (!locked && (e.key === 'ض' || e.key === 'ظ')) answer(e.key); };
+  function start(){ document.removeEventListener('keydown', key); document.addEventListener('keydown', key); intro(); }
+  function stop(){ clearInterval(tm); locked = true; document.removeEventListener('keydown', key); }
+  return { start, stop };
+})();
+const GAMES = [
+  { key:'dad', icon:'ض', title:'ضاد أم ظاء؟', desc:'رحلة عبر العصور مع الشعراء والعلماء: اختر الحرف الناقص في كل بيت قبل أن ينتهي الوقت.', game:GameDad },
+];
+const gamesEl = document.getElementById('games'), gameBody = document.getElementById('game-body'), gamesList = document.getElementById('games-list');
+let gamesOpen = false, gameNow = null;
+function stopGame(){ if (gameNow){ gameNow.stop(); gameNow = null; } gamesList.hidden = true; }
+function showHub(){
+  stopGame();
+  gameBody.innerHTML = `<p class="ghub-lead">العب وتعلّم: ألعاب قصيرة عن العربية وحروفها وشعرائها.</p>
+    <div class="ghub">${GAMES.map(x=>`<button class="ghub-card" data-g="${x.key}"><span class="ghub-ic" aria-hidden="true">${x.icon}</span>
+      <span><h3>${x.title}</h3><p>${x.desc}</p><span class="go">ابدأ اللعب ←</span></span></button>`).join('')}</div>`;
+  gameBody.querySelectorAll('.ghub-card').forEach(b=>b.onclick=()=>playGame(b.dataset.g));
+}
+function playGame(k){
+  const x = GAMES.find(g=>g.key===k); if (!x) return;
+  gameNow = x.game; gamesList.hidden = GAMES.length < 2; x.game.start(); gamesEl.scrollTo({top:0});
+}
+function openGames(){
+  if (panelOpen) closePanel(); if (erasOpen) closeEras(); if (quizOpen) closeQuiz(); if (thanksOpen) closeThanks();
+  gamesOpen = true; gamesEl.classList.add('open'); gamesEl.setAttribute('aria-hidden','false'); gamesEl.scrollTo({top:0});
+  document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec==='games'));
+  history.replaceState(null, '', '#games');
+  if (GAMES.length === 1) playGame(GAMES[0].key); else showHub();
+  document.getElementById('games-close').focus({preventScroll:true});
+}
+function closeGames(){
+  stopGame(); gamesOpen = false; gamesEl.classList.remove('open'); gamesEl.setAttribute('aria-hidden','true');
+  document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===SECTION));
+  history.replaceState(null, '', SECTION==='artifacts' ? location.pathname + location.search : '#'+SECTION);
+  document.querySelector('.sec[data-sec="games"]').focus({preventScroll:true}); centerSec();
+}
+document.getElementById('games-close').onclick = closeGames;
+gamesList.onclick = showHub;
 function switchSection(key, initial=false){
   if (key==='thanks') return openThanks();
+  if (key==='games') return openGames();
   if (key==='quiz') return openQuiz();
   if (REPORTS[key]) return openEras(key);
   if (!initial && key===SECTION) return;
@@ -1230,6 +1421,7 @@ function closePanel(){ panel.classList.remove('open'); scrim.classList.remove('s
 document.getElementById('close').onclick = closePanel; scrim.onclick = closePanel;
 
 addEventListener('keydown', e=>{
+  if (gamesOpen){ if (e.key==='Escape') closeGames(); return; }
   if (thanksOpen){ if (e.key==='Escape') closeThanks(); return; }
   if (quizOpen){ if (e.key==='Escape') closeQuiz(); return; }
   if (erasOpen){ if (e.key==='Escape') closeEras(); return; }
@@ -1348,6 +1540,7 @@ function tick(){
   if (REPORTS[hk]) openEras(hk);
   if (hk==='quiz') openQuiz();
   if (hk==='thanks') openThanks();
+  if (hk==='games') openGames();
   dad.material.map = glyphTexture('ض', 512, '#A8741A'); dad.material.needsUpdate = true;
   layout(); camera.position.set(0, 1.3, camera.userData.z); setCurrent(0); centerSec(false);
   tick();

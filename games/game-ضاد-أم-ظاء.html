@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ضاد أم ظاء؟ — متحف الضاد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Reem+Kufi:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ===== ألوان وخطوط الموقع (لا تغيّرها) ===== */
+  :root{
+    --night:#F1E9D8; --parch:#FFFBF2; --ink:#16203F; --muted:#4A5068;
+    --lapis:#1E3A8A; --gold:#9A4508; --gold-bright:#D19A2A;
+    --ok:#1F7A4D; --ok-bg:#E7F4EC; --bad:#B3261E; --bad-bg:#FBE9E7;
+    --ease:cubic-bezier(.22,1,.36,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#FBF7EE 0%,#F1E8D6 60%,#E6DCC5 100%);
+    color:var(--ink);font-family:"Amiri",serif;font-size:16px;line-height:1.6}
+  button{font-family:inherit;cursor:pointer}
+  :focus-visible{outline:2px solid var(--lapis);outline-offset:3px;border-radius:8px}
+
+  /* ===== كل تنسيق اللعبة يبدأ بـ #game حتى لا يتعارض مع الموقع عند الدمج ===== */
+  #game .top{position:sticky;top:0;z-index:2;background:rgba(251,247,238,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(30,58,138,.15)}
+  #game .bar{max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px 10px}
+  #game .bar h2{font-family:"Reem Kufi";font-size:clamp(26px,4vw,36px);margin:0}
+  #game .bar h2 span{color:var(--lapis)}
+  #game .back{font-family:"Reem Kufi";font-size:15px;color:var(--lapis);background:var(--parch);border:1px solid rgba(30,58,138,.35);border-radius:999px;padding:9px 18px;min-height:44px}
+  #game .wrap{max-width:720px;margin:0 auto;padding:30px 22px 80px}
+  #game .orn{width:120px;height:3px;margin:0 auto 18px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--gold-bright),transparent)}
+  #game .prog{display:flex;justify-content:space-between;font-family:"Reem Kufi";color:var(--gold);font-size:17px;margin-bottom:10px}
+  #game .meter{height:8px;border-radius:99px;background:rgba(30,58,138,.12);overflow:hidden;margin-bottom:26px}
+  #game .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold-bright),var(--lapis));border-radius:99px;transition:width .4s var(--ease)}
+  #game .prompt{background:linear-gradient(180deg,#22408F,#16295F);border:2px solid #D9B25F;border-radius:18px;padding:22px;text-align:center;
+    color:#F3D58A;font-family:"Amiri";font-weight:700;font-size:clamp(22px,4vw,28px);line-height:1.9;margin-bottom:12px;box-shadow:0 14px 30px rgba(16,28,72,.2)}
+  #game .ask{font-family:"Reem Kufi";font-size:clamp(20px,3.4vw,26px);text-align:center;margin:18px 0}
+  #game .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  #game .opt{font-family:"Reem Kufi";font-size:19px;color:var(--ink);background:var(--parch);border:2px solid rgba(30,58,138,.2);border-radius:14px;
+    padding:12px;min-height:56px;transition:border-color .2s,transform .15s,background .2s}
+  #game .opt:hover:not(:disabled){border-color:var(--lapis);transform:translateY(-2px)}
+  #game .opt:disabled{cursor:default}
+  #game .opt.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+  #game .opt.bad{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+  #game .fb{margin-top:18px;border-radius:14px;padding:14px 18px;font-size:19px;line-height:1.9;animation:gIn .35s var(--ease)}
+  #game .fb.ok{background:var(--ok-bg);color:#14532D;border:1px solid #9FD0B3}
+  #game .fb.bad{background:var(--bad-bg);color:#7A1A14;border:1px solid #EBB2AC}
+  #game .btn{font-family:"Reem Kufi";font-size:17px;color:var(--parch);background:linear-gradient(180deg,#2B4FB5,var(--lapis));border:0;border-radius:999px;
+    padding:12px 30px;min-height:48px;margin-top:20px;box-shadow:0 8px 20px rgba(16,28,72,.2)}
+  #game .btn.ghost{background:transparent;color:var(--lapis);border:1px solid rgba(30,58,138,.4);box-shadow:none}
+  #game .end{text-align:center}
+  #game .score{font-family:"Reem Kufi";font-size:clamp(64px,14vw,110px);line-height:1.1;color:var(--lapis)}
+  #game .score small{font-size:.35em;color:var(--gold)}
+  #game .end p{font-size:21px;margin:8px 0}
+  #game .acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  @keyframes gIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){ #game *{animation:none!important;transition:none!important} }
+
+  #game .card{background:linear-gradient(180deg,#FFFBF2,#F6EEDC);border:1px solid rgba(209,154,42,.6);border-radius:18px;padding:24px;box-shadow:0 10px 26px rgba(16,28,72,.08);text-align:center}
+  #game .card h3{font-family:"Reem Kufi";font-size:clamp(26px,5vw,36px);margin:12px 0}
+  #game .card p{font-size:20px;line-height:2;margin:8px 0}
+  #game .eras{text-align:center;margin-bottom:12px}
+  #game .era{display:inline-block;font-family:"Reem Kufi";font-size:15px;color:var(--parch);background:var(--gold);border-radius:999px;padding:5px 16px}
+  #game .gap{display:inline-block;min-width:1.2em;margin:0 3px;border-bottom:3px solid #D9B25F;color:#D9B25F;font-family:"Reem Kufi"}
+  #game .gap.on{color:#fff;border-color:transparent;background:rgba(217,178,95,.28);border-radius:8px;padding:0 8px}
+  #game .tm{height:6px;border-radius:99px;background:rgba(30,58,138,.12);overflow:hidden;margin:-12px 0 20px}
+  #game .tm i{display:block;height:100%;width:100%;background:var(--gold);transition:width .1s linear}
+  #game .hint{text-align:center;color:var(--muted);font-size:20px;margin:0 0 4px}
+  #game .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  #game .opt.big{font-size:64px;min-height:120px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  #game .opt.big small{font-size:17px;color:inherit;opacity:.8}
+  #game .src{display:block;margin-top:8px;font-family:"Reem Kufi";font-size:15px;color:var(--gold)}
+  #game .rank{font-family:"Reem Kufi";font-size:clamp(24px,5vw,32px);color:var(--gold);margin:6px 0}
+</style>
+</head>
+<body>
+
+<!-- ===== اللعبة كلها داخل هذه الحاوية ===== -->
+<section id="game" aria-labelledby="game-h">
+  <div class="top"><div class="bar">
+    <h2 id="game-h">ضاد <span>أم ظاء؟</span></h2>
+    <button class="back" id="game-back">العودة إلى المتحف</button>
+  </div></div>
+  <div class="wrap" id="game-body"></div>
+</section>
+
+<script>
+/* ضاد أم ظاء؟ — رحلة عبر العصور. الدالتان العامتان: Game.start() وGame.stop() */
+const Game = (() => {
+  const R = [
+    {era:'العصر الجاهلي', date:'قبل الإسلام', who:'عنترة بن شدّاد، من المعلّقات', v:['ولقد نزلتِ فلا ت_نّي غيرَهُ','منّي بمنزلةِ المحبِّ المكرَمِ'], a:'ظ', w:'تظنّي', m:'«تظنّي» بمعنى: تحسبي',
+      f:'الظاء من الحروف اللثوية: يلامس طرفُ اللسان أطرافَ الثنايا العليا، وتُنطق مفخّمة.'},
+    {era:'العصر الجاهلي', date:'قبل الإسلام', who:'زهير بن أبي سلمى، من المعلّقات', v:['ومَن لم يُصانِعْ في أمورٍ كثيرةٍ','يُ_رَّسْ بأنيابٍ ويُوطَأْ بمنسِمِ'], a:'ض', w:'يُضَرَّسْ', m:'«يُضرَّس» بمعنى: يُنهَش ويُؤذى',
+      f:'الكلمة من «الضِّرس»، وقد وصف سيبويه مخرج الضاد بأنه من أول حافة اللسان وما يليها من الأضراس.'},
+    {era:'صدر الإسلام', date:'القرن ١ هـ', who:'سورة الفاتحة', v:['ولا ال_ّالّين'], a:'ض', w:'الضالّين', m:'«الضالّين» بمعنى: التائهين عن الطريق',
+      f:'لصعوبة مخرج الضاد عُني علماء التجويد بها، وأفردوا لها رسائل تبيّن الفرق بينها وبين الظاء.'},
+    {era:'العصر العباسي', date:'القرن ٢ هـ', who:'الإمام الشافعي (ت ٢٠٤ هـ)', v:['دَعِ الأيامَ تفعلُ ما تشاءُ','وطِبْ نفسًا إذا حكمَ القَ_اءُ'], a:'ض', w:'القضاء', m:'«القضاء» بمعنى: ما قُدِّر من أمر الله',
+      f:'عُرف الشافعي بفصاحته، وأقام سنواتٍ في بني هُذَيل يتعلّم لسان العرب الخالص.'},
+    {era:'العصر العباسي', date:'القرن ٤ هـ', who:'المتنبي (ت ٣٥٤ هـ)', v:['إذا رأيتَ نيوبَ الليثِ بارزةً','فلا ت_نَّنَّ أنَّ الليثَ يبتسمُ'], a:'ظ', w:'تظنَّنَّ', m:'«تظنَّنَّ» بمعنى: تحسبنَّ',
+      f:'معنى البيت: لا تحسب إظهار العدو أنيابَه ابتسامةً ودّية. وهو من أشهر ما قيل في الحذر.'},
+    {era:'العصر الأندلسي', date:'القرن ٥ هـ', who:'ابن زيدون (ت ٤٦٣ هـ)', v:['أ_حى التنائي بديلًا من تدانينا','وناب عن طيبِ لقيانا تجافينا'], a:'ض', w:'أضحى', m:'«أضحى» بمعنى: صار',
+      f:'مطلع نونيته الشهيرة التي كتبها شوقًا إلى ولّادة بنت المستكفي في قرطبة.'},
+    {era:'عصر التأليف والتفريق', date:'القرن ٧ هـ', who:'من نظائر الضاد والظاء', v:['_لَّ المسافرُ طريقَهُ في الصحراءِ'], a:'ض', w:'ضلَّ', m:'«ضلَّ» بمعنى: تاه',
+      f:'ألّف ابن مالك صاحب الألفية (ت ٦٧٢ هـ) كتاب «الاعتماد في نظائر الظاء والضاد» ليحصر الكلمات المتشابهة.'},
+    {era:'عصر التأليف والتفريق', date:'القرن ٧ هـ', who:'من نظائر الضاد والظاء', v:['_لَّ المسافرُ ساهرًا ينتظرُ الفجرَ'], a:'ظ', w:'ظلَّ', m:'«ظلَّ» بمعنى: بقي واستمرّ',
+      f:'تتشابه «ضلَّ» و«ظلَّ» في اللفظ وتختلفان في المعنى: الأولى للتيه، والثانية للبقاء والاستمرار.'},
+    {era:'العصر الحديث', date:'القرن ١٤ هـ', who:'أحمد شوقي، أمير الشعراء (ت ١٩٣٢ م)', v:['وللحريةِ الحمراءِ بابٌ','بكلِّ يدٍ مُ_رَّجةٍ يُدَقُّ'], a:'ض', w:'مُضَرَّجة', m:'«مضرَّجة» بمعنى: ملطّخة بالدم',
+      f:'من قصيدته الشهيرة في دمشق، وفيها عبارة صارت مثلًا في الحرية.'},
+    {era:'العصر الحديث', date:'القرن ١٤ هـ', who:'حافظ إبراهيم، شاعر النيل (ت ١٩٣٢ م)', v:['وسعتُ كتابَ اللهِ لفظًا وغايةً','وما _قتُ عن آيٍ به وعِظاتِ'], a:'ض', w:'ضِقتُ', m:'«ضقتُ» بمعنى: لم أتّسع',
+      f:'يقوله على لسان اللغة العربية نفسها، وفي البيت كلمة «عِظات» بالظاء، فجمع الحرفين معًا.'}
+  ];
+  const T = 20000;
+  const toAr = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const body = document.getElementById('game-body');
+  let i = 0, score = 0, streak = 0, locked = true, tm = null, cur = null;
+
+  function intro(){
+    body.innerHTML = `<div class="card"><div class="orn"></div>
+      <span class="era">١٨ ديسمبر · اليوم العالمي للغة العربية</span>
+      <h3>رحلة الضاد عبر العصور</h3>
+      <p>تُسمّى العربية «لغة الضاد» لأن هذا الحرف اشتهرت به، وقد التبس بالظاء منذ القدم حتى ألّف العلماء في التفريق بينهما.</p>
+      <p>سر مع الشعراء والعلماء من الجاهلية إلى اليوم، واختر الحرف الناقص في كل محطة.</p>
+      <p><b>${toAr(R.length)} محطات · ${toAr(T/1000)} ثانية لكل محطة</b></p>
+      <button class="btn" id="game-go">ابدأ الرحلة</button></div>`;
+    document.getElementById('game-go').onclick = run;
+  }
+  function run(){ i = 0; score = 0; streak = 0; round(); }
+  function round(){
+    cur = R[i]; locked = false;
+    const lines = cur.v.map(l => l.replace('_', '<span class="gap">؟</span>')).join('<br>');
+    body.innerHTML = `
+      <div class="prog"><span>المحطة ${toAr(i+1)} من ${toAr(R.length)}</span><span>النقاط: ${toAr(score)}${streak > 1 ? ' · سلسلة ' + toAr(streak) : ''}</span></div>
+      <div class="meter"><i style="width:${i/R.length*100}%"></i></div>
+      <div class="tm" aria-hidden="true"><i></i></div>
+      <div class="eras"><span class="era">${cur.era} · ${cur.date}</span></div>
+      <div class="prompt">${lines}</div>
+      <p class="ask">أي الحرفين ينقص الكلمة؟</p>
+      <div class="pair">${['ض','ظ'].map(l => `<button class="opt big" data-l="${l}">${l}<small>${l === 'ض' ? 'ضاد' : 'ظاء'}</small></button>`).join('')}</div>
+      <div id="game-fb" aria-live="polite"></div>`;
+    body.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(b.dataset.l));
+    const t0 = Date.now(), bar = body.querySelector('.tm i');
+    clearInterval(tm);
+    tm = setInterval(() => {
+      const r = 1 - (Date.now() - t0) / T;
+      bar.style.width = Math.max(r, 0) * 100 + '%';
+      if (r <= 0) answer(null);
+    }, 100);
+  }
+  function answer(l){
+    if (locked) return; locked = true; clearInterval(tm);
+    const right = l === cur.a;
+    body.querySelectorAll('.opt').forEach(b => {
+      b.disabled = true;
+      if (b.dataset.l === cur.a) b.classList.add('ok'); else if (b.dataset.l === l) b.classList.add('bad');
+    });
+    const g = body.querySelector('.gap'); g.textContent = cur.a; g.classList.add('on');
+    if (right){ score++; streak++; } else streak = 0;
+    body.querySelector('.meter i').style.width = ((i+1)/R.length*100) + '%';
+    const last = i === R.length - 1;
+    const head = l === null ? 'انتهى الوقت!' : right ? 'أحسنت!' : 'ليست هذه الإجابة.';
+    document.getElementById('game-fb').innerHTML =
+      `<div class="fb ${right ? 'ok' : 'bad'}">${head} الكلمة: <b>${cur.w}</b><br>${cur.m}<br>${cur.f}<span class="src">${cur.who}</span></div>
+       <button class="btn" id="game-next">${last ? 'اعرض النتيجة' : 'المحطة التالية ←'}</button>`;
+    const nx = document.getElementById('game-next');
+    nx.onclick = () => last ? end() : (i++, round());
+    nx.focus();
+  }
+  function end(){
+    const n = R.length;
+    const rank = score === n ? 'حارس الضاد' : score >= n * .8 ? 'خبير الضاد والظاء' : score >= n * .5 ? 'رحّالة واعد' : 'مبتدئ في الرحلة';
+    body.innerHTML = `<div class="end"><div class="orn"></div>
+      <div class="score">${toAr(score)}<small> / ${toAr(n)}</small></div>
+      <div class="rank">${rank}</div>
+      <p>${score === n ? 'أتممت الرحلة بلا خطأ، وهذا إتقان يليق بلغة الضاد.' : 'أحسنت! أعد الرحلة لتثبّت الفرق بين الحرفين.'}</p>
+      <p>يوافق ١٨ ديسمبر ذكرى اعتماد الأمم المتحدة العربيةَ لغةً رسمية فيها عام ١٩٧٣م.</p>
+      <div class="acts"><button class="btn" id="game-again">العب مرة أخرى</button><button class="btn ghost" id="game-exit">العودة إلى المتحف</button></div></div>`;
+    document.getElementById('game-again').onclick = run;
+    document.getElementById('game-exit').onclick = () => document.getElementById('game-back').click();
+  }
+  const key = e => { if (!locked && (e.key === 'ض' || e.key === 'ظ')) answer(e.key); };
+  function start(){ document.removeEventListener('keydown', key); document.addEventListener('keydown', key); intro(); }
+  function stop(){ clearInterval(tm); locked = true; document.removeEventListener('keydown', key); }
+  return { start, stop };
+})();
+
+document.getElementById('game-back').onclick = () => { Game.stop(); /* عند الدمج: يغلق الموقع صفحة اللعبة */ };
+Game.start();
+</script>
+</body>
+</html>
