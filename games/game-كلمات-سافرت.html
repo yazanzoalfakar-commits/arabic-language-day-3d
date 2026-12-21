@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>كلمات سافرت — متحف الضاد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Reem+Kufi:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ===== ألوان وخطوط الموقع (لا تغيّرها) ===== */
+  :root{
+    --night:#F1E9D8; --parch:#FFFBF2; --ink:#16203F; --muted:#4A5068;
+    --lapis:#1E3A8A; --gold:#9A4508; --gold-bright:#D19A2A;
+    --ok:#1F7A4D; --ok-bg:#E7F4EC; --bad:#B3261E; --bad-bg:#FBE9E7;
+    --ease:cubic-bezier(.22,1,.36,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#FBF7EE 0%,#F1E8D6 60%,#E6DCC5 100%);
+    color:var(--ink);font-family:"Amiri",serif;font-size:16px;line-height:1.6}
+  button{font-family:inherit;cursor:pointer}
+  :focus-visible{outline:2px solid var(--lapis);outline-offset:3px;border-radius:8px}
+
+  /* ===== كل تنسيق اللعبة يبدأ بـ #game حتى لا يتعارض مع الموقع عند الدمج ===== */
+  #game .top{position:sticky;top:0;z-index:2;background:rgba(251,247,238,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(30,58,138,.15)}
+  #game .bar{max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px 10px}
+  #game .bar h2{font-family:"Reem Kufi";font-size:clamp(26px,4vw,36px);margin:0}
+  #game .bar h2 span{color:var(--lapis)}
+  #game .back{font-family:"Reem Kufi";font-size:15px;color:var(--lapis);background:var(--parch);border:1px solid rgba(30,58,138,.35);border-radius:999px;padding:9px 18px;min-height:44px}
+  #game .wrap{max-width:720px;margin:0 auto;padding:30px 22px 80px}
+  #game .orn{width:120px;height:3px;margin:0 auto 18px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--gold-bright),transparent)}
+  #game .prog{display:flex;justify-content:space-between;font-family:"Reem Kufi";color:var(--gold);font-size:17px;margin-bottom:10px}
+  #game .meter{height:8px;border-radius:99px;background:rgba(30,58,138,.12);overflow:hidden;margin-bottom:26px}
+  #game .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold-bright),var(--lapis));border-radius:99px;transition:width .4s var(--ease)}
+  #game .prompt{background:linear-gradient(180deg,#22408F,#16295F);border:2px solid #D9B25F;border-radius:18px;padding:22px;text-align:center;
+    color:#F3D58A;font-family:"Amiri";font-weight:700;font-size:clamp(22px,4vw,28px);line-height:1.9;margin-bottom:12px;box-shadow:0 14px 30px rgba(16,28,72,.2)}
+  #game .ask{font-family:"Reem Kufi";font-size:clamp(20px,3.4vw,26px);text-align:center;margin:18px 0}
+  #game .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  #game .opt{font-family:"Reem Kufi";font-size:19px;color:var(--ink);background:var(--parch);border:2px solid rgba(30,58,138,.2);border-radius:14px;
+    padding:12px;min-height:56px;transition:border-color .2s,transform .15s,background .2s}
+  #game .opt:hover:not(:disabled){border-color:var(--lapis);transform:translateY(-2px)}
+  #game .opt:disabled{cursor:default}
+  #game .opt.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+  #game .opt.bad{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+  #game .fb{margin-top:18px;border-radius:14px;padding:14px 18px;font-size:19px;line-height:1.9;animation:gIn .35s var(--ease)}
+  #game .fb.ok{background:var(--ok-bg);color:#14532D;border:1px solid #9FD0B3}
+  #game .fb.bad{background:var(--bad-bg);color:#7A1A14;border:1px solid #EBB2AC}
+  #game .btn{font-family:"Reem Kufi";font-size:17px;color:var(--parch);background:linear-gradient(180deg,#2B4FB5,var(--lapis));border:0;border-radius:999px;
+    padding:12px 30px;min-height:48px;margin-top:20px;box-shadow:0 8px 20px rgba(16,28,72,.2)}
+  #game .btn.ghost{background:transparent;color:var(--lapis);border:1px solid rgba(30,58,138,.4);box-shadow:none}
+  #game .end{text-align:center}
+  #game .score{font-family:"Reem Kufi";font-size:clamp(64px,14vw,110px);line-height:1.1;color:var(--lapis)}
+  #game .score small{font-size:.35em;color:var(--gold)}
+  #game .end p{font-size:21px;margin:8px 0}
+  #game .acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  @keyframes gIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){ #game *{animation:none!important;transition:none!important} }
+
+  #game .card{background:linear-gradient(180deg,#FFFBF2,#F6EEDC);border:1px solid rgba(209,154,42,.6);border-radius:18px;padding:24px;box-shadow:0 10px 26px rgba(16,28,72,.08);text-align:center}
+  #game .card h3{font-family:"Reem Kufi";font-size:clamp(26px,5vw,36px);margin:12px 0}
+  #game .card p{font-size:20px;line-height:2;margin:8px 0}
+  #game .eras{text-align:center;margin-bottom:12px}
+  #game .era{display:inline-block;font-family:"Reem Kufi";font-size:15px;color:var(--parch);background:var(--gold);border-radius:999px;padding:5px 16px}
+  #game .gap{display:inline-block;min-width:1.2em;margin:0 3px;border-bottom:3px solid #D9B25F;color:#D9B25F;font-family:"Reem Kufi"}
+  #game .gap.on{color:#fff;border-color:transparent;background:rgba(217,178,95,.28);border-radius:8px;padding:0 8px}
+  #game .tm{height:6px;border-radius:99px;background:rgba(30,58,138,.12);overflow:hidden;margin:-12px 0 20px}
+  #game .tm i{display:block;height:100%;width:100%;background:var(--gold);transition:width .1s linear}
+  #game .hint{text-align:center;color:var(--muted);font-size:20px;margin:0 0 4px}
+  #game .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  #game .opt.big{font-size:64px;min-height:120px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  #game .opt.big small{font-size:17px;color:inherit;opacity:.8}
+  #game .src{display:block;margin-top:8px;font-family:"Reem Kufi";font-size:15px;color:var(--gold)}
+  #game .rank{font-family:"Reem Kufi";font-size:clamp(24px,5vw,32px);color:var(--gold);margin:6px 0}
+
+  #game .fw{font-family:Georgia,"Times New Roman",serif;font-size:clamp(42px,11vw,68px);line-height:1.2;color:#F3D58A;direction:ltr;margin:10px 0 4px}
+  #game .gl{font-family:"Amiri";font-size:20px;font-weight:400;color:#DCE3F7}
+  #game .opts{grid-template-columns:repeat(2,1fr)}
+  #game .jr{margin-top:6px}
+</style>
+</head>
+<body>
+
+<!-- ===== اللعبة كلها داخل هذه الحاوية ===== -->
+<section id="game" aria-labelledby="game-h">
+  <div class="top"><div class="bar">
+    <h2 id="game-h">كلمات <span>سافرت</span></h2>
+    <button class="back" id="game-back">العودة إلى المتحف</button>
+  </div></div>
+  <div class="wrap" id="game-body"></div>
+</section>
+
+<script>
+/* كلمات سافرت — الدالتان العامتان: Game.start() وGame.stop() */
+const Game = (() => {
+  const R = [
+    {w:'Algebra', l:'إنجليزية', g:'فرع من الرياضيات يحلّ المعادلات بالرموز', a:'الجَبْر', ar:'إصلاح الكسر وجبره، ومنه نقل الحدود لإتمام المعادلة', e:'بغداد · نحو ٨٢٠م',
+      f:'وردت في كتاب الخوارزمي «الكتاب المختصر في حساب الجبر والمقابلة»، ثم نُقل إلى اللاتينية في القرن ١٢م فدخلت لغات أوروبا.'},
+    {w:'Algorithm', l:'إنجليزية', g:'خطوات مرتّبة يتبعها الحاسوب لحلّ مسألة', a:'الخوارزمي', ar:'نسبةً إلى محمد بن موسى من خوارزم', e:'بغداد · القرن ٩م',
+      f:'ترجم الأوروبيون كتابه في الحساب الهندي وكتبوا اسمه «Algoritmi»، فصار اسم الرجل نفسه مصطلحًا يقوم عليه كل برنامج اليوم.'},
+    {w:'Zero', l:'إنجليزية', g:'الرقم الذي يدلّ على عدم وجود شيء', a:'صِفْر', ar:'الخالي والفارغ', e:'إيطاليا · ١٢٠٢م',
+      f:'استعمل فيبوناتشي في كتابه «Liber Abaci» كلمة «zephirum» المأخوذة من «صِفر»، ومنها جاءت «zero» و«cipher» معًا.'},
+    {w:'Sugar', l:'إنجليزية', g:'مادة حلوة تُضاف إلى الشاي', a:'سُكَّر', ar:'مادة حلوة تُستخرج من قصب السكر', e:'الأندلس وصقلية · القرون الوسطى',
+      f:'نقل العرب زراعة قصب السكر إلى الأندلس وصقلية. وفي الإسبانية «azúcar» أصلها «السُّكَّر» بأداة التعريف «ال».'},
+    {w:'Coffee', l:'إنجليزية', g:'مشروب ساخن منبّه يُصنع من حبوب محمّصة', a:'قَهْوة', ar:'المشروب المصنوع من حبوب البُنّ', e:'اليمن · القرن ١٥م',
+      f:'انتشرت من اليمن إلى مكة والقاهرة والآستانة، ثم وصلت أوروبا في القرن ١٧م عبر التركية «kahve» والهولندية «koffie».'},
+    {w:'Alcohol', l:'إنجليزية', g:'سائل يدخل في العطور والمعقّمات', a:'الكُحْل', ar:'مسحوق ناعم تتزيّن به العين', e:'القرون الوسطى · عبر الأندلس',
+      f:'كان «الكُحل» مسحوقًا ناعمًا، ثم أُطلق الاسم في أوروبا على كل ما يُستخلص بالتقطير، فصار «alcohol».'},
+    {w:'Cotton', l:'إنجليزية', g:'نسيج طبيعي ناعم يُصنع من ألياف نبات', a:'قُطْن', ar:'نبات له ألياف بيضاء تُغزل', e:'نحو القرن ١٣م',
+      f:'ومن «القُطن» جاءت الإسبانية «algodón» أيضًا، مع أداة التعريف «ال» ملتصقةً بأولها.'},
+    {w:'Magazine', l:'إنجليزية', g:'مطبوعة دورية فيها مقالات وصور', a:'مَخازن', ar:'جمع «مَخزَن»: موضع الخزن', e:'أوروبا · ١٧٣١م',
+      f:'جاءت أولًا بمعنى «مستودع»، ثم سُمّيت بها أول دورية عام ١٧٣١م لأنها «مخزن» للمعلومات. وفي الإسبانية «almacén» من «المخزن».'},
+    {w:'Safari', l:'إنجليزية', g:'رحلة لمشاهدة الحيوانات البرية', a:'سَفَر', ar:'الارتحال والانتقال من مكان إلى مكان', e:'شرق إفريقيا · القرن ١٩م',
+      f:'انتقلت من العربية إلى السواحلية، ثم دخلت الإنجليزية في ستينيات القرن ١٩م. فهي كلمة سافرت فعلًا!'},
+    {w:'Admiral', l:'إنجليزية', g:'قائد كبير في الأسطول البحري', a:'أمير', ar:'القائد والحاكم، ومنه «أمير البحر»', e:'البحر المتوسط · القرون الوسطى',
+      f:'من «أمير البحر» أخذت أوروبا الكلمة فصارت «amiral»، ثم أُضيف حرف الدال في الإنجليزية فصارت «admiral».'},
+    {w:'Ojalá', l:'إسبانية', g:'كلمة تُقال للتمنّي: أرجو أن يحدث ذلك', a:'إن شاء الله', ar:'عبارة رجاء وتفويض الأمر إلى الله', e:'الأندلس · ٧١١–١٤٩٢م',
+      f:'ثمانية قرون من الحكم الإسلامي في الأندلس تركت في الإسبانية آلاف الكلمات، وما زال الإسبان يقولون هذه الكلمة كل يوم.'},
+    {w:'Azul', l:'إسبانية', g:'لون السماء الصافية والبحر', a:'لازَوَرْد', ar:'حجر كريم أزرق اللون', e:'الأندلس · القرون الوسطى',
+      f:'ومن الأصل نفسه «lapis lazuli». وهو اللون الذي تقوم عليه ألوان متحفنا: لازوردي وذهب!'},
+    {w:'Orange', l:'إنجليزية', g:'ثمرة حمضية مدوّرة عصيرها حلو', a:'نارَنْج', ar:'شجر حمضي أصله من الهند وفارس', e:'الأندلس وأوروبا · القرون الوسطى',
+      f:'الأصل «نارنج»، ثم الإسبانية «naranja»، وفي الفرنسية ضاع حرف النون من أولها فصارت «orange».'},
+    {w:'Giraffe', l:'إنجليزية', g:'أطول حيوان في العالم', a:'زَرافة', ar:'اسم الحيوان طويل العنق', e:'عبر الإيطالية · القرون الوسطى',
+      f:'دخلت الإيطالية بصورة «giraffa» ثم الإنجليزية والفرنسية، فبقي اسمها العربي في لغات أوروبا.'},
+    {w:'Mattress', l:'إنجليزية', g:'فراش سميك ينام عليه الإنسان', a:'مَطْرَح', ar:'المكان الذي يُطرح فيه الشيء', e:'إيطاليا · القرون الوسطى',
+      f:'سُمّي به ما يُطرح عليه النائم، فصار «materasso» بالإيطالية ثم «matelas» بالفرنسية و«mattress» بالإنجليزية.'}
+  ];
+  const toAr = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const body = document.getElementById('game-body');
+  let order = [], i = 0, score = 0, streak = 0, locked = true, cur = null;
+
+  function intro(){
+    body.innerHTML = `<div class="card"><div class="orn"></div>
+      <span class="era">١٨ ديسمبر · اليوم العالمي للغة العربية</span>
+      <h3>كلمات سافرت</h3>
+      <p>حملت التجارة والعلم والأندلس مئات الكلمات العربية إلى لغات العالم، فصارت في الإنجليزية والإسبانية والفرنسية والإيطالية وغيرها.</p>
+      <p>ترى كلمة أجنبية، فاختر أصلها العربي، ثم اعرف متى سافرت وكيف وصلت.</p>
+      <p><b>${toAr(R.length)} كلمة في رحلة واحدة</b></p>
+      <button class="btn" id="game-go">ابدأ الرحلة</button></div>`;
+    document.getElementById('game-go').onclick = run;
+  }
+  function run(){ order = shuffle(R.map((_, k) => k)); i = 0; score = 0; streak = 0; round(); }
+  function round(){
+    cur = R[order[i]]; locked = false;
+    const opts = shuffle([cur.a, ...shuffle(R.filter(r => r !== cur).map(r => r.a)).slice(0, 3)]);
+    body.innerHTML = `
+      <div class="prog"><span>الكلمة ${toAr(i+1)} من ${toAr(R.length)}</span><span>النقاط: ${toAr(score)}${streak > 1 ? ' · سلسلة ' + toAr(streak) : ''}</span></div>
+      <div class="meter"><i style="width:${i/R.length*100}%"></i></div>
+      <div class="prompt"><span class="era">${cur.l}</span><div class="fw" dir="ltr">${cur.w}</div><div class="gl">${cur.g}</div></div>
+      <p class="ask">من أي كلمة عربية جاءت؟</p>
+      <div class="opts">${opts.map(o => `<button class="opt">${o}</button>`).join('')}</div>
+      <div id="game-fb" aria-live="polite"></div>`;
+    body.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(b));
+  }
+  function answer(btn){
+    if (locked) return; locked = true;
+    const right = btn.textContent === cur.a;
+    body.querySelectorAll('.opt').forEach(b => { b.disabled = true; if (b.textContent === cur.a) b.classList.add('ok'); });
+    if (right){ score++; streak++; } else { streak = 0; btn.classList.add('bad'); }
+    body.querySelector('.meter i').style.width = ((i+1)/R.length*100) + '%';
+    const last = i === R.length - 1;
+    document.getElementById('game-fb').innerHTML =
+      `<div class="fb ${right ? 'ok' : 'bad'}">${right ? 'أحسنت!' : 'ليست هذه الإجابة.'} الأصل العربي: <b>${cur.a}</b> — ${cur.ar}.<br>${cur.f}<span class="src">${cur.e}</span></div>
+       <button class="btn" id="game-next">${last ? 'اعرض النتيجة' : 'الكلمة التالية ←'}</button>`;
+    const nx = document.getElementById('game-next');
+    nx.onclick = () => last ? end() : (i++, round());
+    nx.focus();
+  }
+  function end(){
+    const n = R.length;
+    const rank = score === n ? 'سفير العربية' : score >= 12 ? 'رحّالة الكلمات' : score >= 8 ? 'مستكشف واعد' : 'مبتدئ في الرحلة';
+    body.innerHTML = `<div class="end"><div class="orn"></div>
+      <div class="score">${toAr(score)}<small> / ${toAr(n)}</small></div>
+      <div class="rank">${rank}</div>
+      <p>${score === n ? 'عرفت أصل كل كلمة، وهذا يليق بلغة سافرت كلماتها إلى العالم.' : 'أحسنت! أعد الرحلة لتعرف بقية الأصول.'}</p>
+      <p>يوافق ١٨ ديسمبر ذكرى اعتماد الأمم المتحدة العربيةَ لغةً رسمية فيها عام ١٩٧٣م.</p>
+      <div class="acts"><button class="btn" id="game-again">العب مرة أخرى</button><button class="btn ghost" id="game-exit">العودة إلى المتحف</button></div></div>`;
+    document.getElementById('game-again').onclick = run;
+    document.getElementById('game-exit').onclick = () => document.getElementById('game-back').click();
+  }
+  function start(){ intro(); }
+  function stop(){ locked = true; }
+  return { start, stop };
+})();
+
+document.getElementById('game-back').onclick = () => { Game.stop(); /* عند الدمج: يغلق الموقع صفحة اللعبة */ };
+Game.start();
+</script>
+</body>
+</html>

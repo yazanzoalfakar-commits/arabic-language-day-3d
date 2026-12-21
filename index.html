@@ -270,7 +270,45 @@
     #game .g-node{width:18px;height:18px} #game .g-node svg{width:10px;height:10px}
     #game .g-medal{width:80px;height:80px;font-size:48px}
   }
+  @media (max-width:520px){ #games .eras-bar h2{font-size:24px} #games-close,#games-list{white-space:nowrap;font-size:13px;padding:8px 10px} #games .bar-end{gap:6px} }
   @media (prefers-reduced-motion:reduce){ #game *{animation:none!important;transition:none!important} }
+  /* ===== لعبة كلمات سافرت ===== */
+  #game .g-medal.lat{font-family:Georgia,"Times New Roman",serif;font-size:50px}
+  #game .g-arrow{color:#9A4508;display:grid;place-items:center} #game .g-arrow svg{width:30px;height:30px}
+  #game .g-card{position:relative;background:linear-gradient(180deg,#22408F,#16295F);border:2px solid #D9B25F;border-radius:20px;padding:20px 18px 18px;text-align:center;
+    box-shadow:0 14px 30px rgba(16,28,72,.22);transition:box-shadow .3s,border-color .3s}
+  #game .g-card.ok{border-color:#3FBF7F;box-shadow:0 0 0 4px rgba(31,122,77,.35),0 14px 30px rgba(16,28,72,.22)}
+  #game .g-card.bad{border-color:#E5534B;box-shadow:0 0 0 4px rgba(179,38,30,.35),0 14px 30px rgba(16,28,72,.22)}
+  #game .g-word{font-family:Georgia,"Times New Roman",serif;font-size:clamp(46px,11vw,72px);line-height:1.15;color:#F3D58A;margin:8px 0 6px;letter-spacing:.5px}
+  #game .g-gloss{font-family:"Amiri";font-size:clamp(18px,3.4vw,21px);color:#DCE3F7;line-height:1.8}
+  #game .g-quad{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  #game .g-ch{position:relative;display:flex;align-items:center;justify-content:center;min-height:76px;padding:24px 10px 12px;cursor:pointer;
+    font-family:"Amiri";font-weight:700;font-size:clamp(22px,4.6vw,27px);line-height:1.3;color:#16203F;background:#FFFBF2;
+    border:2px solid rgba(30,58,138,.22);border-radius:16px;box-shadow:0 6px 16px rgba(16,28,72,.08);
+    transition:transform .15s,border-color .2s,background .25s,color .25s,opacity .25s,box-shadow .2s}
+  #game .g-ch:hover:not(:disabled){border-color:#1E3A8A;transform:translateY(-2px);box-shadow:0 12px 24px rgba(16,28,72,.14)}
+  #game .g-ch:active:not(:disabled){transform:scale(.97)}
+  #game .g-ch:disabled{cursor:default}
+  #game .g-ch .badge2{position:absolute;top:6px;inset-inline-start:8px;display:none;align-items:center;gap:4px;font-family:"Reem Kufi";font-weight:600;font-size:13px;
+    background:rgba(255,255,255,.22);border-radius:8px;padding:2px 8px 2px 6px}
+  #game .g-ch .badge2 svg{width:15px;height:15px}
+  #game .g-ch.ok{background:#1F7A4D;border-color:#1F7A4D;color:#fff;box-shadow:0 10px 24px rgba(31,122,77,.35)}
+  #game .g-ch.bad{background:#B3261E;border-color:#B3261E;color:#fff;box-shadow:0 10px 24px rgba(179,38,30,.35);animation:gShake .4s}
+  #game .g-ch.ok .badge2,#game .g-ch.bad .badge2{display:inline-flex}
+  #game .g-ch.ok.pick{animation:gPop .35s var(--ease)}
+  #game .g-ch.dim{opacity:.45}
+  #game .g-trip{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-family:"Reem Kufi";font-size:15px;color:#9A4508;background:#FFF4E5;border:1px solid rgba(154,69,8,.3);border-radius:8px;padding:3px 10px}
+  #game .g-trip svg{width:15px;height:15px}
+  #game .g-path.many .g-node{width:16px;height:16px} #game .g-path.many .g-node svg{width:9px;height:9px}
+  /* صفحة الألعاب */
+  #game .ghub-card .ghub-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  #game .ghub-card .ghub-meta span{font-family:"Reem Kufi";font-size:13px;color:#1E3A8A;background:#fff;border:1px solid rgba(30,58,138,.2);border-radius:8px;padding:2px 9px}
+  #game .ghub-ic.lat{font-family:Georgia,"Times New Roman",serif;font-size:36px}
+  @media (max-width:520px){
+    #game .g-quad{gap:10px} #game .g-ch{min-height:80px;padding-top:30px}
+    #game .ghub-card{flex-direction:column;text-align:center;align-items:center}
+    #game .ghub-card .ghub-meta{justify-content:center}
+  }
   #game .ghub{display:grid;gap:16px}
   #game .ghub-card{display:flex;align-items:center;gap:18px;width:100%;text-align:start;background:linear-gradient(180deg,#FFFBF2,#F6EEDC);
     border:1px solid rgba(209,154,42,.6);border-radius:18px;padding:20px 22px;box-shadow:0 10px 26px rgba(16,28,72,.08);transition:transform .2s,box-shadow .2s}
@@ -1406,9 +1444,9 @@ const GameDad = (() => {
       ${path()}
       <p>${score === n ? 'أتممت الرحلة بلا خطأ، وهذا إتقان يليق بلغة الضاد.' : 'أحسنت! أعد الرحلة لتثبّت الفرق بين الحرفين.'}${best > 2 ? ` أطول سلسلة إجابات صحيحة: ${toAr(best)}.` : ''}</p>
       <p>يوافق ١٨ ديسمبر ذكرى اعتماد الأمم المتحدة العربيةَ لغةً رسمية فيها عام ١٩٧٣م.</p>
-      <div class="acts"><button class="gbtn" id="game-again">${I.again} العب مرة أخرى</button><button class="gbtn ghost" id="game-exit">العودة إلى المتحف</button></div></div>`;
+      <div class="acts"><button class="gbtn" id="game-again">${I.again} العب مرة أخرى</button><button class="gbtn ghost" id="game-hub">ألعاب أخرى</button></div></div>`;
     document.getElementById('game-again').onclick = run;
-    document.getElementById('game-exit').onclick = closeGames;
+    document.getElementById('game-hub').onclick = showHub;
     document.getElementById('game-again').focus({preventScroll:true});
   }
   const key = e => {
@@ -1421,8 +1459,135 @@ const GameDad = (() => {
   return { start, stop };
 })();
 
+const GameWords = (() => {
+  const R = [
+    {w:'Algebra', l:'إنجليزية', g:'فرع من الرياضيات يحلّ المعادلات بالرموز', a:'الجَبْر', ar:'إصلاح الكسر وجبره، ومنه نقل الحدود لإتمام المعادلة', e:'بغداد · نحو ٨٢٠م',
+      f:'وردت في كتاب الخوارزمي «الكتاب المختصر في حساب الجبر والمقابلة»، ثم نُقل إلى اللاتينية في القرن ١٢م فدخلت لغات أوروبا.'},
+    {w:'Algorithm', l:'إنجليزية', g:'خطوات مرتّبة يتبعها الحاسوب لحلّ مسألة', a:'الخوارزمي', ar:'نسبةً إلى محمد بن موسى من خوارزم', e:'بغداد · القرن ٩م',
+      f:'ترجم الأوروبيون كتابه في الحساب الهندي وكتبوا اسمه «Algoritmi»، فصار اسم الرجل نفسه مصطلحًا يقوم عليه كل برنامج اليوم.'},
+    {w:'Zero', l:'إنجليزية', g:'الرقم الذي يدلّ على عدم وجود شيء', a:'صِفْر', ar:'الخالي والفارغ', e:'إيطاليا · ١٢٠٢م',
+      f:'استعمل فيبوناتشي في كتابه «Liber Abaci» كلمة «zephirum» المأخوذة من «صِفر»، ومنها جاءت «zero» و«cipher» معًا.'},
+    {w:'Sugar', l:'إنجليزية', g:'مادة حلوة تُضاف إلى الشاي', a:'سُكَّر', ar:'مادة حلوة تُستخرج من قصب السكر', e:'الأندلس وصقلية · القرون الوسطى',
+      f:'نقل العرب زراعة قصب السكر إلى الأندلس وصقلية. وفي الإسبانية «azúcar» أصلها «السُّكَّر» بأداة التعريف «ال».'},
+    {w:'Coffee', l:'إنجليزية', g:'مشروب ساخن منبّه يُصنع من حبوب محمّصة', a:'قَهْوة', ar:'المشروب المصنوع من حبوب البُنّ', e:'اليمن · القرن ١٥م',
+      f:'انتشرت من اليمن إلى مكة والقاهرة والآستانة، ثم وصلت أوروبا في القرن ١٧م عبر التركية «kahve» والهولندية «koffie».'},
+    {w:'Alcohol', l:'إنجليزية', g:'سائل يدخل في العطور والمعقّمات', a:'الكُحْل', ar:'مسحوق ناعم تتزيّن به العين', e:'القرون الوسطى · عبر الأندلس',
+      f:'كان «الكُحل» مسحوقًا ناعمًا، ثم أُطلق الاسم في أوروبا على كل ما يُستخلص بالتقطير، فصار «alcohol».'},
+    {w:'Cotton', l:'إنجليزية', g:'نسيج طبيعي ناعم يُصنع من ألياف نبات', a:'قُطْن', ar:'نبات له ألياف بيضاء تُغزل', e:'نحو القرن ١٣م',
+      f:'ومن «القُطن» جاءت الإسبانية «algodón» أيضًا، مع أداة التعريف «ال» ملتصقةً بأولها.'},
+    {w:'Magazine', l:'إنجليزية', g:'مطبوعة دورية فيها مقالات وصور', a:'مَخازن', ar:'جمع «مَخزَن»: موضع الخزن', e:'أوروبا · ١٧٣١م',
+      f:'جاءت أولًا بمعنى «مستودع»، ثم سُمّيت بها أول دورية عام ١٧٣١م لأنها «مخزن» للمعلومات. وفي الإسبانية «almacén» من «المخزن».'},
+    {w:'Safari', l:'إنجليزية', g:'رحلة لمشاهدة الحيوانات البرية', a:'سَفَر', ar:'الارتحال والانتقال من مكان إلى مكان', e:'شرق إفريقيا · القرن ١٩م',
+      f:'انتقلت من العربية إلى السواحلية، ثم دخلت الإنجليزية في ستينيات القرن ١٩م. فهي كلمة سافرت فعلًا!'},
+    {w:'Admiral', l:'إنجليزية', g:'قائد كبير في الأسطول البحري', a:'أمير', ar:'القائد والحاكم، ومنه «أمير البحر»', e:'البحر المتوسط · القرون الوسطى',
+      f:'من «أمير البحر» أخذت أوروبا الكلمة فصارت «amiral»، ثم أُضيف حرف الدال في الإنجليزية فصارت «admiral».'},
+    {w:'Ojalá', l:'إسبانية', g:'كلمة تُقال للتمنّي: أرجو أن يحدث ذلك', a:'لو شاء الله', ar:'عبارة رجاء تعني: لو أراد الله', e:'الأندلس · ٧١١–١٤٩٢م',
+      f:'ثمانية قرون من الحكم الإسلامي في الأندلس تركت في الإسبانية آلاف الكلمات، وما زال الإسبان يقولون هذه الكلمة كل يوم.'},
+    {w:'Azul', l:'إسبانية', g:'لون السماء الصافية والبحر', a:'لازَوَرْد', ar:'حجر كريم أزرق اللون', e:'الأندلس · القرون الوسطى',
+      f:'ومن الأصل نفسه «lapis lazuli». وهو اللون الذي تقوم عليه ألوان متحفنا: لازوردي وذهب!'},
+    {w:'Orange', l:'إنجليزية', g:'ثمرة حمضية مدوّرة عصيرها حلو', a:'نارَنْج', ar:'شجر حمضي أصله من الهند وفارس', e:'الأندلس وأوروبا · القرون الوسطى',
+      f:'الأصل «نارنج»، ثم الإسبانية «naranja»، وفي الفرنسية ضاع حرف النون من أولها فصارت «orange».'},
+    {w:'Giraffe', l:'إنجليزية', g:'أطول حيوان في العالم', a:'زَرافة', ar:'اسم الحيوان طويل العنق', e:'عبر الإيطالية · القرون الوسطى',
+      f:'دخلت الإيطالية بصورة «giraffa» ثم الإنجليزية والفرنسية، فبقي اسمها العربي في لغات أوروبا.'},
+    {w:'Mattress', l:'إنجليزية', g:'فراش سميك ينام عليه الإنسان', a:'مَطْرَح', ar:'المكان الذي يُطرح فيه الشيء', e:'إيطاليا · القرون الوسطى',
+      f:'سُمّي به ما يُطرح عليه النائم، فصار «materasso» بالإيطالية ثم «matelas» بالفرنسية و«mattress» بالإنجليزية.'}
+  ];
+  const toAr = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const shuffle = a => { a = a.slice(); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
+  const I = {
+    ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+    bad:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    star:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
+    flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg>',
+    fire:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2s5 4.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 1-3.5S9 11 11 11c0-4 1-9 1-9z"/></svg>',
+    globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',
+    pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+    again:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/></svg>'
+  };
+  const body = document.getElementById('game-body');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const buzz = p => { if (!calm && navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) try { navigator.vibrate(p); } catch (e) {} };
+  let order = [], i = 0, score = 0, streak = 0, best = 0, locked = true, cur = null, res = [];
+
+  const path = () => `<div class="g-path many" aria-hidden="true">${R.map((_, k) =>
+      `${k ? '<span class="g-link"></span>' : ''}<span class="g-node ${res[k] === 1 ? 'ok' : res[k] === 0 ? 'bad' : k === i ? 'cur' : ''}">${res[k] === 1 ? I.ok : res[k] === 0 ? I.bad : ''}</span>`).join('')}</div>`;
+  const hud = () => `<div class="g-hud"><span class="g-chip">${I.flag} الكلمة <b>${toAr(i+1)}</b> من ${toAr(R.length)}</span>
+      <span style="display:flex;gap:6px">${streak > 1 ? `<span class="g-chip g-streak">${I.fire} ${toAr(streak)}</span>` : ''}<span class="g-chip">${I.star} <b>${toAr(score)}</b></span></span></div>`;
+
+  function intro(){
+    body.innerHTML = `<div class="g-hero"><div class="orn"></div>
+      <div class="g-medals" aria-hidden="true"><span class="g-medal">ع</span><span class="g-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6l-6 6 6 6"/></svg></span><span class="g-medal lat">Aa</span></div>
+      <h3>كلمات سافرت</h3>
+      <p>حملت التجارة والعلم والأندلس مئات الكلمات العربية إلى لغات العالم، فصارت في الإنجليزية والإسبانية والفرنسية والإيطالية.</p>
+      <p>ترى كلمة أجنبية، فاختر أصلها العربي، ثم اعرف متى سافرت وكيف وصلت.</p>
+      <div class="g-chips"><span class="g-chip">${I.flag} ${toAr(R.length)} كلمة</span><span class="g-chip">${I.globe} الإنجليزية والإسبانية</span><span class="g-chip">${I.fire} سلسلة الإجابات الصحيحة</span></div>
+      <button class="gbtn" id="game-go">ابدأ الرحلة ${I.next}</button></div>`;
+    document.getElementById('game-go').onclick = run;
+  }
+  function run(){ order = shuffle(R.map((_, k) => k)); i = 0; score = 0; streak = 0; best = 0; res = []; round(); }
+  function round(){
+    cur = R[order[i]]; locked = false;
+    const opts = shuffle([cur.a, ...shuffle(R.filter(r => r !== cur).map(r => r.a)).slice(0, 3)]);
+    body.innerHTML = `${hud()}${path()}
+      <div class="g-card" id="g-card"><span class="g-era">${cur.l}</span>
+        <div class="g-word" dir="ltr" lang="${cur.l === 'إسبانية' ? 'es' : 'en'}">${cur.w}</div>
+        <div class="g-gloss">${cur.g}</div></div>
+      <p class="g-ask">من أي كلمة عربية جاءت؟</p>
+      <div class="g-quad">${opts.map(o => `<button class="g-ch" data-a="${o}"><span class="badge2"></span>${o}</button>`).join('')}</div>
+      <div id="game-fb" aria-live="polite"></div>`;
+    body.querySelectorAll('.g-ch').forEach(b => b.onclick = () => answer(b));
+  }
+  function answer(btn){
+    if (locked) return; locked = true;
+    const right = btn.dataset.a === cur.a;
+    body.querySelectorAll('.g-ch').forEach(b => {
+      b.disabled = true;
+      const bd = b.querySelector('.badge2');
+      if (b.dataset.a === cur.a){ b.classList.add('ok'); bd.innerHTML = I.ok + 'صحيح'; if (right) b.classList.add('pick'); }
+      else if (b === btn){ b.classList.add('bad'); bd.innerHTML = I.bad + 'خطأ'; }
+      else b.classList.add('dim');
+    });
+    document.getElementById('g-card').classList.add(right ? 'ok' : 'bad');
+    res[i] = right ? 1 : 0;
+    if (right){ score++; streak++; best = Math.max(best, streak); buzz(15); } else { streak = 0; buzz([30, 40, 30]); }
+    body.querySelector('.g-hud').outerHTML = hud();
+    body.querySelector('.g-path').outerHTML = path();
+    const last = i === R.length - 1;
+    document.getElementById('game-fb').innerHTML =
+      `<div class="g-fb ${right ? 'ok' : 'bad'}"><h4>${right ? I.ok + ' إجابة صحيحة!' : I.bad + ' إجابة خاطئة'}</h4>
+        <span class="w">الأصل العربي: <b>${cur.a}</b></span> · ${cur.ar}.<span class="f">${cur.f}</span>
+        <span class="g-trip">${I.pin} ${cur.e}</span></div>
+       <button class="gbtn g-next" id="game-next">${last ? 'اعرض النتيجة' : 'الكلمة التالية'} ${I.next}</button>`;
+    const nx = document.getElementById('game-next');
+    nx.onclick = () => last ? end() : (i++, round());
+    nx.focus({preventScroll:true});
+    setTimeout(() => nx.scrollIntoView({block:'nearest', behavior: calm ? 'auto' : 'smooth'}), 60);
+  }
+  function end(){
+    const n = R.length;
+    const rank = score === n ? 'سفير العربية' : score >= 12 ? 'رحّالة الكلمات' : score >= 8 ? 'مستكشف واعد' : 'مبتدئ في الرحلة';
+    i = n;
+    body.innerHTML = `<div class="g-end"><div class="orn"></div>
+      <div class="score">${toAr(score)}<small> / ${toAr(n)}</small></div>
+      <div class="rank">${rank}</div>
+      ${path()}
+      <p>${score === n ? 'عرفت أصل كل كلمة، وهذا يليق بلغة سافرت كلماتها إلى العالم.' : 'أحسنت! أعد الرحلة لتعرف بقية الأصول.'}${best > 2 ? ` أطول سلسلة إجابات صحيحة: ${toAr(best)}.` : ''}</p>
+      <p>يوافق ١٨ ديسمبر ذكرى اعتماد الأمم المتحدة العربيةَ لغةً رسمية فيها عام ١٩٧٣م.</p>
+      <div class="acts"><button class="gbtn" id="game-again">${I.again} العب مرة أخرى</button><button class="gbtn ghost" id="game-hub">ألعاب أخرى</button></div></div>`;
+    document.getElementById('game-again').onclick = run;
+    document.getElementById('game-hub').onclick = showHub;
+    document.getElementById('game-again').focus({preventScroll:true});
+  }
+  const key = e => { if (locked) return; const k = {'1':0,'2':1,'3':2,'4':3,'١':0,'٢':1,'٣':2,'٤':3}[e.key]; const b = body.querySelectorAll('.g-ch')[k]; if (b) answer(b); };
+  function start(){ document.removeEventListener('keydown', key); document.addEventListener('keydown', key); intro(); }
+  function stop(){ locked = true; document.removeEventListener('keydown', key); }
+  return { start, stop };
+})();
+
 const GAMES = [
-  { key:'dad', icon:'ض', title:'ضاد أم ظاء؟', desc:'رحلة عبر العصور مع الشعراء والعلماء: اختر الحرف الناقص في كل بيت قبل أن ينتهي الوقت.', game:GameDad },
+  { key:'dad', icon:'ض', title:'ضاد أم ظاء؟', desc:'رحلة عبر العصور مع الشعراء والعلماء: اختر الحرف الناقص في كل بيت قبل أن ينتهي الوقت.', meta:['١٠ محطات','٢٠ ثانية لكل محطة'], game:GameDad },
+  { key:'words', icon:'Aa', lat:true, title:'كلمات سافرت', desc:'كلمات إنجليزية وإسبانية أصلها عربي: اختر الأصل، واعرف متى سافرت الكلمة وكيف وصلت.', meta:['١٥ كلمة','٤ خيارات'], game:GameWords },
 ];
 const gamesEl = document.getElementById('games'), gameBody = document.getElementById('game-body'), gamesList = document.getElementById('games-list');
 let gamesOpen = false, gameNow = null;
@@ -1430,8 +1595,8 @@ function stopGame(){ if (gameNow){ gameNow.stop(); gameNow = null; } gamesList.h
 function showHub(){
   stopGame();
   gameBody.innerHTML = `<p class="ghub-lead">العب وتعلّم: ألعاب قصيرة عن العربية وحروفها وشعرائها.</p>
-    <div class="ghub">${GAMES.map(x=>`<button class="ghub-card" data-g="${x.key}"><span class="ghub-ic" aria-hidden="true">${x.icon}</span>
-      <span><h3>${x.title}</h3><p>${x.desc}</p><span class="go">ابدأ اللعب ←</span></span></button>`).join('')}</div>`;
+    <div class="ghub">${GAMES.map(x=>`<button class="ghub-card" data-g="${x.key}"><span class="ghub-ic${x.lat?' lat':''}" aria-hidden="true">${x.icon}</span>
+      <span><h3>${x.title}</h3><p>${x.desc}</p><span class="ghub-meta">${(x.meta||[]).map(m=>`<span>${m}</span>`).join('')}</span><span class="go">ابدأ اللعب ←</span></span></button>`).join('')}</div>`;
   gameBody.querySelectorAll('.ghub-card').forEach(b=>b.onclick=()=>playGame(b.dataset.g));
 }
 function playGame(k){
