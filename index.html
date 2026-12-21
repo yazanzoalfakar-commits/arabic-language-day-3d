@@ -50,6 +50,8 @@
   .mb-btn svg{width:18px;height:18px;transition:transform .3s var(--ease)}
   body.brand-off .mb-btn svg{transform:rotate(180deg)}
   body.brand-off .brand{display:none}
+  #sfx-toggle .s-off{display:none} #sfx-toggle[aria-pressed="false"] .s-on{display:none} #sfx-toggle[aria-pressed="false"] .s-off{display:block}
+  #sfx-toggle[aria-pressed="false"]{color:#4A5068}
   .hbody{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:14px 28px}
   .brand{animation:eraIn .35s var(--ease)}
   .brand{pointer-events:auto;background:rgba(255,251,242,.9);border:1px solid rgba(30,58,138,.18);border-radius:16px;padding:11px 15px;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(16,28,72,.12);max-width:410px}
@@ -442,6 +444,11 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
       <span class="mb-lbl">إخفاء العنوان</span>
     </button>
+    <button id="sfx-toggle" class="mb-btn" aria-pressed="true" title="إيقاف الصوت">
+      <svg class="s-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      <svg class="s-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+      <span class="mb-lbl">الصوت</span>
+    </button>
   <div class="sections" role="tablist" aria-label="أقسام المتحف">
       <button class="sec" data-sec="artifacts" role="tab" aria-selected="true">آثار اللغة</button>
       <button class="sec" data-sec="scholars" role="tab" aria-selected="false">علماء اللغة</button>
@@ -529,6 +536,66 @@
 
 <script type="module">
 import * as THREE from 'three';
+
+/* ───────────── المؤثرات الصوتية (تُولَّد بالمتصفح، بلا ملفات) ───────────── */
+const SFX = (() => {
+  let ctx = null, out = null, noiseBuf = null, queue = [], timer = 0;
+  let on = true; try { on = localStorage.getItem('sfx') !== '0'; } catch (e) {}
+  const PRIO = { click:0, tick:1, tock:1, swish:2, close:2, whoosh:3, open:4, toggle:3, correct:5, wrong:5, fanfare:6, enter:6 };
+  function ready(){
+    if (!on) return false;
+    if (!ctx){
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return false;
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+      ctx = new AC(); out = ctx.createGain(); out.gain.value = .8;
+      const comp = ctx.createDynamicsCompressor(); out.connect(comp); comp.connect(ctx.destination);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * .5, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return true;
+  }
+  function tone(f, t, dur, { type='sine', vol=.08, to=null, attack=.005 } = {}){
+    const o = ctx.createOscillator(), g = ctx.createGain(), s = ctx.currentTime + t;
+    o.type = type; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + dur);
+    g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol, s + attack); g.gain.exponentialRampToValueAtTime(.0001, s + dur);
+    o.connect(g); g.connect(out); o.start(s); o.stop(s + dur + .02);
+  }
+  function noise(t, dur, { vol=.08, type='bandpass', f1=500, f2=2400, q=1.2 } = {}){
+    const n = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain(), s = ctx.currentTime + t;
+    n.buffer = noiseBuf; flt.type = type; flt.Q.value = q;
+    flt.frequency.setValueAtTime(f1, s); flt.frequency.exponentialRampToValueAtTime(f2, s + dur);
+    g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol, s + dur * .3); g.gain.exponentialRampToValueAtTime(.0001, s + dur);
+    n.connect(flt); flt.connect(g); g.connect(out); n.start(s); n.stop(s + dur + .02);
+  }
+  // مقام الحجاز: ري، مي بيمول، فا دييز، صول، لا
+  const D4 = 293.66, Eb4 = 311.13, Fs4 = 369.99, G4 = 392, A4 = 440, D5 = 587.33, Fs5 = 739.99, G5 = 783.99, A5 = 880;
+  const S = {
+    click:  () => { tone(1650, 0, .045, { type:'triangle', vol:.05 }); },
+    tick:   () => { tone(1250, 0, .035, { type:'triangle', vol:.035 }); tone(620, 0, .03, { vol:.02 }); },
+    tock:   () => { tone(880, 0, .06, { type:'square', vol:.025 }); },
+    swish:  () => { noise(0, .16, { vol:.05, type:'highpass', f1:1800, f2:5200, q:.7 }); },
+    whoosh: () => { noise(0, .32, { vol:.09, f1:350, f2:2600 }); tone(G4, .05, .25, { vol:.04, to:D5 }); },
+    open:   () => { tone(G4, 0, .16, { vol:.06 }); tone(D5, .07, .22, { vol:.06 }); noise(0, .2, { vol:.03, type:'highpass', f1:2000, f2:6000 }); },
+    close:  () => { tone(D5, 0, .14, { vol:.05 }); tone(G4, .06, .2, { vol:.05 }); },
+    toggle: () => { tone(A4, 0, .08, { type:'triangle', vol:.05 }); tone(D5, .05, .1, { type:'triangle', vol:.05 }); },
+    correct:() => { tone(D5, 0, .16, { type:'triangle', vol:.09 }); tone(Fs5, .08, .16, { type:'triangle', vol:.09 }); tone(A5, .16, .32, { type:'triangle', vol:.09 }); tone(A5*2, .16, .3, { vol:.025 }); },
+    wrong:  () => { tone(196, 0, .16, { type:'sawtooth', vol:.05, to:170 }); tone(155, .14, .26, { type:'sawtooth', vol:.05, to:120 }); },
+    fanfare:() => { [D4, Fs4, G4, A4, D5].forEach((f, k) => tone(f, k * .11, .35, { type:'triangle', vol:.08 }));
+                    [D5, Fs5, A5].forEach(f => tone(f, .58, .9, { vol:.05, attack:.02 })); },
+    enter:  () => { [D4, Eb4, Fs4, G4, A4].forEach((f, k) => tone(f, k * .09, .6, { type:'triangle', vol:.06, attack:.01 }));
+                    noise(0, .6, { vol:.04, f1:300, f2:3000 }); tone(D5, .48, 1.1, { vol:.05, attack:.03 }); }
+  };
+  function flush(){
+    timer = 0; if (!queue.length) return;
+    const best = queue.reduce((a, b) => PRIO[b] > PRIO[a] ? b : a); queue = [];
+    if (ready()) try { S[best](); } catch (e) {}
+  }
+  function play(name){ if (!on) return; queue.push(name); if (!timer) timer = setTimeout(flush, 0); }
+  function setOn(v){ on = v; try { localStorage.setItem('sfx', v ? '1' : '0'); } catch (e) {} if (v){ queue = []; if (ready()) S.toggle(); } }
+  return { play, setOn, get on(){ return on; } };
+})();
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) SFX.play('click'); }, true);
 
 /* ───────────── المحتوى ───────────── */
 const ARTIFACTS = [
@@ -964,7 +1031,7 @@ function buildFloaters(){
 
 /* ───────────── التفاعل ───────────── */
 let rot = 0, target = 0, current = 0, autoT = 0, dragging = false, lastX = 0, downX = 0, downY = 0, velocity = 0;
-let idle = 0, panelOpen = false;
+let idle = 0, panelOpen = false, dragTick = -1;
 const dotsEl = document.getElementById('dots');
 function buildDots(){
   dotsEl.innerHTML='';
@@ -1193,6 +1260,7 @@ function buildRepTabs(){
     b.addEventListener('click',()=>showEra(i)); eraTabs.appendChild(b); });
 }
 function showEra(i, focus=true){
+  SFX.play('swish');
   const R = REPORTS[repKey], L = R.items; R.cur = i; const e = L[i];
   [...eraTabs.children].forEach((b,k)=>{ b.setAttribute('aria-selected', k===i); if(k===i) b.scrollIntoView({inline:'center',block:'nearest',behavior:reduced?'auto':'smooth'}); });
   eraArt.innerHTML = `<div class="era-years">${e.years}</div><h1 class="era-title">${e.name}</h1><p class="era-lead">${e.lead}</p>`
@@ -1210,6 +1278,7 @@ function showEra(i, focus=true){
   eraImgs().then(()=>eraArt.querySelectorAll('img[data-t]').forEach(im=>{ const ph=eraPhotos[im.dataset.t]; if(ph && !im.getAttribute('src')){ im.src=ph.src; im.nextElementSibling.querySelector('a').href=ph.page; } }));
 }
 function openEras(key='eras'){
+  SFX.play('open');
   if (panelOpen) closePanel(); if (quizOpen) closeQuiz(); if (thanksOpen) closeThanks(); if (gamesOpen) closeGames();
   repKey = key; buildRepTabs();
   erasOpen = true; erasEl.classList.add('open'); erasEl.setAttribute('aria-hidden','false');
@@ -1218,6 +1287,7 @@ function openEras(key='eras'){
   showEra(REPORTS[key].cur, false); document.getElementById('eras-close').focus({preventScroll:true});
 }
 function closeEras(){
+  SFX.play('close');
   erasOpen = false; erasEl.classList.remove('open'); erasEl.setAttribute('aria-hidden','true');
   document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===SECTION));
   history.replaceState(null, '', SECTION==='artifacts' ? location.pathname + location.search : '#'+SECTION);
@@ -1263,6 +1333,7 @@ function answer(btn){
   const Q = QUIZ[qOrder[qi]], right = btn.dataset.r==='1';
   quizBody.querySelectorAll('.quiz-opt').forEach(b=>{ b.disabled = true;
     if (b.dataset.r==='1'){ b.classList.add('ok'); b.querySelector('.mk').innerHTML = ICON_OK; } });
+  SFX.play(right ? 'correct' : 'wrong');
   if (right) qScore++; else { btn.classList.add('bad'); btn.querySelector('.mk').innerHTML = ICON_BAD; }
   const correct = Q.o[0], last = qi === QUIZ.length-1;
   quizBody.querySelector('.quiz-prog span:last-child').textContent = 'النتيجة: ' + toAr(qScore);
@@ -1273,6 +1344,7 @@ function answer(btn){
   nx.focus({preventScroll:true}); nx.scrollIntoView({block:'nearest', behavior: reduced?'auto':'smooth'});
 }
 function showEnd(){
+  SFX.play('fanfare');
   const n = QUIZ.length, pct = qScore/n;
   const msg = pct===1 ? 'ممتاز! أجبت عن كل الأسئلة إجابة صحيحة، أنت خبير في العربية.' : pct>=.8 ? 'رائع جدًا! معلوماتك عن العربية قوية.' : pct>=.5 ? 'جيد! تعرف الكثير، وتستطيع أن تعرف أكثر بزيارة أقسام المتحف.' : 'بداية طيبة! تجوّل في أقسام المتحف ثم أعد المحاولة.';
   quizBody.innerHTML = `<div class="quiz-end"><div class="quiz-prog" style="justify-content:center">انتهى الاختبار</div>
@@ -1283,6 +1355,7 @@ function showEnd(){
   document.getElementById('quiz-again').focus({preventScroll:true});
 }
 function openQuiz(){
+  SFX.play('open');
   if (panelOpen) closePanel(); if (erasOpen) closeEras(); if (thanksOpen) closeThanks(); if (gamesOpen) closeGames();
   quizOpen = true; quizEl.classList.add('open'); quizEl.setAttribute('aria-hidden','false');
   document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec==='quiz'));
@@ -1290,6 +1363,7 @@ function openQuiz(){
   startQuiz();
 }
 function closeQuiz(){
+  SFX.play('close');
   quizOpen = false; quizEl.classList.remove('open'); quizEl.setAttribute('aria-hidden','true');
   document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===SECTION));
   history.replaceState(null, '', SECTION==='artifacts' ? location.pathname + location.search : '#'+SECTION);
@@ -1306,6 +1380,11 @@ function setBrand(on, save=true){
   layout();
 }
 brandBtn.onclick = () => setBrand(document.body.classList.contains('brand-off'));
+const sfxBtn = document.getElementById('sfx-toggle');
+function paintSfx(){ const v = SFX.on; sfxBtn.setAttribute('aria-pressed', v); sfxBtn.title = v ? 'إيقاف الصوت' : 'تشغيل الصوت';
+  sfxBtn.querySelector('.mb-lbl').textContent = v ? 'الصوت' : 'بلا صوت'; }
+sfxBtn.onclick = () => { SFX.setOn(!SFX.on); paintSfx(); };
+paintSfx();
 { let pref=null; try{ pref=localStorage.getItem('brandOn'); }catch(e){}
   if (pref==='0' || (pref===null && innerHeight<520)) setBrand(false, false); }
 function centerSec(smooth=true){ const a=document.querySelector('.sec[aria-selected="true"]'); const s=document.querySelector('.sections');
@@ -1314,12 +1393,14 @@ function centerSec(smooth=true){ const a=document.querySelector('.sec[aria-selec
 document.querySelectorAll('.sec').forEach(b=>b.addEventListener('click',()=>setTimeout(centerSec,30)));
 const thanksEl = document.getElementById('thanks'); let thanksOpen = false;
 function openThanks(){
+  SFX.play('open');
   if (panelOpen) closePanel(); if (erasOpen) closeEras(); if (quizOpen) closeQuiz(); if (gamesOpen) closeGames();
   thanksOpen = true; thanksEl.classList.add('open'); thanksEl.setAttribute('aria-hidden','false'); thanksEl.scrollTo({top:0});
   document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec==='thanks'));
   history.replaceState(null, '', '#thanks'); document.getElementById('thanks-close').focus({preventScroll:true});
 }
 function closeThanks(){
+  SFX.play('close');
   thanksOpen = false; thanksEl.classList.remove('open'); thanksEl.setAttribute('aria-hidden','true');
   document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===SECTION));
   history.replaceState(null, '', SECTION==='artifacts' ? location.pathname + location.search : '#'+SECTION);
@@ -1398,12 +1479,13 @@ const GameDad = (() => {
         <span class="badge2"></span><span class="L">${l}</span><span class="N">${l === 'ض' ? 'ضاد' : 'ظاء'}</span></button>`).join('')}</div>
       <div id="game-fb" aria-live="polite"></div>`;
     body.querySelectorAll('.g-opt').forEach(b => b.onclick = () => answer(b.dataset.l));
-    const t0 = Date.now(), bar = body.querySelector('.g-timer i');
+    const t0 = Date.now(), bar = body.querySelector('.g-timer i'); let lastSec = 0;
     clearInterval(tm);
     tm = setInterval(() => {
       const r = 1 - (Date.now() - t0) / T;
       bar.style.width = Math.max(r, 0) * 100 + '%';
       if (r < .25) bar.classList.add('low');
+      const sec = Math.ceil(r * T / 1000); if (sec <= 5 && sec > 0 && sec !== lastSec){ lastSec = sec; SFX.play('tock'); }
       if (r <= 0) answer(null);
     }, 100);
   }
@@ -1420,6 +1502,7 @@ const GameDad = (() => {
     const g = body.querySelector('.gap'); g.textContent = cur.a; g.classList.add(right ? 'ok' : 'bad');
     document.getElementById('g-verse').classList.add(right ? 'ok' : 'bad');
     res[i] = right ? 1 : 0;
+    SFX.play(right ? 'correct' : 'wrong');
     if (right){ score++; streak++; best = Math.max(best, streak); buzz(15); } else { streak = 0; buzz([30, 40, 30]); }
     body.querySelector('.g-hud').outerHTML = hud();
     body.querySelector('.g-path').outerHTML = path();
@@ -1435,6 +1518,7 @@ const GameDad = (() => {
     setTimeout(() => nx.scrollIntoView({block:'nearest', behavior: calm ? 'auto' : 'smooth'}), 60);
   }
   function end(){
+    SFX.play('fanfare');
     const n = R.length;
     const rank = score === n ? 'حارس الضاد' : score >= n * .8 ? 'خبير الضاد والظاء' : score >= n * .5 ? 'رحّالة واعد' : 'مبتدئ في الرحلة';
     i = n;
@@ -1550,6 +1634,7 @@ const GameWords = (() => {
     });
     document.getElementById('g-card').classList.add(right ? 'ok' : 'bad');
     res[i] = right ? 1 : 0;
+    SFX.play(right ? 'correct' : 'wrong');
     if (right){ score++; streak++; best = Math.max(best, streak); buzz(15); } else { streak = 0; buzz([30, 40, 30]); }
     body.querySelector('.g-hud').outerHTML = hud();
     body.querySelector('.g-path').outerHTML = path();
@@ -1565,6 +1650,7 @@ const GameWords = (() => {
     setTimeout(() => nx.scrollIntoView({block:'nearest', behavior: calm ? 'auto' : 'smooth'}), 60);
   }
   function end(){
+    SFX.play('fanfare');
     const n = R.length;
     const rank = score === n ? 'سفير العربية' : score >= 12 ? 'رحّالة الكلمات' : score >= 8 ? 'مستكشف واعد' : 'مبتدئ في الرحلة';
     i = n;
@@ -1604,6 +1690,7 @@ function playGame(k){
   gameNow = x.game; gamesList.hidden = GAMES.length < 2; x.game.start(); gamesEl.scrollTo({top:0});
 }
 function openGames(){
+  SFX.play('open');
   if (panelOpen) closePanel(); if (erasOpen) closeEras(); if (quizOpen) closeQuiz(); if (thanksOpen) closeThanks();
   gamesOpen = true; gamesEl.classList.add('open'); gamesEl.setAttribute('aria-hidden','false'); gamesEl.scrollTo({top:0});
   document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec==='games'));
@@ -1612,6 +1699,7 @@ function openGames(){
   document.getElementById('games-close').focus({preventScroll:true});
 }
 function closeGames(){
+  SFX.play('close');
   stopGame(); gamesOpen = false; gamesEl.classList.remove('open'); gamesEl.setAttribute('aria-hidden','true');
   document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===SECTION));
   history.replaceState(null, '', SECTION==='artifacts' ? location.pathname + location.search : '#'+SECTION);
@@ -1620,6 +1708,7 @@ function closeGames(){
 document.getElementById('games-close').onclick = closeGames;
 gamesList.onclick = showHub;
 function switchSection(key, initial=false){
+  if (!initial) SFX.play('whoosh');
   if (key==='thanks') return openThanks();
   if (key==='games') return openGames();
   if (key==='quiz') return openQuiz();
@@ -1643,6 +1732,7 @@ function goTo(i, open=false){
   if (open || panelOpen) openPanel(i);
 }
 function setCurrent(i){
+  if (i !== current) SFX.play('tick');
   current = i;
   [...dotsEl.children].forEach((d,k)=>{ d.setAttribute('aria-current', k===i); if(k===i) d.scrollIntoView({inline:'center',block:'nearest',behavior: reduced?'auto':'smooth'}); });
   document.getElementById('explore').textContent = 'اكتشف: ' + ITEMS[i].short;
@@ -1656,6 +1746,7 @@ document.getElementById('p-next').onclick = ()=>goTo(current+1, true);
 
 const panel = document.getElementById('panel'), scrim = document.getElementById('scrim');
 function openPanel(i){
+  SFX.play(panelOpen ? 'swish' : 'open');
   const a = ITEMS[i];
   document.getElementById('p-era').textContent = a.era;
   document.getElementById('p-title').textContent = a.title;
@@ -1668,7 +1759,7 @@ function openPanel(i){
     setTimeout(()=>document.getElementById('close').focus({preventScroll:true}), 50); }
   panel.scrollTop = 0;
 }
-function closePanel(){ panel.classList.remove('open'); scrim.classList.remove('show'); panel.setAttribute('aria-hidden','true'); panelOpen=false;
+function closePanel(){ if (panelOpen) SFX.play('close'); panel.classList.remove('open'); scrim.classList.remove('show'); panel.setAttribute('aria-hidden','true'); panelOpen=false;
   document.getElementById('explore').focus({preventScroll:true}); }
 document.getElementById('close').onclick = closePanel; scrim.onclick = closePanel;
 
@@ -1690,7 +1781,8 @@ function pick(x,y){ ndc.set(x/innerWidth*2-1, -(y/innerHeight)*2+1); ray.setFrom
   const h = ray.intersectObjects(cards,false); return h.length ? h[0].object.userData.index : -1; }
 canvas.addEventListener('pointerdown', e=>{ dragging=true; lastX=downX=e.clientX; downY=e.clientY; velocity=0; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e=>{
-  if (dragging){ const dx=e.clientX-lastX; lastX=e.clientX; const d = dx*0.006; rot+=d; target=rot; velocity=d; idle=0; }
+  if (dragging){ const dx=e.clientX-lastX; lastX=e.clientX; const d = dx*0.006; rot+=d; target=rot; velocity=d; idle=0;
+    const ci = ((Math.round(-rot/STEP)%N)+N)%N; if (ci !== dragTick){ dragTick = ci; SFX.play('tick'); } }
   else { canvas.style.cursor = pick(e.clientX,e.clientY)>=0 ? 'pointer' : 'grab'; }
   mouse.x = e.clientX/innerWidth-.5; mouse.y = e.clientY/innerHeight-.5;
 });
@@ -1798,7 +1890,7 @@ function tick(){
   tick();
   const enter = document.getElementById('enter');
   enter.disabled = false; enter.textContent = 'ادخل المتحف'; enter.focus({preventScroll:true});
-  enter.onclick = ()=>{ document.getElementById('loader').classList.add('hide'); idle = 0; document.getElementById('explore').focus({preventScroll:true}); };
+  enter.onclick = ()=>{ SFX.play('enter'); document.getElementById('loader').classList.add('hide'); idle = 0; document.getElementById('explore').focus({preventScroll:true}); };
 })();
 </script>
 </body>
