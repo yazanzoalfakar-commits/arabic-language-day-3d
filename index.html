@@ -338,7 +338,7 @@
     #game .g-node{width:18px;height:18px} #game .g-node svg{width:10px;height:10px}
     #game .g-medal{width:80px;height:80px;font-size:48px}
   }
-  @media (max-width:520px){ #games .eras-bar h2{font-size:24px} #games-close,#games-list{white-space:nowrap;font-size:13px;padding:8px 10px} #games .bar-end{gap:6px} }
+  @media (max-width:520px){ .eras-bar{padding:10px 12px 6px;gap:8px} .eras-bar h2{font-size:22px;white-space:nowrap} #eras-close,#quiz-close,#thanks-close,#games-close,#games-list{white-space:nowrap;font-size:13px;padding:8px 10px;min-height:44px} .bar-end{gap:6px} .bar-end .logo-card.sm .school-logo{height:34px} }
   @media (prefers-reduced-motion:reduce){ #game *{animation:none!important;transition:none!important} }
   /* ===== لعبة كلمات سافرت ===== */
   #game .g-medal.lat{font-family:Georgia,"Times New Roman",serif;font-size:50px}
@@ -1638,7 +1638,7 @@ const GameDad = (() => {
       <div class="rank">${rank}</div>
       ${path()}
       <p>${score === n ? 'أتممت الرحلة بلا خطأ، وهذا إتقان يليق بلغة الضاد.' : 'أحسنت! أعد الرحلة لتثبّت الفرق بين الحرفين.'}${best > 2 ? ` أطول سلسلة إجابات صحيحة: ${toAr(best)}.` : ''}</p>
-      <p>يوافق ١٨ ديسمبر ذكرى اعتماد الأمم المتحدة العربيةَ لغةً رسمية فيها عام ١٩٧٣م.</p>
+      <p>يوافق ١٨ ديسمبر ذكرى اعتماد الأمم المتحدة العربيةَ لغةً رسمية فيها عام ١٩٧٣ م.</p>
       <div class="acts"><button class="gbtn" id="game-again">${I.again} العب مرة أخرى</button><button class="gbtn ghost" id="game-hub">ألعاب أخرى</button></div></div>`;
     document.getElementById('game-again').onclick = run;
     document.getElementById('game-hub').onclick = showHub;
@@ -1770,7 +1770,7 @@ const GameWords = (() => {
       <div class="rank">${rank}</div>
       ${path()}
       <p>${score === n ? 'عرفت أصل كل كلمة، وهذا يليق بلغة سافرت كلماتها إلى العالم.' : 'أحسنت! أعد الرحلة لتعرف بقية الأصول.'}${best > 2 ? ` أطول سلسلة إجابات صحيحة: ${toAr(best)}.` : ''}</p>
-      <p>يوافق ١٨ ديسمبر ذكرى اعتماد الأمم المتحدة العربيةَ لغةً رسمية فيها عام ١٩٧٣م.</p>
+      <p>يوافق ١٨ ديسمبر ذكرى اعتماد الأمم المتحدة العربيةَ لغةً رسمية فيها عام ١٩٧٣ م.</p>
       <div class="acts"><button class="gbtn" id="game-again">${I.again} العب مرة أخرى</button><button class="gbtn ghost" id="game-hub">ألعاب أخرى</button></div></div>`;
     document.getElementById('game-again').onclick = run;
     document.getElementById('game-hub').onclick = showHub;
