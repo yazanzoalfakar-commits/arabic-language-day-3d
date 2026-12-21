@@ -311,6 +311,10 @@
   #game .g-now{color:#fff;animation:gPop .4s var(--ease)}
   #game .g-gloss svg{width:18px;height:18px;vertical-align:-3px;color:#F3D58A}
   #game .g-quad.three{grid-template-columns:repeat(3,1fr)}
+  #game .g-sent{font-family:"Amiri";font-weight:700;color:#FFFBF2;font-size:clamp(24px,5vw,34px);line-height:2.1;margin-top:4px}
+  #game .g-tgt{display:inline-block;color:#F3D58A;font-size:1.35em;line-height:1.3;padding:0 12px;margin:0 2px;border:2px dashed #F3D58A;border-radius:12px;vertical-align:middle}
+  #game .g-tgt.ok{color:#fff;background:#1F7A4D;border:2px solid #7FE0AE;animation:gPop .4s var(--ease)}
+  #game .g-tgt.bad{color:#fff;background:#B3261E;border:2px solid #F3A39D;animation:gPop .4s var(--ease)}
   @media (max-width:520px){ #game .g-medal.am{font-size:32px;min-width:80px} #game .g-quad.three .g-ch{padding-inline:4px} }
   /* صفحة الألعاب */
   #game .ghub-card .ghub-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -1676,20 +1680,32 @@ const GameWords = (() => {
 })();
 
 const GameDots = (() => {
-  // r: الرسم بلا نقاط، a: الصحيحة أولًا ثم القراءات الأخرى للرسم نفسه، h: التلميح
+  // s: الجملة و{} مكان الكلمة، r: الكلمة بلا نقاط، pre: «ال» إن وجدت، o: الصحيحة أولًا ثم كلمات لها الرسم نفسه، n: لماذا لا تصلح غيرها
   const R = [
-    { r:'ٮٮٮ', o:['بيت','نبت','ثبت','بنت'], h:'المكان الذي يسكنه الإنسان مع أسرته' },
-    { r:'ٮصر', o:['بصر','نصر','نضر'], h:'حاسّة الرؤية' },
-    { r:'حمل', o:['جمل','حمل','خمل'], h:'يُلقَّب بسفينة الصحراء' },
-    { r:'ٮحل', o:['نحل','نخل','بخل','نجل'], h:'حشرة تصنع العسل' },
-    { r:'عرٮ', o:['غرب','عرب','عزب'], h:'الجهة التي تغيب فيها الشمس' },
-    { r:'ٮحر', o:['بحر','نحر','بخر','نجر'], h:'ماء واسع مالح تجري فيه السفن' },
-    { r:'حٮر', o:['حبر','خبر','جبر','خير'], h:'سائل في الدواة يكتب به الخطّاط' },
-    { r:'عٮد', o:['عيد','عبد','عند'], h:'يوم فرح يحتفل به المسلمون مرتين في السنة' },
-    { r:'ڡٮل', o:['فيل','قيل','قبل','فتل'], h:'أضخم حيوان برّي، وله خرطوم' },
-    { r:'ٮٮں', o:['تين','بين','تبن'], h:'فاكهة أقسم الله بها في القرآن الكريم' },
-    { r:'حٮل', o:['خيل','جبل','حبل'], h:'قال المتنبي: «الـ… والليلُ والبيداءُ تعرفني»' },
-    { r:'سعر', o:['شعر','سعر','شغر'], h:'فنّ المتنبي وامرئ القيس: كلام موزون مقفّى' }
+    { s:'عاد أبي من عمله مساءً إلى {}', r:'الٮٮٮ', pre:'ال', o:['بيت','نبت','ثبت','بنت'],
+      n:'«النبت» ما يخرج من الأرض، و«ثبت» بمعنى استقرّ، و«البنت» الفتاة. والإنسان يعود في المساء إلى بيته.' },
+    { s:'فقد الشيخ {} فلم يعد يرى شيئًا', r:'الٮصر', pre:'ال', o:['بصر','نصر','نضر'],
+      n:'«النصر» هو الفوز على العدو، و«النَّضِر» هو الناعم المشرق كالوجه النضر. أما الذي يُفقد فلا يرى صاحبه فهو البصر.' },
+    { s:'قطع البدويّ الصحراء راكبًا على ظهر {}', r:'حمل', pre:'', o:['جمل','حمل','خمل'],
+      n:'«الحَمَل» صغير الخروف لا يُركب، و«الخَمْل» هو الوبر الناعم في القماش. ويُلقَّب الجمل بسفينة الصحراء.' },
+    { s:'يصنع {} العسل من رحيق الأزهار', r:'الٮحل', pre:'ال', o:['نحل','نخل','بخل','نجل'],
+      n:'«النخل» شجر التمر، و«البخل» ضد الكرم، و«النَّجْل» هو الولد. والعسل لا يصنعه إلا النحل.' },
+    { s:'تشرق الشمس من الشرق، وتغيب في {}', r:'العرٮ', pre:'ال', o:['غرب','عرب','عزب'],
+      n:'«العرب» هم الأمة التي تتكلم العربية، و«العَزَب» غير المتزوج. والجهة المقابلة للشرق هي الغرب.' },
+    { s:'ركب السندباد سفينته وخرج إلى عُرض {}', r:'الٮحر', pre:'ال', o:['بحر','نحر','بخر','نجر'],
+      n:'«النَّحْر» أعلى الصدر، و«البَخَر» رائحة الفم الكريهة، و«النَّجْر» نحت الخشب. والسفن لا تجري إلا في البحر.' },
+    { s:'غمس الخطّاط قلمه في الدواة ليأخذ من {}', r:'الحٮر', pre:'ال', o:['حبر','خبر','جبر','خير'],
+      n:'«الخبر» هو النبأ، و«الجبر» علم الخوارزمي في الرياضيات، و«الخير» ضد الشر. وما في الدواة هو الحبر.' },
+    { s:'نلبس الثياب الجديدة صباح يوم {}', r:'العٮد', pre:'ال', o:['عيد','عبد','عند'],
+      n:'«العبد» هو المملوك، و«عند» ظرف مكان كقولك: عندي كتاب. وصباح العيد يوم فرح وثياب جديدة.' },
+    { s:'في حديقة الحيوان رأينا {} يرفع خرطومه', r:'الڡٮل', pre:'ال', o:['فيل','قيل','قبل','فتل'],
+      n:'«قيل» من القول، و«قبل» ضد بعد، و«فتل» بمعنى لفّ الحبل. وصاحب الخرطوم هو الفيل.' },
+    { s:'قال الله تعالى: ﴿وَ{} وَالزَّيْتُونِ﴾', r:'الٮٮں', pre:'ال', o:['تين','بين','تبن'],
+      n:'«بين» ظرف يدل على الوسط، و«التِّبْن» سيقان الزرع اليابسة. والآية مطلع سورة التين، وفيها فاكهتان: التين والزيتون.' },
+    { s:'قال المتنبي: «{} والليلُ والبيداءُ تعرفني»', r:'الحٮل', pre:'ال', o:['خيل','جبل','حبل'],
+      n:'«الجبل» و«الحبل» لا يستقيم بهما المعنى ولا الوزن. والمتنبي فارس يفخر بأن الخيل والليل والصحراء تعرفه.' },
+    { s:'معلّقة امرئ القيس من أجمل {} العربي', r:'السعر', pre:'ال', o:['شعر','سعر','شغر'],
+      n:'«السِّعر» ثمن السلعة، و«الشَّغَر» الخلوّ كقولنا: منصب شاغر. والمعلّقات أشهر الشعر العربي القديم.' }
   ];
   const toAr = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   const shuffle = a => { a = a.slice(); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
@@ -1717,9 +1733,9 @@ const GameDots = (() => {
     body.innerHTML = `<div class="g-hero"><div class="orn"></div>
       <div class="g-medals" aria-hidden="true"><span class="g-medal am">ٮٮٮ</span><span class="g-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6l-6 6 6 6"/></svg></span><span class="g-medal am">بيت</span></div>
       <h3>قبل النقاط</h3>
-      <p>كُتبت العربية أولًا بلا نقاط، فكان الرسم «ٮٮٮ» يُقرأ: بيت أو نبت أو ثبت أو بنت. ثم نقط أبو الأسود الدؤلي أواخرَ الكلمات للإعراب، ووضع تلميذاه نصر بن عاصم ويحيى بن يعمر نقاطَ الحروف في عهد الحجّاج.</p>
-      <p>اقرأ الكلمة كما قرأها العرب الأوائل: انظر إلى الرسم، واستعن بالتلميح، واختر القراءة الصحيحة.</p>
-      <div class="g-chips"><span class="g-chip">${I.flag} ${toAr(R.length)} كلمة</span><span class="g-chip">${I.eye} رسم بلا نقاط</span><span class="g-chip">${I.fire} سلسلة الإجابات الصحيحة</span></div>
+      <p>كانت العربية تُكتب أولًا بلا نقاط، فتتشابه كلمات كثيرة في الرسم: «ٮحر» قد تكون بحرًا أو نحرًا أو بخرًا. فكيف كان العرب يقرؤونها؟ <b>من معنى الجملة.</b></p>
+      <p>في كل سؤال جملة فيها كلمة بلا نقاط. اختر الكلمة التي يستقيم بها المعنى.</p>
+      <div class="g-chips"><span class="g-chip">${I.flag} ${toAr(R.length)} كلمة</span><span class="g-chip">${I.eye} المعنى يكشف الكلمة</span><span class="g-chip">${I.fire} سلسلة الإجابات الصحيحة</span></div>
       <button class="gbtn" id="game-go">ابدأ القراءة ${I.next}</button></div>`;
     document.getElementById('game-go').onclick = run;
   }
@@ -1727,10 +1743,9 @@ const GameDots = (() => {
   function round(){
     cur = R[order[i]]; locked = false;
     body.innerHTML = `${hud()}${path()}
-      <div class="g-card" id="g-card"><span class="g-era">رسم بلا نقاط</span>
-        <div class="g-rasm" id="g-rasm" aria-label="كلمة بلا نقاط">${cur.r}</div>
-        <div class="g-gloss">${I.eye} ${cur.h}</div></div>
-      <p class="g-ask">كيف تقرأ هذه الكلمة؟</p>
+      <div class="g-card" id="g-card"><span class="g-era">اقرأ الجملة</span>
+        <div class="g-sent">${cur.s.replace('{}', `<span class="g-tgt" id="g-tgt" aria-label="كلمة بلا نقاط">${cur.r}</span>`)}</div></div>
+      <p class="g-ask">ما الكلمة المكتوبة بلا نقاط؟</p>
       <div class="g-quad${cur.o.length === 3 ? ' three' : ''}">${shuffle(cur.o).map(o => `<button class="g-ch" data-a="${o}"><span class="badge2"></span>${o}</button>`).join('')}</div>
       <div id="game-fb" aria-live="polite"></div>`;
     body.querySelectorAll('.g-ch').forEach(b => b.onclick = () => answer(b));
@@ -1745,17 +1760,17 @@ const GameDots = (() => {
       else if (b === btn){ b.classList.add('bad'); bd.innerHTML = I.bad + 'خطأ'; }
       else b.classList.add('dim');
     });
-    const rs = document.getElementById('g-rasm'); rs.innerHTML = `<span class="g-was">${cur.r}</span> ${I.next} <span class="g-now">${a}</span>`;
+    const tg = document.getElementById('g-tgt'); tg.textContent = cur.pre + a; tg.classList.add(right ? 'ok' : 'bad');
     document.getElementById('g-card').classList.add(right ? 'ok' : 'bad');
     res[i] = right ? 1 : 0;
     if (right){ score++; streak++; best = Math.max(best, streak); buzz(15); } else { streak = 0; buzz([30, 40, 30]); }
     body.querySelector('.g-hud').outerHTML = hud();
     body.querySelector('.g-path').outerHTML = path();
-    const last = i === R.length - 1, others = cur.o.slice(1);
+    const last = i === R.length - 1;
     document.getElementById('game-fb').innerHTML =
       `<div class="g-fb ${right ? 'ok' : 'bad'}"><h4>${right ? I.ok + ' قراءة صحيحة!' : I.bad + ' قراءة خاطئة'}</h4>
-        <span class="w">الكلمة: <b>${a}</b></span>
-        <span class="f">الرسم نفسه «${cur.r}» يحتمل أيضًا: ${others.map(o => '«' + o + '»').join(' و')}. لهذا احتاجت العربية إلى النقاط، فهي وحدها تفرّق بين هذه الكلمات.</span></div>
+        <span class="w">الكلمة: <b>${cur.pre + a}</b></span>
+        <span class="f">${cur.n}</span></div>
        <button class="gbtn g-next" id="game-next">${last ? 'اعرض النتيجة' : 'الكلمة التالية'} ${I.next}</button>`;
     const nx = document.getElementById('game-next');
     nx.onclick = () => last ? end() : (i++, round());
@@ -1770,8 +1785,8 @@ const GameDots = (() => {
       <div class="score">${toAr(score)}<small> / ${toAr(n)}</small></div>
       <div class="rank">${rank}</div>
       ${path()}
-      <p>${score === n ? 'قرأت كل الكلمات بلا نقاط، كما كان يقرأ العرب قبل أكثر من ثلاثة عشر قرنًا!' : 'أحسنت! أعد المحاولة لتتدرّب على قراءة الرسم القديم.'}${best > 2 ? ` أطول سلسلة إجابات صحيحة: ${toAr(best)}.` : ''}</p>
-      <p>ما زالت مخطوطات القرن الأول الهجري، مثل مخطوطة برمنغهام في متحفنا، مكتوبة بنقاط قليلة جدًّا.</p>
+      <p>${score === n ? 'قرأت كل الكلمات بلا نقاط كما كان يقرأ العرب الأوائل!' : 'أحسنت! أعد المحاولة لتتدرّب على قراءة الرسم القديم.'}${best > 2 ? ` أطول سلسلة إجابات صحيحة: ${toAr(best)}.` : ''}</p>
+      <p>لهذا وضع أبو الأسود الدؤلي نقاط الإعراب، ثم وضع تلميذاه نصر بن عاصم ويحيى بن يعمر نقاط الحروف، فلم تعد الكلمات تلتبس.</p>
       <div class="acts"><button class="gbtn" id="game-again">${I.again} العب مرة أخرى</button><button class="gbtn ghost" id="game-hub">ألعاب أخرى</button></div></div>`;
     document.getElementById('game-again').onclick = run;
     document.getElementById('game-hub').onclick = showHub;
@@ -1785,7 +1800,7 @@ const GameDots = (() => {
 
 const GAMES = [
   { key:'dad', icon:'ض', title:'ضاد أم ظاء؟', desc:'رحلة عبر العصور مع الشعراء والعلماء: اختر الحرف الناقص في كل بيت قبل أن ينتهي الوقت.', meta:['١٠ محطات','٢٠ ثانية لكل محطة'], game:GameDad },
-  { key:'dots', icon:'ٮٮٮ', am:true, title:'قبل النقاط', desc:'اقرأ الكلمة كما كُتبت قبل أن توضع النقاط: رسم واحد يحتمل عدّة كلمات، والتلميح يرشدك إلى الصحيحة.', meta:['١٢ كلمة','رسم بلا نقاط'], game:GameDots },
+  { key:'dots', icon:'ٮٮٮ', am:true, title:'قبل النقاط', desc:'جملة فيها كلمة مكتوبة بلا نقاط كما كانت العربية تُكتب قديمًا: اقرأ المعنى واختر الكلمة الصحيحة.', meta:['١٢ كلمة','رسم بلا نقاط'], game:GameDots },
   { key:'words', icon:'Aa', lat:true, title:'كلمات سافرت', desc:'كلمات إنجليزية وإسبانية أصلها عربي: اختر الأصل، واعرف متى سافرت الكلمة وكيف وصلت.', meta:['١٥ كلمة','٤ خيارات'], game:GameWords },
 ];
 const gamesEl = document.getElementById('games'), gameBody = document.getElementById('game-body'), gamesList = document.getElementById('games-list');
