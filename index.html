@@ -1340,8 +1340,7 @@ const GameDad = (() => {
       <p>تُسمّى العربية «لغة الضاد»، وقد التبس هذا الحرف بالظاء منذ القدم حتى ألّف العلماء كتبًا في التفريق بينهما.</p>
       <p>سِر مع الشعراء والعلماء من الجاهلية إلى اليوم، واختر الحرف الناقص في كل بيت.</p>
       <div class="g-chips"><span class="g-chip">${I.flag} ${toAr(R.length)} محطات</span><span class="g-chip">${I.clock} ${toAr(T/1000)} ثانية لكل محطة</span><span class="g-chip">${I.fire} سلسلة الإجابات الصحيحة</span></div>
-      <button class="gbtn" id="game-go">ابدأ الرحلة ${I.next}</button>
-      <p class="g-keys">يمكنك أيضًا الضغط على <kbd>ض</kbd> أو <kbd>ظ</kbd> في لوحة المفاتيح، أو <kbd>١</kbd> و<kbd>٢</kbd>.</p></div>`;
+      <button class="gbtn" id="game-go">ابدأ الرحلة ${I.next}</button></div>`;
     document.getElementById('game-go').onclick = run;
   }
   function run(){ i = 0; score = 0; streak = 0; best = 0; res = []; round(); }
