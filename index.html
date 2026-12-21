@@ -302,6 +302,16 @@
   #game .g-trip{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-family:"Reem Kufi";font-size:15px;color:#9A4508;background:#FFF4E5;border:1px solid rgba(154,69,8,.3);border-radius:8px;padding:3px 10px}
   #game .g-trip svg{width:15px;height:15px}
   #game .g-path.many .g-node{width:16px;height:16px} #game .g-path.many .g-node svg{width:9px;height:9px}
+  /* ===== لعبة قبل النقاط ===== */
+  #game .g-medal.am{font-family:"Amiri";font-size:40px;width:auto;min-width:96px;padding:0 14px}
+  #game .ghub-ic.am{font-family:"Amiri";font-size:30px}
+  #game .g-rasm{font-family:"Amiri";font-weight:700;font-size:clamp(70px,17vw,110px);line-height:1.35;color:#F3D58A;margin:2px 0 4px;display:flex;align-items:center;justify-content:center;gap:16px}
+  #game .g-rasm svg{width:30px;height:30px;color:#C9D3F0;flex:none}
+  #game .g-was{opacity:.45;font-size:.62em}
+  #game .g-now{color:#fff;animation:gPop .4s var(--ease)}
+  #game .g-gloss svg{width:18px;height:18px;vertical-align:-3px;color:#F3D58A}
+  #game .g-quad.three{grid-template-columns:repeat(3,1fr)}
+  @media (max-width:520px){ #game .g-medal.am{font-size:32px;min-width:80px} #game .g-quad.three .g-ch{padding-inline:4px} }
   /* صفحة الألعاب */
   #game .ghub-card .ghub-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   #game .ghub-card .ghub-meta span{font-family:"Reem Kufi";font-size:13px;color:#1E3A8A;background:#fff;border:1px solid rgba(30,58,138,.2);border-radius:8px;padding:2px 9px}
@@ -1665,8 +1675,117 @@ const GameWords = (() => {
   return { start, stop };
 })();
 
+const GameDots = (() => {
+  // r: الرسم بلا نقاط، a: الصحيحة أولًا ثم القراءات الأخرى للرسم نفسه، h: التلميح
+  const R = [
+    { r:'ٮٮٮ', o:['بيت','نبت','ثبت','بنت'], h:'المكان الذي يسكنه الإنسان مع أسرته' },
+    { r:'ٮصر', o:['بصر','نصر','نضر'], h:'حاسّة الرؤية' },
+    { r:'حمل', o:['جمل','حمل','خمل'], h:'يُلقَّب بسفينة الصحراء' },
+    { r:'ٮحل', o:['نحل','نخل','بخل','نجل'], h:'حشرة تصنع العسل' },
+    { r:'عرٮ', o:['غرب','عرب','عزب'], h:'الجهة التي تغيب فيها الشمس' },
+    { r:'ٮحر', o:['بحر','نحر','بخر','نجر'], h:'ماء واسع مالح تجري فيه السفن' },
+    { r:'حٮر', o:['حبر','خبر','جبر','خير'], h:'سائل في الدواة يكتب به الخطّاط' },
+    { r:'عٮد', o:['عيد','عبد','عند'], h:'يوم فرح يحتفل به المسلمون مرتين في السنة' },
+    { r:'ڡٮل', o:['فيل','قيل','قبل','فتل'], h:'أضخم حيوان برّي، وله خرطوم' },
+    { r:'ٮٮں', o:['تين','بين','تبن'], h:'فاكهة أقسم الله بها في القرآن الكريم' },
+    { r:'حٮل', o:['خيل','جبل','حبل'], h:'قال المتنبي: «الـ… والليلُ والبيداءُ تعرفني»' },
+    { r:'سعر', o:['شعر','سعر','شغر'], h:'فنّ المتنبي وامرئ القيس: كلام موزون مقفّى' }
+  ];
+  const toAr = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const shuffle = a => { a = a.slice(); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
+  const I = {
+    ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+    bad:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    star:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
+    flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg>',
+    fire:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2s5 4.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 1-3.5S9 11 11 11c0-4 1-9 1-9z"/></svg>',
+    eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+    again:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/></svg>'
+  };
+  const body = document.getElementById('game-body');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const buzz = p => { if (!calm && navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) try { navigator.vibrate(p); } catch (e) {} };
+  let order = [], i = 0, score = 0, streak = 0, best = 0, locked = true, cur = null, res = [];
+
+  const path = () => `<div class="g-path many" aria-hidden="true">${R.map((_, k) =>
+      `${k ? '<span class="g-link"></span>' : ''}<span class="g-node ${res[k] === 1 ? 'ok' : res[k] === 0 ? 'bad' : k === i ? 'cur' : ''}">${res[k] === 1 ? I.ok : res[k] === 0 ? I.bad : ''}</span>`).join('')}</div>`;
+  const hud = () => `<div class="g-hud"><span class="g-chip">${I.flag} الكلمة <b>${toAr(i+1)}</b> من ${toAr(R.length)}</span>
+      <span style="display:flex;gap:6px">${streak > 1 ? `<span class="g-chip g-streak">${I.fire} ${toAr(streak)}</span>` : ''}<span class="g-chip">${I.star} <b>${toAr(score)}</b></span></span></div>`;
+
+  function intro(){
+    body.innerHTML = `<div class="g-hero"><div class="orn"></div>
+      <div class="g-medals" aria-hidden="true"><span class="g-medal am">ٮٮٮ</span><span class="g-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6l-6 6 6 6"/></svg></span><span class="g-medal am">بيت</span></div>
+      <h3>قبل النقاط</h3>
+      <p>كُتبت العربية أولًا بلا نقاط، فكان الرسم «ٮٮٮ» يُقرأ: بيت أو نبت أو ثبت أو بنت. ثم نقط أبو الأسود الدؤلي أواخرَ الكلمات للإعراب، ووضع تلميذاه نصر بن عاصم ويحيى بن يعمر نقاطَ الحروف في عهد الحجّاج.</p>
+      <p>اقرأ الكلمة كما قرأها العرب الأوائل: انظر إلى الرسم، واستعن بالتلميح، واختر القراءة الصحيحة.</p>
+      <div class="g-chips"><span class="g-chip">${I.flag} ${toAr(R.length)} كلمة</span><span class="g-chip">${I.eye} رسم بلا نقاط</span><span class="g-chip">${I.fire} سلسلة الإجابات الصحيحة</span></div>
+      <button class="gbtn" id="game-go">ابدأ القراءة ${I.next}</button></div>`;
+    document.getElementById('game-go').onclick = run;
+  }
+  function run(){ order = shuffle(R.map((_, k) => k)); i = 0; score = 0; streak = 0; best = 0; res = []; round(); }
+  function round(){
+    cur = R[order[i]]; locked = false;
+    body.innerHTML = `${hud()}${path()}
+      <div class="g-card" id="g-card"><span class="g-era">رسم بلا نقاط</span>
+        <div class="g-rasm" id="g-rasm" aria-label="كلمة بلا نقاط">${cur.r}</div>
+        <div class="g-gloss">${I.eye} ${cur.h}</div></div>
+      <p class="g-ask">كيف تقرأ هذه الكلمة؟</p>
+      <div class="g-quad${cur.o.length === 3 ? ' three' : ''}">${shuffle(cur.o).map(o => `<button class="g-ch" data-a="${o}"><span class="badge2"></span>${o}</button>`).join('')}</div>
+      <div id="game-fb" aria-live="polite"></div>`;
+    body.querySelectorAll('.g-ch').forEach(b => b.onclick = () => answer(b));
+  }
+  function answer(btn){
+    if (locked) return; locked = true;
+    const a = cur.o[0], right = btn.dataset.a === a;
+    body.querySelectorAll('.g-ch').forEach(b => {
+      b.disabled = true;
+      const bd = b.querySelector('.badge2');
+      if (b.dataset.a === a){ b.classList.add('ok'); bd.innerHTML = I.ok + 'صحيح'; if (right) b.classList.add('pick'); }
+      else if (b === btn){ b.classList.add('bad'); bd.innerHTML = I.bad + 'خطأ'; }
+      else b.classList.add('dim');
+    });
+    const rs = document.getElementById('g-rasm'); rs.innerHTML = `<span class="g-was">${cur.r}</span> ${I.next} <span class="g-now">${a}</span>`;
+    document.getElementById('g-card').classList.add(right ? 'ok' : 'bad');
+    res[i] = right ? 1 : 0;
+    if (right){ score++; streak++; best = Math.max(best, streak); buzz(15); } else { streak = 0; buzz([30, 40, 30]); }
+    body.querySelector('.g-hud').outerHTML = hud();
+    body.querySelector('.g-path').outerHTML = path();
+    const last = i === R.length - 1, others = cur.o.slice(1);
+    document.getElementById('game-fb').innerHTML =
+      `<div class="g-fb ${right ? 'ok' : 'bad'}"><h4>${right ? I.ok + ' قراءة صحيحة!' : I.bad + ' قراءة خاطئة'}</h4>
+        <span class="w">الكلمة: <b>${a}</b></span>
+        <span class="f">الرسم نفسه «${cur.r}» يحتمل أيضًا: ${others.map(o => '«' + o + '»').join(' و')}. لهذا احتاجت العربية إلى النقاط، فهي وحدها تفرّق بين هذه الكلمات.</span></div>
+       <button class="gbtn g-next" id="game-next">${last ? 'اعرض النتيجة' : 'الكلمة التالية'} ${I.next}</button>`;
+    const nx = document.getElementById('game-next');
+    nx.onclick = () => last ? end() : (i++, round());
+    nx.focus({preventScroll:true});
+    setTimeout(() => nx.scrollIntoView({block:'nearest', behavior: calm ? 'auto' : 'smooth'}), 60);
+  }
+  function end(){
+    const n = R.length;
+    const rank = score === n ? 'قارئ المخطوطات' : score >= 10 ? 'تلميذ أبي الأسود' : score >= 6 ? 'قارئ واعد' : 'مبتدئ في القراءة';
+    i = n;
+    body.innerHTML = `<div class="g-end"><div class="orn"></div>
+      <div class="score">${toAr(score)}<small> / ${toAr(n)}</small></div>
+      <div class="rank">${rank}</div>
+      ${path()}
+      <p>${score === n ? 'قرأت كل الكلمات بلا نقاط، كما كان يقرأ العرب قبل أكثر من ثلاثة عشر قرنًا!' : 'أحسنت! أعد المحاولة لتتدرّب على قراءة الرسم القديم.'}${best > 2 ? ` أطول سلسلة إجابات صحيحة: ${toAr(best)}.` : ''}</p>
+      <p>ما زالت مخطوطات القرن الأول الهجري، مثل مخطوطة برمنغهام في متحفنا، مكتوبة بنقاط قليلة جدًّا.</p>
+      <div class="acts"><button class="gbtn" id="game-again">${I.again} العب مرة أخرى</button><button class="gbtn ghost" id="game-hub">ألعاب أخرى</button></div></div>`;
+    document.getElementById('game-again').onclick = run;
+    document.getElementById('game-hub').onclick = showHub;
+    document.getElementById('game-again').focus({preventScroll:true});
+  }
+  const key = e => { if (locked) return; const k = {'1':0,'2':1,'3':2,'4':3,'١':0,'٢':1,'٣':2,'٤':3}[e.key]; const b = body.querySelectorAll('.g-ch')[k]; if (b) answer(b); };
+  function start(){ document.removeEventListener('keydown', key); document.addEventListener('keydown', key); intro(); }
+  function stop(){ locked = true; document.removeEventListener('keydown', key); }
+  return { start, stop };
+})();
+
 const GAMES = [
   { key:'dad', icon:'ض', title:'ضاد أم ظاء؟', desc:'رحلة عبر العصور مع الشعراء والعلماء: اختر الحرف الناقص في كل بيت قبل أن ينتهي الوقت.', meta:['١٠ محطات','٢٠ ثانية لكل محطة'], game:GameDad },
+  { key:'dots', icon:'ٮٮٮ', am:true, title:'قبل النقاط', desc:'اقرأ الكلمة كما كُتبت قبل أن توضع النقاط: رسم واحد يحتمل عدّة كلمات، والتلميح يرشدك إلى الصحيحة.', meta:['١٢ كلمة','رسم بلا نقاط'], game:GameDots },
   { key:'words', icon:'Aa', lat:true, title:'كلمات سافرت', desc:'كلمات إنجليزية وإسبانية أصلها عربي: اختر الأصل، واعرف متى سافرت الكلمة وكيف وصلت.', meta:['١٥ كلمة','٤ خيارات'], game:GameWords },
 ];
 const gamesEl = document.getElementById('games'), gameBody = document.getElementById('game-body'), gamesList = document.getElementById('games-list');
@@ -1675,7 +1794,7 @@ function stopGame(){ if (gameNow){ gameNow.stop(); gameNow = null; } gamesList.h
 function showHub(){
   stopGame();
   gameBody.innerHTML = `<p class="ghub-lead">العب وتعلّم: ألعاب قصيرة عن العربية وحروفها وشعرائها.</p>
-    <div class="ghub">${GAMES.map(x=>`<button class="ghub-card" data-g="${x.key}"><span class="ghub-ic${x.lat?' lat':''}" aria-hidden="true">${x.icon}</span>
+    <div class="ghub">${GAMES.map(x=>`<button class="ghub-card" data-g="${x.key}"><span class="ghub-ic${x.lat?' lat':''}${x.am?' am':''}" aria-hidden="true">${x.icon}</span>
       <span><h3>${x.title}</h3><p>${x.desc}</p><span class="ghub-meta">${(x.meta||[]).map(m=>`<span>${m}</span>`).join('')}</span><span class="go">ابدأ اللعب ←</span></span></button>`).join('')}</div>`;
   gameBody.querySelectorAll('.ghub-card').forEach(b=>b.onclick=()=>playGame(b.dataset.g));
 }
