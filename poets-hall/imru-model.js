@@ -1,8 +1,8 @@
 // مجسّم تخيّلي لامرئ القيس: فارس شاب من نجد، بشعر طويل وعمامة لها ذؤابة وعباءة مخططة وسيف في غمده
 // الوحدة: سنتيمتر، والوجه نحو ‎+z، ويمينه نحو ‎-x
 import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
-import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-11';
-import { gauss, EYE, MOUTH, eyeRing, MORPHS, trunk, makeArm, openHand, gripHand, GRIP, handSDF, handColor, canvasTex, speckle, threads, cloth, envTex, pores, detail, cyl, sculptAll, surfZ, ringAt, creep, rigArm, makeEyes, animate } from './mutanabbi-model.js?v=20261222-11';
+import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-12';
+import { gauss, EYE, MOUTH, eyeRing, MORPHS, trunk, makeArm, openHand, gripHand, GRIP, handSDF, handColor, canvasTex, speckle, threads, cloth, envTex, pores, detail, cyl, sculptAll, surfZ, ringAt, creep, rigArm, makeEyes, animate, loadBaked, morphFrom, shapeLids } from './mutanabbi-model.js?v=20261222-12';
 
 /* ═════════════ الرأس: وجه أصغر سنًا وأنحف ═════════════ */
 const HEAD = [0, 157, 2.5];
@@ -126,7 +126,7 @@ const STRIPES = `float q = fract(atan(vDP.x, vDP.z) * 4.1380 + dH * .04), calm =
 
 /* ═════════════ التجميع ═════════════ */
 export async function buildImru(progress = () => {}, { light = false } = {}){
-  const G3 = await sculptAll(progress, 'imru', SHAPES, ORDER, light ? 1.2 : 1), rest = () => new Promise(r => setTimeout(r, 0));   // استراحات كي لا تتجمد القاعة
+  const B = await loadBaked('imru'), G3 = B || await sculptAll(progress, 'imru', SHAPES, ORDER, light ? 1.2 : 1), rest = () => new Promise(r => setTimeout(r, 0));   // استراحات كي لا تتجمد القاعة
   const root = new THREE.Group(); root.scale.setScalar(.0098);
   const add = (parent, g, m, shadow = true) => { const o = new THREE.Mesh(g, m); o.castShadow = shadow; o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
   const R = rng(517), env = envTex(), V = (...a) => new THREE.Vector3(...a), std = o => new THREE.MeshStandardMaterial(o);
@@ -149,7 +149,7 @@ export async function buildImru(progress = () => {}, { light = false } = {}){
   /* الجسم والعباءة */
   const body = new THREE.Group(); root.add(body); add(body, G3.robe, M.robe); add(body, G3.mantle, M.mantle); await rest();
   const vs = [0, 0, .1, .36, .62, .9, 1], lift = [0, 0, .16, .2, .2, .16, -.05];
-  for (const s of [-1, 1]) add(body, sheet(130, 6, (i, j) => { const y = lerp(3.2, 139.2, i / 130), x = s * (gap(y) + [.05, .05, .3, .9, 1.5, 2.1, 2.4][j]); return [x, y, surfZ(mantleBody, x, y) + [-1.5, -.25, .16, .2, .2, .16, -.05][j]]; }, { ru: 13, vs }), M.braid);
+  for (const s of [-1, 1]) add(body, B ? (s < 0 ? B.trimR : B.trimL) : sheet(130, 6, (i, j) => { const y = lerp(3.2, 139.2, i / 130), x = s * (gap(y) + [.05, .05, .3, .9, 1.5, 2.1, 2.4][j]); return [x, y, surfZ(mantleBody, x, y) + [-1.5, -.25, .16, .2, .2, .16, -.05][j]]; }, { ru: 13, vs }), M.braid);
   add(body, sheet(90, 6, (i, j) => { const a = lerp(.4, Math.PI * 2 - .4, i / 90); if (j === 0) return ringAt(mantleBody, a, CUT, TILT, -1.1); return creep(mantleBody, ringAt(mantleBody, a, CUT - .4, TILT, 0), [Math.sin(a), 0, Math.cos(a)], [0, 0, .25, .85, 1.45, 2.05, 2.35][j], lift[j]); }, { ru: 5, vs }), M.braid);
   await rest();
   add(body, sheet(72, 4, (i, j) => ringAt((x, y, z) => trunk(x, y, z, 0, 0, 0), i / 72 * Math.PI * 2, [141.5, 142.3, 143.1, 143.7, 143.5][j] - .15, .28, [.14, .22, .22, .05, -.7][j]), { closed: true, ru: 6 }), M.braid);
@@ -158,7 +158,7 @@ export async function buildImru(progress = () => {}, { light = false } = {}){
   // حزام جلد وإبزيم
   add(body, sheet(44, 14, (i, j) => { const x = lerp(-9.4, 9.4, i / 44), v = j / 14, y = lerp(96.4, 102.8, v); return [x, y, rz(x, y) + .1 + .75 * Math.pow(Math.sin(v * Math.PI), .3)]; }), M.leather);
   const kz = rz(0, 99.6) + 1.05; add(body, new THREE.TorusGeometry(2.7, .34, 10, 4).rotateZ(Math.PI / 4), M.gold).position.set(0, 99.6, kz); add(body, new THREE.CapsuleGeometry(.24, 3.4, 4, 10).rotateZ(Math.PI / 2), M.gold).position.set(.2, 99.6, kz + .25);
-  add(body, sheet(8, 30, (i, j) => { const v = j / 30, u = i / 4 - 1, y = 97.6 - v * 17, x = 3.4 + v * .8 + u * (v > .9 ? 1.35 * Math.sqrt(1 - Math.pow((v - .9) / .1, 2) * .96) : 1.35); return [x, y, rz(x, y) + .5 + (1 - v) * .5 + .18 * (1 - u * u)]; }), M.leather);
+  add(body, B ? B.strap : sheet(8, 30, (i, j) => { const v = j / 30, u = i / 4 - 1, y = 97.6 - v * 17, x = 3.4 + v * .8 + u * (v > .9 ? 1.35 * Math.sqrt(1 - Math.pow((v - .9) / .1, 2) * .96) : 1.35); return [x, y, rz(x, y) + .5 + (1 - v) * .5 + .18 * (1 - u * u)]; }), M.leather);
   for (const s of [-1, 1]) add(body, geometry(sculpt((x, y, z) => { let d = ellipsoid(x, y, z, 0, 3, 0, 4.6, 4.2, 9); d = smin(d, capsule(x, y, z, 0, 2, 5, 0, 2.3, 9.4, 2.9, 1.7), 3); return smax(d, .1 - y, .4); }, [-6, -1, -10], [6, 9, 15], .7)), M.leather).position.set(s * 8.2, 0, 13.5);
   await rest();
 
@@ -176,29 +176,29 @@ export async function buildImru(progress = () => {}, { light = false } = {}){
 
   /* الرأس */
   const head = new THREE.Group(); head.position.set(...HEAD); root.add(head);
-  const morph = [add(head, addMorphs(G3.head, MORPHS), M.face), add(head, addMorphs(G3.beard, MORPHS), M.beard)]; await rest();
+  const morph = [add(head, B ? morphFrom(G3.head, G3.head.userData.base) : addMorphs(G3.head, MORPHS), M.face), add(head, addMorphs(G3.beard, MORPHS), M.beard)]; await rest();
   const cA = new THREE.Color('#0e0906'), cB = new THREE.Color('#4b3422'), pick = () => cA.clone().lerp(cB, R() * R() * 1.15), noise = k => V(R() - .5, R() - .5, R() - .5).multiplyScalar(k);
   const from = (g, n, fn) => { const P = g.attributes.position, N = g.attributes.normal, out = []; for (let i = 0; i < n; i++){ const v = Math.floor(R() * P.count), r = fn(V().fromBufferAttribute(P, v), V().fromBufferAttribute(N, v)); if (r){ r.n = r.n.clone().add(noise(1.1)).normalize(); out.push(r); } } return out; };
   const k = light ? .5 : 1, brows = [];
-  for (let i = 0; i < 1150; i++){
+  if (!B) for (let i = 0; i < 1150; i++){
     const s = i % 2 ? 1 : -1, u = R(), x = lerp(1, 5.1, u), y = 2.3 + Math.sin(u * 2.4) * .62 - u * .35 + (R() - .5) * lerp(.95, .3, u), z = surfZ(skull, x, y); if (z < 2) continue;
     brows.push({ p: V(s * x, y, z - .05), n: V(s * u * .5, .2, .85), d: V(s, .55 - u * .85, .12 - u * .45), len: .38 + R() * .36, w: .023, tw: R(), c: cA });
   }
-  const face = from(G3.beard, 9000 * k, (p, n) => {
+  const face = B ? [] : from(G3.beard, 9000 * k, (p, n) => {
     if (n.y > .75 || (n.z < -.35 && p.y > -10)) return; const mus = p.y > -6.6 && p.z > 6, side = !mus && p.y > -6, d = mus ? V(Math.sign(p.x) * .9, -.6, 0) : V(p.x * -.04, -1, .14);
     d.addScaledVector(n, mus ? .3 : .44).add(noise(.42)); return { p: p.addScaledVector(n, -.06), n, d, len: mus ? .55 + R() * .45 : side ? .35 + R() * .4 : .6 + R() * .8, w: .018 + R() * .024, tw: R(), c: pick() };
   });
-  const strands = add(head, addMorphs(hair([...brows, ...face], -.7), MORPHS), M.hair, false); morph.push(strands); await rest();
+  const strands = add(head, addMorphs(B ? B.strands : hair([...brows, ...face], -.7), MORPHS), M.hair, false); morph.push(strands); await rest();
   const locks = add(head, G3.locks, M.beard);
-  const long = add(head, hair(from(G3.locks, 9500 * k, (p, n) => { if (n.y > .7 || p.y > 4.5) return; const d = V(p.x * .015, -1, -.02).addScaledVector(n, .13).add(noise(.2)); return { p: p.addScaledVector(n, R() * .4), n, d, len: Math.max(.25, Math.min(1.4 + R() * 2.2, p.y + 10.7)), w: .022 + R() * .03, tw: R(), c: pick() }; }), -.35), M.hair, false);
+  const long = add(head, B ? B.long : hair(from(G3.locks, 9500 * k, (p, n) => { if (n.y > .7 || p.y > 4.5) return; const d = V(p.x * .015, -1, -.02).addScaledVector(n, .13).add(noise(.2)); return { p: p.addScaledVector(n, R() * .4), n, d, len: Math.max(.25, Math.min(1.4 + R() * 2.2, p.y + 10.7)), w: .022 + R() * .03, tw: R(), c: pick() }; }), -.35), M.hair, false);
   await rest();
   add(head, G3.turban, M.linen);
   const tail = add(head, sheet(14, 44, (i, j) => {      // ذؤابة العمامة على كتفه الأيسر
     const v = j / 44, u = i / 7 - 1, w = 1.9 + 1.1 * smooth(0, .8, v), y = 6 - v * 17.2 + .25 * u; return [8.6 + 1.9 * smooth(0, .42, v) + .3 * Math.sin(u * 5.5 + v * 3) * smooth(0, .3, v) - .5 * u * u, y, -.6 + u * w + .4 * Math.sin(v * 3)];
   }, { rv: -1 }), M.tail);
-  const eyes = makeEyes({ add, R, env, poreT, hairM: M.hair, lidColor: '#7b4f33' }, head, cA); progress(1);
+  const eyes = makeEyes({ add, R, env, poreT, hairM: M.hair, lidColor: '#7b4f33' }, head, cA); if (B){ shapeLids(eyes, [.15, .066, .034]); M.hair.roughness = .6; M.linen.side = THREE.DoubleSide; } progress(1);
 
-  const lite = () => { strands.geometry.setDrawRange(0, 24 * (brows.length + Math.min(face.length, 4200))); long.geometry.setDrawRange(0, 24 * 4500); };
-  const update = animate({ root, body, head, morph, eyes, right, left, R, ph: 37 });
+  const lite = () => { if (B){ strands.geometry.setDrawRange(0, 24 * (950 + 4400)); long.geometry.setDrawRange(0, 36 * 4500); return; } strands.geometry.setDrawRange(0, 24 * (brows.length + Math.min(face.length, 4200))); long.geometry.setDrawRange(0, 24 * 4500); };
+  const update = animate({ root, body, head, morph, eyes, right, left, R, ph: 37, lidRest: B ? -.03 : -.17 });
   return { root, update, lite, parts: { body, head, right, left, mantleBody, robeSDF, cut: (x, y, z) => Math.max(mantleBody(x, y, z), y - CUT + z * TILT), hang: { locks, tail, strands, long } } };
 }

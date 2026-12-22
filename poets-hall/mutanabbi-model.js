@@ -1,6 +1,6 @@
 // مجسّم تخيّلي للمتنبي بعمامة وعباءة من العصر العباسي. الوحدة: سنتيمتر، والوجه نحو ‎+z، ويمينه نحو ‎-x
 import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
-import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, box, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-11';
+import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, box, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-12';
 
 export const gauss = (a, b = 0) => Math.exp(-(a * a + b * b));
 
@@ -353,11 +353,11 @@ export function animate({ root, body, head, morph, eyes, right, left, R, ph = 0,
 }
 
 /* ═════════════ المجسّم المحسّن في بلندر ═════════════ */
-// mutanabbi-body.bin.gz: وصف JSON ثم مصفوفات مضغوطة. وإن تعذّر تحميله نُحت المجسّم بالكود كما كان
+// ملفات ‎*-body.bin.gz: وصف JSON ثم مصفوفات مضغوطة. وإن تعذّر تحميله نُحت المجسّم بالكود كما كان
 const TYPES = { '<u2': Uint16Array, '<u4': Uint32Array, '<i1': Int8Array, '<u1': Uint8Array };
-async function loadBaked(){
+export async function loadBaked(name){
   try {
-    const r = await fetch(new URL('./mutanabbi-body.bin.gz' + new URL(import.meta.url).search, import.meta.url)); if (!r.ok) return null;
+    const r = await fetch(new URL(`./${name}-body.bin.gz` + new URL(import.meta.url).search, import.meta.url)); if (!r.ok) return null;
     let buf = await r.arrayBuffer(); const h = new Uint8Array(buf, 0, 2);
     if (h[0] === 0x1f && h[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     const n = new DataView(buf).getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), out = {};
@@ -374,12 +374,12 @@ async function loadBaked(){
     return out;
   } catch (e){ console.warn('baked', e); return null; }
 }
-function morphFrom(g, base){ const p = g.attributes.position; g.setAttribute('position', base); addMorphs(g, MORPHS); g.setAttribute('position', p); return g; }
-function shapeLids(eyes){                               // جفن مقوّس بحافة كحل
+export function morphFrom(g, base){ const p = g.attributes.position; g.setAttribute('position', base); addMorphs(g, MORPHS); g.setAttribute('position', p); return g; }
+export function shapeLids(eyes, tone = [.185, .078, .038]){                               // جفن مقوّس بحافة كحل
   const g = eyes[0].lid.geometry.clone(), p = g.attributes.position, C = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++){
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), Y = y + (z > -.1 ? smooth(.75, 0, y) * (.3 * gauss(x / .8) - .1) : 0), k = 1.29 / Math.hypot(x, Y, z), t = smooth(.1, .34, y);
-    p.setXYZ(i, x * k, Y * k, z * k); C[i * 3] = lerp(.006, .185, t); C[i * 3 + 1] = lerp(.004, .078, t); C[i * 3 + 2] = lerp(.003, .038, t);
+    p.setXYZ(i, x * k, Y * k, z * k); [.006, .004, .003].forEach((v, q) => C[i * 3 + q] = lerp(v, tone[q], t));
   }
   g.setAttribute('color', new THREE.BufferAttribute(C, 3));
   for (const e of eyes){ e.lid.geometry = g; e.lid.material.vertexColors = true; e.lid.material.color.set('#fff'); }
@@ -387,7 +387,7 @@ function shapeLids(eyes){                               // جفن مقوّس ب�
 
 /* ═════════════ التجميع ═════════════ */
 export async function buildMutanabbi(progress = () => {}){
-  const B = await loadBaked(), G3 = B || await sculptAll(progress);
+  const B = await loadBaked('mutanabbi'), G3 = B || await sculptAll(progress);
   const root = new THREE.Group(); root.scale.setScalar(.0097);
   const add = (parent, g, m, shadow = true) => { const o = new THREE.Mesh(g, m); o.castShadow = shadow; o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
   const R = rng(303), env = envTex(), V = (...a) => new THREE.Vector3(...a);
