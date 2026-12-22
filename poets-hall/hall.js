@@ -131,7 +131,7 @@ function slide(s, dt){                                  // ينسحب نحو ا�
   s.w = reduced ? +s.near : clamp(s.w + (s.near ? dt : -dt) / 1.2); s.body.position.z = FAR + (FZ - FAR) * s.w * s.w * (3 - 2 * s.w);
 }
 const here = s => s.near && s.w > .97;                  // وصل عند الزائر، فتظهر لوحاته
-function paintHint(){ document.body.classList.toggle('far', !cur().near); const s = cur(), on = !s.near && s.w === 0 && !!s.figure; if ($('hint').hidden === on) $('hint').hidden = !on; if (on && $('hint').dataset.i !== s.p.key){ $('hint').dataset.i = s.p.key; $('hint').textContent = `اضغط على ${s.p.short.replace('امرؤ', 'امرئ')} ليقترب منك`; } }
+function paintHint(){ document.body.classList.toggle('far', !cur().near); const s = cur(), on = !s.near && s.w === 0 && !!s.figure; if ($('hint').hidden === on) $('hint').hidden = !on; if (on && $('hint').dataset.i !== s.p.key){ $('hint').dataset.i = s.p.key; $('hint').textContent = `اضغط على ${s.p.to || s.p.short} ليقترب منك`; } }
 function face(i){ settle(); zoomed = null; turn = { y: yaw + wrapPi(stations[i].yaw - yaw), p: 0 }; if (stations[i].figure) select(i); markWin(); }
 function paintSides(){ for (const [id, st] of [['to-right', stations[room + 1]], ['to-left', stations[room - 1]]]){ const b = $(id); b.hidden = !st; if (st){ b.querySelector('span').textContent = st.p.short; b.onclick = () => face(st.i); } } }
 async function leave(){ if (busy) return; busy = true; audio.pause(); veilTo = 1; await pause(900); await renderer.xr.getSession()?.end().catch(() => {}); location.href = '../#poets'; }

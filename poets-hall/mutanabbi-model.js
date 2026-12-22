@@ -1,6 +1,6 @@
 // مجسّم تخيّلي للمتنبي بعمامة وعباءة من العصر العباسي. الوحدة: سنتيمتر، والوجه نحو ‎+z، ويمينه نحو ‎-x
 import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
-import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, box, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-9';
+import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, box, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-10';
 
 export const gauss = (a, b = 0) => Math.exp(-(a * a + b * b));
 
@@ -23,7 +23,7 @@ function skull(x, y, z){
   d = smax(d, -ellipsoid(ax, y, z, .6, -3.5, 9.3, .34, .42, .6), .22);
   return d;
 }
-function earSDF(ax, y, z){
+export function earSDF(ax, y, z){
   const u = z + .7, v = y + .9, w = ax - (6.95 - u * .38); if (Math.abs(u) > 4 || Math.abs(v) > 5) return Math.hypot(u, v, w) - 3.4;
   const uu = u + v * .16, e = Math.hypot(uu / 1.4, v / 2.65), rim = (e - 1) * 1.75, inner = (Math.hypot((uu - .2) / .8, (v - .15) / 1.6) - 1) * 1;
   let d = Math.max(Math.abs(w) - .22, rim);
@@ -297,7 +297,7 @@ export function creep(f, p, dir, dist, off){                    // يمشي عل
     return q.map((v, i) => v + n[i] * off);
   }
 export function ringAt(f, a, y0, tilt, off){ const c = Math.sin(a), k = Math.cos(a); let q = 4; for (let n = 0; n < 200; n++){ if (f(c * q, y0 - k * q * tilt, k * q - 3) > 0) break; q += .1; } return [c * (q + off), y0 - (k * q - 3) * tilt, k * (q + off) - 3]; }
-export function rigArm({ add, root, body, mantle, braid, shirt, skin }, A, g, hand, extra){
+export function rigArm({ add, root, body, mantle, braid, shirt, skin, cuff = 7 }, A, g, hand, extra){
     const root0 = new THREE.Bone(), fore = new THREE.Bone(); fore.position.set(...A.E); body.add(root0, fore);
     const n = g.attributes.position.count, P = g.attributes.position, I = new Uint16Array(n * 4), W = new Float32Array(n * 4);
     for (let i = 0; i < n; i++){ const w = A.bend(P.getX(i), P.getY(i), P.getZ(i)); I[i * 4 + 1] = 1; W[i * 4] = 1 - w; W[i * 4 + 1] = w; }
@@ -305,7 +305,7 @@ export function rigArm({ add, root, body, mantle, braid, shirt, skin }, A, g, ha
     const m = new THREE.SkinnedMesh(g, mantle); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; body.add(m); root.updateMatrixWorld(true); m.bind(new THREE.Skeleton([root0, fore]));
     const f = new THREE.Group(); f.quaternion.copy(A.quat); fore.add(f);
     const C = [[17.3, .02], [17.5, .2], [19, .22], [20.6, .22], [21.6, .16], [21.85, -.3], [21.7, -.9], [20.6, -1.15]];
-    add(f, sheet(96, 7, (i, j) => A.at(C[j][0], i / 96 * Math.PI * 2, C[j][1]), { closed: true, ru: 7 }), braid);
+    add(f, sheet(96, 7, (i, j) => A.at(C[j][0], i / 96 * Math.PI * 2, C[j][1]), { closed: true, ru: cuff }), braid);
     // كم القميص الداخلي حول الرسغ
     add(f, sheet(48, 40, (i, j) => { const l = lerp(3, 23.6, Math.min(1, j / 37)), a = i / 48 * Math.PI * 2, q = lerp(4.9, 3.55, smooth(4, 21, l)) + .16 * Math.sin(l * 1.7 + Math.sin(a * 2) * 1.2) * smooth(23, 19, l) - (j > 37 ? (j - 37) * .25 : 0); return [Math.sin(a) * q * 1.08, l - (j > 38 ? (j - 38) * .6 : 0), Math.cos(a) * q * .92]; }, { closed: true, ru: .3, rv: 1.3 }), shirt);
     add(f, sheet(48, 3, (i, j) => { const l = 21.4 + j * .72, a = i / 48 * Math.PI * 2, q = lerp(4.9, 3.55, smooth(4, 21, l)) + .1; return [Math.sin(a) * q * 1.08, l, Math.cos(a) * q * .92]; }, { closed: true, ru: 3 }), braid);
