@@ -107,7 +107,7 @@ export function createStage({ canvas, reduced = false, onSelect, onOpen, onMiss,
 
   const arts = new THREE.Group(); hall.add(arts);
   const box = new THREE.BoxGeometry(1, 1, 1), plane = new THREE.PlaneGeometry(1, 1);
-  const shadowT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.filter = 'blur(12px)'; x.fillStyle = '#000'; x.fillRect(24, 24, 80, 80); return new THREE.CanvasTexture(c); })();
+  const shadowT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.shadowColor = '#000'; x.shadowBlur = 24; x.shadowOffsetX = 200; x.fillStyle = '#000'; x.fillRect(-176, 24, 80, 80); return new THREE.CanvasTexture(c); })();
   const fadeT = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#000'); g.addColorStop(.35, '#111'); g.addColorStop(1, '#8a8a8a'); x.fillStyle = g; x.fillRect(0, 0, 4, 128); return new THREE.CanvasTexture(c); })();
   let H = null, items = [], pieces = [], N = 1, STEP = 1, key = null, cur = 0, texs = {};
   const frameTex = {};
@@ -185,7 +185,7 @@ export function createStage({ canvas, reduced = false, onSelect, onOpen, onMiss,
   function tick(){
     requestAnimationFrame(tick); const raw = clock.getDelta(), dt = Math.min(raw, .1); if (document.hidden) return;
     if (paused && !timers.size) return; T.v += dt;
-    for (const o of timers){ o.t += dt * 1000; const k = Math.min(1, o.t / o.ms); o.fn(o.e(k)); if (k >= 1){ timers.delete(o); o.res(); } }
+    for (const o of timers){ o.t += Math.min(raw, .5) * 1000; const k = Math.min(1, o.t / o.ms); o.fn(o.e(k)); if (k >= 1){ timers.delete(o); o.res(); } }
     // تُخفَّض الدقة إن ثقل الجهاز
     if (!timers.size && raw < .2){ ft += raw; if (++fn === 45){ const f = ft / fn; ft = fn = 0; if (f > 1 / 27 && dpr > 1 && slow < 3){ slow++; dpr = Math.max(1, dpr - .3); renderer.setPixelRatio(dpr); layout(); } } }
     const q = 1 - Math.exp(-dt * 5); mouse.sx += ((reduced ? 0 : mouse.x) - mouse.sx) * q * .6; mouse.sy += ((reduced ? 0 : mouse.y) - mouse.sy) * q * .6;
