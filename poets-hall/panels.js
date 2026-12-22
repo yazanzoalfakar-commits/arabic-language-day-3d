@@ -134,7 +134,7 @@ export class Win {
     f.tex.needsUpdate = true;
   }
   drawStrip(){
-    const { sg: g, W, H } = this, B = this.open ? this.buttons() : [], mid = this.open ? B[0].y + B[0].h / 2 : H / 2 + 160, on = this.ctx.playing(); this.strip.position.y = (H / 2 - mid) * this.w / W; g.clearRect(0, 0, W, STRIP);
+    const { sg: g, W, H } = this, B = this.open ? this.buttons() : [], mid = this.open ? B[0].y + B[0].h / 2 : H / 2 + 160, on = this.ctx.playing(this.i); this.strip.position.y = (H / 2 - mid) * this.w / W; g.clearRect(0, 0, W, STRIP);
     if (!this.open && this.dwell > 0){ g.strokeStyle = PALE; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(W / 2 + 260, STRIP / 2); g.lineTo(W / 2 + 260 - 520 * this.dwell, STRIP / 2); g.stroke(); }
     for (const b of B){
       const y = (STRIP - b.h) / 2, lit = (b.act === 'play' && on) || (b.act === 'stop' && !on), h = this.hot === b.act;

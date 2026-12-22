@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { POETS } from './poets.js';
 import { Win, loadImages, ACT, GOLD, PALE, wrap, put, arch } from './panels.js';
 import { createGyro } from './gyro.js';
-import { createPlace } from './place.js?v=20261222-18';
+import { createPlace } from './place.js?v=20261222-19';
 
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,10 +37,10 @@ let court = null;
 
 let panelsOn = true;
 const stations = POETS.map((p, i) => {                 // ركن لكل شاعر: مجسّمه ولوحاته وموضع كلامه
-  const g = new THREE.Group(), st = { p, i, g, yaw: -i * STEP, figure: null, warm: 0, env: null, url: p.audio, t: 0, done: false, opened: 0, near: false, w: 0 }; g.rotation.y = st.yaw; scene.add(g);
+  const g = new THREE.Group(), st = { p, i, g, yaw: -i * STEP, figure: null, warm: 0, env: null, url: p.audio, t: 0, done: false, opened: 0, topic: null, rest: false, mark: 0, near: false, w: 0 }; g.rotation.y = st.yaw; scene.add(g);
   st.body = new THREE.Group(); st.body.position.z = FAR; g.add(st.body);       // يحمل المجسّم ويقرّبه ويبعده
   st.touch = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 1.76, 12)); st.touch.position.y = .88; st.touch.visible = false; st.touch.userData.poet = st; st.body.add(st.touch);
-  st.wins = [0, 1, 2].map(k => { const w = new Win(k, { reduced, playing: () => playing && room === i, shown: () => panelsOn && here(st) }); w.st = st; w.vis = 0; g.add(w.mesh); return w; }); return st;
+  st.wins = [0, 1, 2].map(k => { const w = new Win(k, { reduced, playing: k => playing && room === i && (!st.topic || st.topic.k === k), shown: () => panelsOn && here(st) }); w.st = st; w.vis = 0; g.add(w.mesh); return w; }); return st;
 });
 const cur = () => stations[room], allWins = stations.flatMap(s => s.wins);
 function label(text, w, font, color, W = 1024, H = 128){
@@ -104,13 +104,25 @@ async function analyse(st){                             // مرة واحدة: ق
 function sample(){ const env = cur().env, t = audio.currentTime * 50 + 2, i = t | 0, f = t - i, L = a => (a[i] || 0) * (1 - f) + (a[i + 1] || 0) * f; return playing && env ? { open: L(env.open), bright: L(env.bright), talking: true } : { open: 0, bright: 0, talking: false }; }
 const ICON = { play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>', stop: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>' };
 function paintPlay(){ $('play').innerHTML = playing ? ICON.stop + ACT.stop : ICON.play + ACT.play; cur().wins.forEach(w => w.dirty = true); }
-function play(){ const s = cur(); want = true; s.near = true; if (audio.ended || s.done){ audio.currentTime = 0; s.opened = 0; s.done = false; } audio.play().catch(() => { playing = false; paintPlay(); }); }
+// ضغطة على لوحة: يترك ما كان يقوله ويبدأ موضوعها من أوله، ثم يسكت عند نهايته. وزر التشغيل يكمل القصة من حيث توقفت
+function talk(w){
+  const st = w.st, k = w.i, parts = st.p.topics[k], from = parts[0][0]; if (st === cur() && st.topic?.k === k && playing) return;
+  if (!st.topic){ const t = st.done ? 0 : st === cur() ? audio.currentTime : st.t; st.mark = st.p.captions.reduce((a, c) => c[0] <= t ? c[0] : a, 0); }
+  st.topic = { k, n: 0, parts }; st.done = false; st.rest = false; st.t = from; want = true;
+  if (st === cur()){ if (st.url.startsWith('blob:') && audio.src !== st.url) setAudio(st); else audio.currentTime = from; play(); }   // النسخة التي في الذاكرة تقفز إلى أي موضع فورًا else select(st.i);
+  st.wins.forEach(x => x.dirty = true);
+}
+function endTopic(s){ s.topic = null; s.t = s.mark; s.rest = true; if (s === cur()){ audio.pause(); audio.currentTime = s.mark; } s.wins.forEach(x => x.dirty = true); }
+function play(){ const s = cur(); want = true; s.near = true; s.rest = false; if (audio.ended || s.done){ audio.currentTime = 0; s.opened = 0; s.done = false; } audio.play().catch(() => { playing = false; paintPlay(); }); }
 function stop(){ want = false; audio.pause(); }
 audio.onplaying = () => { playing = true; paintPlay(); }; audio.onpause = () => { playing = false; paintPlay(); }; audio.onended = () => { cur().done = true; playing = false; paintPlay(); };
+audio.ontimeupdate = () => { if (entered) follow(); };       // احتياط: ينتهي الموضوع في وقته ولو أبطأ الجهاز الصورة
 function follow(){                                      // الترجمة وفتح النوافذ مع الكلام
-  const s = cur(), L = s.p.captions, t = audio.currentTime; let i = -1; if (s.near && (t > 0 || playing)) for (let k = 0; k < L.length; k++) if (t >= L[k][0]) i = k;
+  const s = cur(), L = s.p.captions; let t = audio.currentTime;
+  if (s.topic && playing && !audio.seeking){ const q = s.topic, [a, b] = q.parts[q.n]; if (t < a - .3) audio.currentTime = a; else if (t >= b - .12){ if (++q.n < q.parts.length) audio.currentTime = q.parts[q.n][0]; else endTopic(s); } t = audio.currentTime; }
+  let i = -1; if (s.near && !s.rest && (!s.topic || t >= s.topic.parts[Math.min(s.topic.n, s.topic.parts.length - 1)][0] - .3) && (t > 0 || playing)) for (let k = 0; k < L.length; k++) if (t >= L[k][0]) i = k;
   if (i !== capI){ capI = i; const c = i < 0 ? '' : L[i][1]; $('cap').textContent = c; sub3d.userData.set(c); }
-  if (playing) while (s.opened < 3 && t >= s.p.opens[s.opened]) s.wins[s.opened++].setOpen(true);
+  if (playing && !s.topic) while (s.opened < 3 && t >= s.p.opens[s.opened]) s.wins[s.opened++].setOpen(true);
 }
 /* ───── الشعراء والتنقل بينهم ───── */
 const veil = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), new THREE.MeshBasicMaterial({ color: 0, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); veil.renderOrder = 99; veil.frustumCulled = false; camera.add(veil);
@@ -141,7 +153,7 @@ function select(i){                                     // ينتقل الكلا
   room = i; setAudio(cur()); cur().g.add(sub3d, pill); paintPlay(); paintSides(); markWin(); if (want && cur().near && !cur().done) play();
 }
 function come(st){                                      // ضغطة تقرّبه فيتكلم، وضغطة ترجعه مكانه فيسكت
-  if (zoomed) unzoom(); if (st !== cur()) select(st.i); if (st.near){ st.near = false; audio.pause(); } else play(); if (!renderer.xr.isPresenting) face(st.i);
+  if (zoomed) unzoom(); if (st !== cur()) select(st.i); if (st.near){ st.near = false; audio.pause(); if (st.topic) endTopic(st); } else play(); if (!renderer.xr.isPresenting) face(st.i);
 }
 function slide(s, dt){                                  // ينسحب نحو الزائر أو إلى مكانه بخط مستقيم، بلا مشي ولا التفات
   s.w = reduced ? +s.near : clamp(s.w + (s.near ? dt : -dt) / 1.2); s.body.position.z = FAR + (FZ - FAR) * s.w * s.w * (3 - 2 * s.w);
@@ -152,8 +164,7 @@ function face(i){ settle(); zoomed = null; turn = { y: yaw + wrapPi(stations[i].
 function paintSides(){ for (const [id, st] of [['to-right', stations[room + 1]], ['to-left', stations[room - 1]]]){ const b = $(id); b.hidden = !st; if (st){ b.querySelector('span').textContent = st.p.short; b.onclick = () => face(st.i); } } }
 async function leave(){ if (busy) return; busy = true; audio.pause(); veilTo = 1; await pause(900); await renderer.xr.getSession()?.end().catch(() => {}); location.href = '../#poets'; }
 function act(a, w){
-  if (w && w.st !== cur() && (a === 'play' || a === 'zoom')) select(w.st.i);
-  if (a === 'open') w.setOpen(true); else if (a === 'zoom') zoomed === w ? unzoom() : focusWin(w); else if (a === 'hide') showPanels(false); else if (a === 'show') showPanels(true); else if (a === 'play') play(); else if (a === 'stop') stop();
+  if (a === 'open'){ w.setOpen(true); talk(w); } else if (a === 'zoom'){ if (zoomed === w) unzoom(); else { talk(w); focusWin(w); } } else if (a === 'play' && w) talk(w); else if (a === 'hide') showPanels(false); else if (a === 'show') showPanels(true); else if (a === 'play') play(); else if (a === 'stop') stop();
 }
 /* ───── النظر بالسحب والضغط ───── */
 const UP = .075;                                         // وهو بعيد: نظرة أعلى قليلًا ليظهر اسمه على البوابة
@@ -198,7 +209,7 @@ function focusWin(w){
 }
 function unzoom(){ face(room); }
 function showPanels(v){ panelsOn = v; if (!v && zoomed) unzoom(); $('hide').textContent = v ? 'إخفاء اللوحات' : 'إظهار اللوحات'; $('hide').setAttribute('aria-pressed', !v); pill.visible = !v && renderer.xr.isPresenting; setHover(null); }
-document.querySelectorAll('[data-win]').forEach(b => b.onclick = () => { const w = cur().wins[+b.dataset.win]; if (!panelsOn) showPanels(true); zoomed === w ? unzoom() : focusWin(w); });
+document.querySelectorAll('[data-win]').forEach(b => b.onclick = () => { const w = cur().wins[+b.dataset.win]; if (!panelsOn) showPanels(true); if (zoomed === w) unzoom(); else { talk(w); focusWin(w); } });
 $('hide').onclick = () => showPanels(!panelsOn);
 addEventListener('keydown', e => { if (e.key === 'Escape' && zoomed) unzoom(); });
 $('hint').onclick = () => come(cur());
