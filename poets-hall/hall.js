@@ -7,7 +7,7 @@ import { createGyro } from './gyro.js';
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = t => 1 - Math.pow(1 - t, 3);
-const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a)), STEP = Math.PI * 2 / Math.max(4, POETS.length + 1);   // كل شاعر على يمين الذي قبله، وللباب مكان مثلهم
+const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a)), STEP = Math.PI * 2 / Math.max(4, POETS.length), WALL = 2.6;   // القاعة مكعب: كل شاعر على يمين الذي قبله، وله جدار كامل فلا تتداخل اللوحات
 const canvas = $('scene');
 
 /* ───── المشهد: سواد تام ولا يظهر إلا الشاعر والنوافذ ───── */
@@ -40,6 +40,11 @@ const stations = POETS.map((p, i) => {                 // ركن لكل شاعر
   st.touch = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 1.76, 12)); st.touch.position.y = .88; st.touch.visible = false; st.touch.userData.poet = st; st.body.add(st.touch);
   st.wins = [0, 1, 2].map(k => { const w = new Win(k, { reduced, playing: () => playing && room === i, shown: () => panelsOn && here(st) }); w.st = st; w.vis = 0; g.add(w.mesh); return w; }); return st;
 });
+// إطار ذهبي رفيع حول جدار كل شاعر يظهر معه. وإذا اقترب الأربعة اكتمل المكعب حول الزائر
+for (const s of stations){
+  const m = new THREE.MeshBasicMaterial({ color: '#d9b061', transparent: true, opacity: 0, toneMapped: false }), H = 3.12, S = WALL + .03; s.edge = new THREE.Group(); s.edge.visible = false; s.g.add(s.edge);
+  for (const [w, h, x, y] of [[S * 2, .018, 0, 0], [S * 2, .018, 0, H], [.018, H, -S, H / 2], [.018, H, S, H / 2]]){ const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, .018), m); b.position.set(x, y + .01, -S); s.edge.add(b); }
+}
 const cur = () => stations[room], allWins = stations.flatMap(s => s.wins);
 function label(text, w, font, color, W = 1024, H = 128){
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
@@ -54,7 +59,7 @@ const pill = label('إظهار اللوحات', .62, '600 74px "Reem Kufi"', '#f
 function makeDoor(side){
   const c = document.createElement('canvas'); c.width = 700; c.height = 1200; const g = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false })); scene.add(m);
-  m.position.set(side * 2.77 * Math.sin(STEP), 1.25, -2.77 * Math.cos(STEP)); m.lookAt(0, 1.25, 0);
+  m.scale.setScalar(.42); m.position.set(side * 2.1 * Math.sin(STEP / 2), .46, -2.1 * Math.cos(STEP / 2)); m.lookAt(0, 1.4, 0); m.visible = false;      // للنظارة فقط: في الزاوية قرب الأرض تحت اللوحات. وعلى الشاشة يكفي زر العودة
   m.userData.paint = (title, name, hot) => {
     g.clearRect(0, 0, 700, 1200); const f = g.createLinearGradient(0, 0, 0, 1200); f.addColorStop(0, '#2a1b07'); f.addColorStop(1, hot ? '#b8832f' : '#7a5418');
     g.save(); g.shadowColor = 'rgba(240,180,80,.9)'; g.shadowBlur = 40; arch(g, 50, 50, 600, 1110, 300); g.fillStyle = f; g.fill(); g.restore(); g.strokeStyle = GOLD; g.lineWidth = 9; g.stroke();
@@ -77,10 +82,10 @@ function place(xr){
   const set = (w, x, y, z, s, turnIn) => { w.base = s; w.mesh.position.set(x, y, z); w.mesh.rotation.set(0, 0, 0); if (turnIn) w.mesh.rotation.y = Math.atan2(-x, -z); w.rot0 = w.mesh.rotation.y; };
   for (const { wins } of stations){
     wins.forEach(w => w.shape(small ? 'tall' : 'wide'));
-    if (xr){ set(wins[0], 1.35, 1.42, -2.39, .94, true); set(wins[1], -1.35, 1.42, -2.39, .94, true); set(wins[2], 0, 2.62, -2.7, 1, false); continue; }
-    if (small){ const s = Math.min(1, half * 2.75 * 2 * .95 / wins[2].w); set(wins[0], 1.23, 1.4, -2.13, 1, true); set(wins[1], -1.23, 1.4, -2.13, 1, true); set(wins[2], 0, 2.18, -2.75, s, false); continue; }
+    if (xr){ set(wins[0], 1.62, 1.42, -WALL, .94, false); set(wins[1], -1.62, 1.42, -WALL, .94, false); set(wins[2], 0, 2.62, -WALL, 1, false); continue; }
+    if (small){ const s = Math.min(1, half * WALL * 2 * .95 / wins[2].w); set(wins[0], 1.62, 1.4, -WALL, 1.16, false); set(wins[1], -1.62, 1.4, -WALL, 1.16, false); set(wins[2], 0, 2.14, -WALL, s, false); continue; }
     // جدار خلف الشاعر: لوحة الشعر فوق، واللوحتان على الجانبين
-    const Z = 2.6, top = EYE - 2 * t * Z * .045 + t * Z, W = half * Z, sv = Math.min(1, W * 2 * .72 / wins[2].w), hv = wins[2].h * sv, ss = Math.min(1, (W - .47) * .98 / wins[0].w);
+    const Z = WALL, top = EYE - 2 * t * Z * .045 + t * Z, W = half * Z, sv = Math.min(1, W * 2 * .72 / wins[2].w), hv = wins[2].h * sv, ss = Math.min(1, (W - .47) * .98 / wins[0].w);
     const y = top - .03 - hv - .02 - wins[0].h * ss / 2, x = Math.min(W * .99 - wins[0].w * ss / 2, 1.75);
     set(wins[2], 0, top - .03 - hv / 2, -Z, sv, false); set(wins[0], x, y, -Z, ss, false); set(wins[1], -x, y, -Z, ss, false);
   }
@@ -142,7 +147,7 @@ function come(st){                                      // ضغطة تقرّبه
   if (zoomed) unzoom(); if (st !== cur()) select(st.i); if (st.near){ st.near = false; audio.pause(); } else play();
 }
 function slide(s, dt){                                  // ينسحب نحو الزائر أو إلى مكانه بخط مستقيم، بلا مشي ولا التفات
-  s.w = reduced ? +s.near : clamp(s.w + (s.near ? dt : -dt) / 1.2); s.body.position.z = FAR + (FZ - FAR) * s.w * s.w * (3 - 2 * s.w);
+  s.w = reduced ? +s.near : clamp(s.w + (s.near ? dt : -dt) / 1.2); s.body.position.z = FAR + (FZ - FAR) * s.w * s.w * (3 - 2 * s.w); s.edge.visible = s.w > 0; s.edge.children[0].material.opacity = s.w * s.w * .75;
 }
 const here = s => s.near && s.w > .97;                  // وصل عند الزائر، فتظهر لوحاته
 function paintHint(){ document.body.classList.toggle('far', !cur().near); const s = cur(), on = !s.near && s.w === 0 && !!s.figure; if ($('hint').hidden === on) $('hint').hidden = !on; if (on && $('hint').dataset.i !== s.p.key){ $('hint').dataset.i = s.p.key; $('hint').textContent = `اضغط على ${s.p.to || s.p.short} ليقترب منك`; } }
@@ -162,7 +167,7 @@ function paintGyro(){ $('gyro').setAttribute('aria-pressed', gyro.on && gyro.rea
 $('gyro').onclick = async () => { if (!gyro.ready){ const r = await gyro.start(); if (r === 'denied') $('gyro').hidden = true; setTimeout(paintGyro, 400); return; } settle(); gyro.toggle(!gyro.on); if (!gyro.on) face(room); paintGyro(); };
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), O = new THREE.Vector3(), D = new THREE.Vector3(), mat = new THREE.Matrix4();
 function target(){
-  const h = ray.intersectObjects([...(panelsOn ? allWins.filter(w => here(w.st)).map(w => w.mesh) : []), ...doors, ...stations.filter(s => s.figure).map(s => s.touch), ...(pill.visible ? [pill] : [])], false)[0]; if (!h) return null;
+  const h = ray.intersectObjects([...(panelsOn ? allWins.filter(w => here(w.st)).map(w => w.mesh) : []), ...doors.filter(d => d.visible), ...stations.filter(s => s.figure).map(s => s.touch), ...(pill.visible ? [pill] : [])], false)[0]; if (!h) return null;
   if (h.object.userData.poet) return { poet: h.object.userData.poet, id: 'p' + h.object.userData.poet.p.key, dist: h.distance };
   if (h.object === pill) return { act: 'show', id: 'show', dist: h.distance };
   if (h.object.userData.door) return { door: h.object.userData.door, id: 'd' + h.object.userData.door, dist: h.distance };
@@ -221,8 +226,8 @@ function gazeStep(dt, xr){
 async function startVR(){
   try {
     const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
-    s.addEventListener('end', () => { reticle.visible = sub3d.visible = pill.visible = false; stations.forEach(s => s.note.visible = false); rig.rotation.y = 0; yaw = cur().yaw; pitch = 0; camera.position.set(0, EYE, 0); setHover(null); setTimeout(layout, 50); });
-    await renderer.xr.setSession(s); place(true); rig.rotation.y = cur().yaw; stations.forEach(s => { s.figure?.lite?.(); s.note.visible = true; }); sub3d.visible = true; pill.visible = !panelsOn; if (!entered) enter(); else if (cur().near) play();
+    s.addEventListener('end', () => { exitDoor.visible = reticle.visible = sub3d.visible = pill.visible = false; stations.forEach(s => s.note.visible = false); rig.rotation.y = 0; yaw = cur().yaw; pitch = 0; camera.position.set(0, EYE, 0); setHover(null); setTimeout(layout, 50); });
+    await renderer.xr.setSession(s); place(true); exitDoor.visible = true; rig.rotation.y = cur().yaw; stations.forEach(s => { s.figure?.lite?.(); s.note.visible = true; }); sub3d.visible = true; pill.visible = !panelsOn; if (!entered) enter(); else if (cur().near) play();
   } catch (e){ console.warn('xr', e); }
 }
 navigator.xr?.isSessionSupported?.('immersive-vr').then(ok => { $('vr').hidden = !ok; if (ok){ const b = $('go').cloneNode(); b.id = 'go-vr'; b.className = 'btn'; b.textContent = 'ادخل بالنظارة'; b.disabled = $('go').disabled; b.onclick = startVR; $('go').after(b); } }).catch(() => {});

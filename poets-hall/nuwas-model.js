@@ -1,8 +1,8 @@
 // مجسّم تخيّلي لأبي نواس: وجه بشوش وخصلتان تتمايلان، بقلنسوة عباسية وقباء زمردي مطرّز، وبيده قلم قصب وكتاب
 // الوحدة: سنتيمتر، والوجه نحو ‎+z، ويمينه نحو ‎-x
 import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
-import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-15';
-import { gauss, EYE, MOUTH, eyeRing, MORPHS, earSDF, trunk, makeArm, openHand, handSDF, handColor, canvasTex, speckle, threads, cloth, envTex, pores, detail, cyl, sculptAll, surfZ, ringAt, creep, rigArm, makeEyes, animate, loadBaked, morphFrom, shapeLids } from './mutanabbi-model.js?v=20261222-15';
+import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-16';
+import { gauss, EYE, MOUTH, eyeRing, MORPHS, earSDF, trunk, makeArm, openHand, handSDF, handColor, canvasTex, speckle, threads, cloth, envTex, pores, detail, cyl, sculptAll, surfZ, ringAt, creep, rigArm, makeEyes, animate, loadBaked, morphFrom, shapeLids } from './mutanabbi-model.js?v=20261222-16';
 
 /* ═════════════ الرأس: وجه ممتلئ مبتسم ═════════════ */
 const HEAD = [0, 157, 2.5], smile = ax => .5 * smooth(.9, 2.9, ax);   // ارتفاع زاويتي الفم
