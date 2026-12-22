@@ -501,6 +501,8 @@
   @media (prefers-reduced-motion:reduce){
     *{transition-duration:.01ms!important;animation:none!important}
   }
+  .hall-link{display:inline-block;font-family:"Reem Kufi";font-weight:600;font-size:17px;color:#FFFBF2;background:#1E3A8A;border-radius:14px;padding:10px 20px;text-decoration:none}
+  .hall-link:hover{background:#2B4FB5}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 <script type="importmap">
@@ -539,6 +541,7 @@
       <button class="sec" data-sec="artifacts" role="tab" aria-selected="true">آثار اللغة</button>
       <button class="sec" data-sec="scholars" role="tab" aria-selected="false">علماء اللغة</button>
       <button class="sec" data-sec="poets" role="tab" aria-selected="false">الشعراء</button>
+      <button class="sec" data-sec="hall" role="tab" aria-selected="false">قاعة الشعراء</button>
       <button class="sec" data-sec="scripts" role="tab" aria-selected="false">الخط العربي</button>
       <button class="sec" data-sec="eras" role="tab" aria-selected="false">عبر العصور</button>
       <button class="sec" data-sec="achievements" role="tab" aria-selected="false">الإنجازات</button>
@@ -1950,7 +1953,7 @@ function paintSection(key){
   setTimeout(() => { bigEl.textContent = BIGWORD[key]; bigEl.classList.remove('swap'); }, reduced ? 0 : 320);
 }
 /* ───────────── الانتقال السينمائي ───────────── */
-const SEC_SUB = { artifacts:'عشرون أثرًا عبر ألف عام', scholars:'الذين حفظوا العربية وقعّدوا قواعدها', poets:'الشعر ديوان العرب', scripts:'جمال الحرف العربي',
+const SEC_SUB = { artifacts:'عشرون أثرًا عبر ألف عام', scholars:'الذين حفظوا العربية وقعّدوا قواعدها', poets:'الشعر ديوان العرب', hall:'قف أمام المتنبي واسمعه يتحدث', scripts:'جمال الحرف العربي',
   eras:'رحلة عبر العصور', achievements:'أثر العربية في العالم', quiz:'اختبر معلوماتك', games:'العب وتعلّم', thanks:'شكر وتقدير' };
 const cineEl = document.getElementById('cine'); let cineT = [];
 function cinema(title, sub, ms = 1500){
@@ -2066,6 +2069,7 @@ tourBtn.onclick = () => tour.on ? stopTour() : startTour();
 
 function doSwitch(key, initial=false){
   if (!initial) SFX.play('whoosh');
+  if (key==='hall'){ if (tour.on) stopTour(); location.href = 'poets-hall/'; return; }
   if (key==='thanks') return openThanks();
   if (key==='games') return openGames();
   if (key==='quiz') return openQuiz();
@@ -2113,6 +2117,7 @@ function openPanel(i){
   const im=document.getElementById('p-img'); im.src=a.photo||''; im.alt=a.title; document.getElementById('p-credit').href=a.page||'https://commons.wikimedia.org';
   document.getElementById('p-verse').innerHTML = a.verse + (a.verse.includes('<small>') ? '' : `<small>— ${a.by}</small>`);
   document.getElementById('p-body').innerHTML = a.body.map(p=>`<p>${p}</p>`).join('');
+  if (a.short.includes('المتنبي')) document.getElementById('p-body').insertAdjacentHTML('beforeend', '<p><a class="hall-link" href="poets-hall/">قف أمامه في قاعة الشعراء واسمعه يتحدث ←</a></p>');
   document.getElementById('p-fact').textContent = a.fact;
   if (!panelOpen){ panel.classList.add('open'); scrim.classList.add('show'); panel.setAttribute('aria-hidden','false'); panelOpen = true;
     setTimeout(()=>document.getElementById('close').focus({preventScroll:true}), 50); }
