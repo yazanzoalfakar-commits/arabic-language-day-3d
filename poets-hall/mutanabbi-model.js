@@ -1,6 +1,6 @@
 // مجسّم تخيّلي للمتنبي بعمامة وعباءة من العصر العباسي. الوحدة: سنتيمتر، والوجه نحو ‎+z، ويمينه نحو ‎-x
 import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
-import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, box, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-12';
+import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, box, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-13';
 
 export const gauss = (a, b = 0) => Math.exp(-(a * a + b * b));
 
@@ -374,7 +374,7 @@ export async function loadBaked(name){
     return out;
   } catch (e){ console.warn('baked', e); return null; }
 }
-export function morphFrom(g, base){ const p = g.attributes.position; g.setAttribute('position', base); addMorphs(g, MORPHS); g.setAttribute('position', p); return g; }
+export function morphFrom(g, base, M = MORPHS){ const p = g.attributes.position; g.setAttribute('position', base); addMorphs(g, M); g.setAttribute('position', p); return g; }
 export function shapeLids(eyes, tone = [.185, .078, .038]){                               // جفن مقوّس بحافة كحل
   const g = eyes[0].lid.geometry.clone(), p = g.attributes.position, C = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++){

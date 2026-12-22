@@ -1,8 +1,8 @@
 // مجسّم تخيّلي لامرئ القيس: فارس شاب من نجد، بشعر طويل وعمامة لها ذؤابة وعباءة مخططة وسيف في غمده
 // الوحدة: سنتيمتر، والوجه نحو ‎+z، ويمينه نحو ‎-x
 import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
-import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-12';
-import { gauss, EYE, MOUTH, eyeRing, MORPHS, trunk, makeArm, openHand, gripHand, GRIP, handSDF, handColor, canvasTex, speckle, threads, cloth, envTex, pores, detail, cyl, sculptAll, surfZ, ringAt, creep, rigArm, makeEyes, animate, loadBaked, morphFrom, shapeLids } from './mutanabbi-model.js?v=20261222-12';
+import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-13';
+import { gauss, EYE, MOUTH, eyeRing, MORPHS, trunk, makeArm, openHand, gripHand, GRIP, handSDF, handColor, canvasTex, speckle, threads, cloth, envTex, pores, detail, cyl, sculptAll, surfZ, ringAt, creep, rigArm, makeEyes, animate, loadBaked, morphFrom, shapeLids } from './mutanabbi-model.js?v=20261222-13';
 
 /* ═════════════ الرأس: وجه أصغر سنًا وأنحف ═════════════ */
 const HEAD = [0, 157, 2.5];
