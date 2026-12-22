@@ -5,24 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>قاعة الشعراء — متحف الضاد</title>
 <meta name="description" content="قاعة الشعراء في متحف الضاد: قف أمام المتنبي وامرئ القيس وأبي نواس وأحمد شوقي واسمع كلًّا منهم يعرّف بنفسه، على الحاسوب والجوال ونظارة الواقع الافتراضي.">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0B1030">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Reem+Kufi:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=El+Messiri:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@500;600&family=Reem+Kufi:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{--gold:#e2b65c;--pale:#f6e6c0;--dim:#b79a63}
+  :root{--gold:#FFB757;--pale:#EEF1F8;--dim:#C3CBE4;--night:#0B1030}
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;background:#000;color:var(--pale);overflow:hidden;font-family:"Amiri",serif}
-  button,a{font-family:"Reem Kufi",sans-serif}
+  html,body{height:100%;background:var(--night);color:var(--pale);overflow:hidden;font-family:"Amiri",serif}
+  button,a{font-family:"IBM Plex Sans Arabic","El Messiri",sans-serif}
   #scene{position:fixed;inset:0;display:block;touch-action:none;cursor:grab;outline:none}
   #scene.drag{cursor:grabbing} #scene.hit{cursor:pointer}
   :focus-visible{outline:2px solid var(--pale);outline-offset:3px}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 20px;border-radius:999px;border:1px solid rgba(226,182,92,.55);
-    background:rgba(16,11,3,.82);color:var(--pale);font-weight:600;font-size:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background .2s,border-color .2s}
-  .btn:hover{background:rgba(66,46,14,.9);border-color:var(--gold)}
-  .btn.main{background:var(--gold);color:#1d1304;border-color:var(--gold)} .btn.main:hover{background:#f0c976}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 20px;border-radius:999px;border:0;
+    background:rgba(11,16,48,.82);color:var(--pale);font-weight:600;font-size:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background .2s,border-color .2s}
+  .btn:hover{background:rgba(30,40,100,.95)} .btn:active{transform:scale(.97)}
+  .btn.main{background:var(--pale);color:var(--night)} .btn.main:hover{background:#fff}
   .btn[hidden]{display:none}
-  .btn[aria-pressed="true"]{border-color:var(--gold);background:rgba(98,68,18,.9)}
+  .btn[aria-pressed="true"]{background:var(--gold);color:var(--night)}
   .btn svg{width:18px;height:18px;flex:none}
 
   #back{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:5}
@@ -42,15 +42,15 @@
   .far .panels,.far #hide{display:none}                 /* لا لوحات قبل وصول الشاعر */
   body.intro .side,body.intro #hud,body.intro #back,body.intro #vr,body.intro #gyro{visibility:hidden}
 
-  #intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;overflow:auto;padding:24px;background:#000;transition:opacity .9s,visibility 0s .9s}
+  #intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;overflow:auto;padding:24px;background:radial-gradient(circle at 50% 45%,rgba(9,13,40,.86),rgba(9,13,40,.45)),url(../museum/night.webp?v=20261222-21) 62% 50%/cover var(--night);transition:opacity .9s,visibility 0s .9s}
   body:not(.intro) #intro{opacity:0;visibility:hidden}
-  .in{width:min(560px,100%);text-align:center}
-  h1{font-family:"Reem Kufi";font-weight:700;font-size:clamp(44px,10vw,76px);line-height:1.25;color:var(--gold)}
+  .in{width:min(620px,100%);text-align:center}
+  h1{font-family:"El Messiri";font-weight:700;font-size:clamp(50px,11vw,104px);line-height:1.2;color:#fff}
   .lead{font-size:clamp(20px,3vw,24px);line-height:1.7;margin:4px 0 26px}
   .how{list-style:none;text-align:right;display:grid;gap:14px;margin:0 auto 30px;width:fit-content;max-width:100%}
   .how li{display:flex;gap:14px;align-items:center;font-size:20px;line-height:1.55}
   .how svg{width:30px;height:30px;flex:none;color:var(--gold)}
-  .in .row{gap:12px} .in .btn{min-height:52px;font-size:18px;padding:10px 30px}
+  .in .row{gap:12px} .in .btn{min-height:58px;font-size:20px;padding:8px 34px;font-family:"El Messiri";font-weight:700}
   #go:disabled{opacity:.75;cursor:progress}
   .quiet{display:inline-block;margin-top:20px;color:var(--dim);font-size:16px;padding:8px}
   #src{color:var(--dim);font-size:16px;line-height:1.7} #src summary{cursor:pointer;padding:8px} #src ul{list-style:none} #src a{font-family:inherit;color:var(--gold)}
