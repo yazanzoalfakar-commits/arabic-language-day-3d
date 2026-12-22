@@ -1,4 +1,8 @@
-// ينحت أجزاء المجسّم في الخلفية كي لا تتجمد الصفحة
-import { SHAPES } from './mutanabbi-model.js';
-onmessage = e => { const o = SHAPES[e.data](); postMessage({ name: e.data, o }, Object.values(o).map(a => a.buffer)); };
+// ينحت أجزاء المجسّمات في الخلفية كي لا تتجمد الصفحة
+const MODELS = { mutanabbi: './mutanabbi-model.js', imru: './imru-model.js' };
+onmessage = async e => {
+  const { mod, name } = e.data;
+  try { const { SHAPES } = await import(MODELS[mod] + self.location.search), o = SHAPES[name](); postMessage({ name, o }, Object.values(o).map(a => a.buffer)); }
+  catch (err){ postMessage({ fail: String(err) }); }
+};
 postMessage({ ready: true });

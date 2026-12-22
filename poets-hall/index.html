@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>قاعة الشعراء — متحف الضاد</title>
-<meta name="description" content="قاعة الشعراء في متحف الضاد: قف أمام المتنبي واسمعه يعرّف بنفسه، على الحاسوب والجوال ونظارة الواقع الافتراضي.">
+<meta name="description" content="قاعة الشعراء في متحف الضاد: قف أمام المتنبي وامرئ القيس واسمع كلًّا منهما يعرّف بنفسه، على الحاسوب والجوال ونظارة الواقع الافتراضي.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,7 +36,10 @@
   .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
   #gyro{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));z-index:5}
   #vr:not([hidden]) ~ #gyro{top:calc(max(14px,env(safe-area-inset-top)) + 56px)}
-  body.intro #hud,body.intro #back,body.intro #vr,body.intro #gyro{visibility:hidden}
+  .side{position:fixed;z-index:5;direction:ltr;bottom:max(84px,calc(env(safe-area-inset-bottom) + 84px));font-size:18px} #to-right{right:max(14px,env(safe-area-inset-right))} #to-left{left:max(14px,env(safe-area-inset-left))}
+  @media (max-width:1100px){ .side{bottom:220px} .zoom .side{visibility:hidden} }
+  @media (max-height:480px){ .side{bottom:50%} }
+  body.intro .side,body.intro #hud,body.intro #back,body.intro #vr,body.intro #gyro{visibility:hidden}
 
   #intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;overflow:auto;padding:24px;background:#000;transition:opacity .9s,visibility 0s .9s}
   body:not(.intro) #intro{opacity:0;visibility:hidden}
@@ -58,19 +61,23 @@
 <!-- غيّر رقم v في كل نشر كي يصل التعديل إلى الزوار فورًا -->
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/",
-  "./poets.js": "./poets.js?v=20261222-4",
-  "./panels.js": "./panels.js?v=20261222-4",
-  "./gyro.js": "./gyro.js?v=20261222-4",
-  "./mutanabbi-model.js": "./mutanabbi-model.js?v=20261222-4",
-  "./sculpt.js": "./sculpt.js?v=20261222-4" } }
+  "./poets.js": "./poets.js?v=20261222-5",
+  "./panels.js": "./panels.js?v=20261222-5",
+  "./gyro.js": "./gyro.js?v=20261222-5",
+  "./imru-model.js": "./imru-model.js?v=20261222-5",
+  "./mutanabbi-model.js": "./mutanabbi-model.js?v=20261222-5",
+  "./sculpt.js": "./sculpt.js?v=20261222-5" } }
 </script>
 </head>
 <body class="intro">
-<canvas id="scene" tabindex="0" aria-label="غرفة ثلاثية الأبعاد فيها مجسّم تخيّلي للشاعر وثلاث نوافذ"></canvas>
+<canvas id="scene" tabindex="0" aria-label="غرفة ثلاثية الأبعاد فيها مجسّمان تخيّليان للمتنبي وامرئ القيس، ولكل شاعر ثلاث لوحات"></canvas>
 
 <a class="btn" id="back" href="../#poets">العودة إلى المتحف</a>
 <button class="btn" id="vr" hidden>ادخل بالنظارة</button>
 <button class="btn" id="gyro" aria-pressed="false" hidden>حركة الجهاز</button>
+
+<button class="btn side" id="to-right" hidden><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+<button class="btn side" id="to-left" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button>
 
 <div id="hud">
   <p id="note">صورة تخيلية</p>
@@ -82,10 +89,8 @@
     <button class="btn" data-win="2" aria-pressed="false">من شعره</button>
   </div>
   <div class="row" role="group" aria-label="التحكم">
-    <button class="btn" id="prev" hidden>الغرفة السابقة</button>
     <button class="btn main" id="play"></button>
     <button class="btn" id="hide" aria-pressed="false">إخفاء اللوحات</button>
-    <button class="btn" id="next" hidden>الغرفة التالية</button>
   </div>
   </div>
 </div>
@@ -93,11 +98,11 @@
 <main id="intro">
   <div class="in">
     <h1>قاعة الشعراء</h1>
-    <p class="lead">قف أمام الشاعر واسمعه يعرّف بنفسه</p>
+    <p class="lead">المتنبي أمامك، وامرؤ القيس على يمينك</p>
     <ul class="how">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg><span>اسحب الشاشة لتنظر حولك، أو حرّك الجوال والآيباد فيتحرك المشهد معك.</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11c0-4 4-6 7-8 3 2 7 4 7 8v10z"/><path d="M12 3v18M5 13h14"/></svg><span>انظر إلى اللوحة لحظة، أو اضغط عليها، فتُفتح. واضغط مرة أخرى لتقترب منها.</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>ارفع الصوت، فالشاعر سيتحدث إليك.</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>ارفع الصوت. ومن تلتفت إليه من الشعراء يتحدث إليك.</span></li>
     </ul>
     <div class="row"><button class="btn main" id="go" disabled>جارٍ تجهيز القاعة…</button></div>
     <p id="err" role="alert" hidden></p>
@@ -105,6 +110,6 @@
     <details id="src"><summary>مصادر الصور</summary><ul></ul></details>
   </div>
 </main>
-<script type="module" src="hall.js?v=20261222-4"></script>
+<script type="module" src="hall.js?v=20261222-5"></script>
 </body>
 </html>
