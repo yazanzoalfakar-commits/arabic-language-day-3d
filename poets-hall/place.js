@@ -2,7 +2,7 @@
 // الثابت منها أشكال خفيفة عليها صورة مرسومة من موضع عين الزائر، والمتحرك (القافلة والنخيل والفوانيس...) مجسّمات حقيقية
 import * as THREE from 'three';
 
-const EYE = new THREE.Vector3(0, 1.42, 0), V = '?v=20261222-19', TAU = Math.PI * 2;
+const EYE = new THREE.Vector3(0, 1.42, 0), V = '?v=20261222-20', TAU = Math.PI * 2;
 const COURT = [-90, 32], LAND = [-12, 28];              // حدود كل صورة بالدرجات فوق الأفق وتحته
 const FIRE = new THREE.Vector3(4.1, .1, -4.1), BOOK = new THREE.Vector3(4.1, .5, 4.1), DAD = new THREE.Vector3(-4.2, 2.1, -4.2);
 
@@ -25,8 +25,8 @@ async function picture(url, repeat){
   const t = await new THREE.TextureLoader().loadAsync(url); t.colorSpace = THREE.NoColorSpace; t.wrapS = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = 4; return t;
 }
 
-export async function createPlace({ scene, renderer, light, reduced }){
-  const big = !light && renderer.capabilities.maxTextureSize >= 8192, s = big ? '' : '-lite';
+export async function createPlace({ scene, renderer, light, sharp, reduced }){
+  const big = (!light || sharp) && renderer.capabilities.maxTextureSize >= 8192, s = big ? '' : '-lite';
   const [geo, court, land, sky] = await Promise.all([unpack('place.bin.gz' + V), picture(`place-court${s}.webp` + V, true), picture(`place-land${s}.webp` + V, true), picture('place-sky.webp' + V, true)]);
   const root = new THREE.Group(); root.visible = false; scene.add(root); const time = { value: 0 }, poets = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) };
 

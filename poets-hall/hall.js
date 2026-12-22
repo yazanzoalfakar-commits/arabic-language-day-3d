@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { POETS } from './poets.js';
 import { Win, loadImages, ACT, GOLD, PALE, wrap, put, arch } from './panels.js';
 import { createGyro } from './gyro.js';
-import { createPlace } from './place.js?v=20261222-19';
+import { createPlace } from './place.js?v=20261222-20';
 
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -13,7 +13,9 @@ const canvas = $('scene');
 
 /* ───── المشهد: ساحة عربية في الصحراء (place.js)، وفيها الشعراء والنوافذ ───── */
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-const coarse = matchMedia('(pointer: coarse)').matches; let ratio = Math.min(devicePixelRatio, coarse ? 1.75 : 1.5); renderer.setPixelRatio(ratio); renderer.setClearColor(0x000000, 1);
+// نظارة ميتا أو بيكو أو آبل (سفاري آبل فيجن يعرّف نفسه كجهاز ماك، لكن فيه WebXR)
+const UA = navigator.userAgent, apple = 'xr' in navigator && /Macintosh/.test(UA) && !/Chrome/.test(UA), headset = apple || /OculusBrowser|Quest|Pico|Wolvic/i.test(UA);
+const coarse = headset || matchMedia('(pointer: coarse)').matches; let ratio = Math.min(devicePixelRatio, coarse ? 1.75 : 1.5); renderer.setPixelRatio(ratio); renderer.setClearColor(0x000000, 1);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor');
@@ -164,7 +166,7 @@ function face(i){ settle(); zoomed = null; turn = { y: yaw + wrapPi(stations[i].
 function paintSides(){ for (const [id, st] of [['to-right', stations[room + 1]], ['to-left', stations[room - 1]]]){ const b = $(id); b.hidden = !st; if (st){ b.querySelector('span').textContent = st.p.short; b.onclick = () => face(st.i); } } }
 async function leave(){ if (busy) return; busy = true; audio.pause(); veilTo = 1; await pause(900); await renderer.xr.getSession()?.end().catch(() => {}); location.href = '../#poets'; }
 function act(a, w){
-  if (a === 'open'){ w.setOpen(true); talk(w); } else if (a === 'zoom'){ if (zoomed === w) unzoom(); else { talk(w); focusWin(w); } } else if (a === 'play' && w) talk(w); else if (a === 'hide') showPanels(false); else if (a === 'show') showPanels(true); else if (a === 'play') play(); else if (a === 'stop') stop();
+  if (a === 'open'){ w.setOpen(true); talk(w); } else if (a === 'zoom'){ if (zoomed === w) unzoom(); else { talk(w); if (!renderer.xr.isPresenting) focusWin(w); } } else if (a === 'play' && w) talk(w); else if (a === 'hide') showPanels(false); else if (a === 'show') showPanels(true); else if (a === 'play') play(); else if (a === 'stop') stop();
 }
 /* ───── النظر بالسحب والضغط ───── */
 const UP = .075;                                         // وهو بعيد: نظرة أعلى قليلًا ليظهر اسمه على البوابة
@@ -180,7 +182,7 @@ function target(){
   if (h.object.userData.poet) return { poet: h.object.userData.poet, id: 'p' + h.object.userData.poet.p.key, dist: h.distance };
   if (h.object === pill) return { act: 'show', id: 'show', dist: h.distance };
   if (h.object.userData.door) return { door: h.object.userData.door, id: 'd' + h.object.userData.door, dist: h.distance };
-  const w = h.object.userData.win, a = w.hit(h.uv); if (a === 'zoom' && renderer.xr.isPresenting) return null; return a ? { win: w, act: a, id: w.st.p.key + w.i + a, dist: h.distance } : null;
+  const w = h.object.userData.win, a = w.hit(h.uv); return a ? { win: w, act: a, id: w.st.p.key + w.i + a, dist: h.distance } : null;
 }
 function fire(t){ if (!t || busy) return; if (t.door) leave(); else if (t.poet) come(t.poet); else act(t.act, t.win); }
 function setHover(t){
@@ -217,43 +219,63 @@ $('play').onclick = () => playing ? stop() : play();
 
 /* ───── نظارة الواقع الافتراضي ───── */
 const reticle = new THREE.Mesh(new THREE.RingGeometry(.011, .017, 32), new THREE.MeshBasicMaterial({ color: '#ffe3a0', transparent: true, depthTest: false, toneMapped: false })); reticle.renderOrder = 90; reticle.visible = false; scene.add(reticle);
-const hands = [0, 1].map(i => {
+function fromHand(c){ mat.identity().extractRotation(c.matrixWorld); ray.ray.origin.setFromMatrixPosition(c.matrixWorld); ray.ray.direction.set(0, 0, -1).applyMatrix4(mat); return target(); }
+// أربعة مداخل لا اثنان: نظارة آبل تضيف مدخلًا مؤقتًا مع كل قرصة بالإصبعين، غير اليدين
+const hands = [0, 1, 2, 3].map(i => {
   const c = renderer.xr.getController(i), l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -3)]), new THREE.LineBasicMaterial({ color: '#e2b65c', transparent: true, opacity: .5 })); l.visible = false; c.add(l);
+  c.userData.line = l;
   c.addEventListener('connected', e => { l.visible = e.data.targetRayMode === 'tracked-pointer'; }); c.addEventListener('disconnected', () => { l.visible = false; });
-  c.addEventListener('select', () => { mat.identity().extractRotation(c.matrixWorld); ray.ray.origin.setFromMatrixPosition(c.matrixWorld); ray.ray.direction.set(0, 0, -1).applyMatrix4(mat); fire(target()); gazed = hover?.id; });
+  c.addEventListener('select', () => { const h = fromHand(c); fire(h); if (h) gazed = h.id; });
   rig.add(c); return c;
 });
 let gaze = 0, gazed = null;                             // نظرة ثابتة تفتح النافذة أو تضغط الزر
 function gazeStep(dt, xr){
-  const cam = xr ? renderer.xr.getCamera() : camera; O.setFromMatrixPosition(cam.matrixWorld); D.set(0, 0, -1).transformDirection(cam.matrixWorld); ray.ray.origin.copy(O); ray.ray.direction.copy(D);
-  let t = target(); if ((!xr && t && t.act !== 'open') || t?.poet?.near) t = null;   // خارج النظارة: النظر يفتح النوافذ فقط
-  if (xr){ setHover(t); reticle.visible = true; const r = t ? t.dist - .03 : 1.8; reticle.position.copy(O).addScaledVector(D, r); reticle.lookAt(O); reticle.scale.setScalar(r * (t ? 1.4 : 1)); }
+  let aimed = null, pointing = false;                   // شعاع اليد: يطول حتى ما يشير إليه
+  if (xr) for (const c of hands) if (c.visible && c.userData.line.visible){ const h = fromHand(c); pointing = true; c.userData.line.scale.z = (h ? h.dist : 3) / 3; aimed ||= h; }
+  const cam = camera; O.setFromMatrixPosition(cam.matrixWorld); D.set(0, 0, -1).transformDirection(cam.matrixWorld); ray.ray.origin.copy(O); ray.ray.direction.copy(D);
+  let t = target(); if ((!xr && t && t.act !== 'open') || t?.poet?.near || t?.act === 'zoom' || (pointing && t && !t.poet && t.act !== 'open')) t = null;   // خارج النظارة: النظر يفتح النوافذ فقط
+  if (xr){ setHover(aimed || t); reticle.visible = !pointing || !!t; const r = t ? t.dist - .03 : 1.8; reticle.position.copy(O).addScaledVector(D, r); reticle.lookAt(O); reticle.scale.setScalar(r * (t ? 1.4 : 1)); }
   if (!t){ if (gaze) allWins.forEach(w => { if (w.dwell){ w.dwell = 0; w.dirty = true; } }); gaze = 0; gazed = null; return; }
   if (gazed === t.id) return; if (gazeStep.id !== t.id){ gazeStep.id = t.id; gaze = 0; }
-  gaze += dt / (t.act === 'open' ? 1.1 : 1.8); if (t.win){ t.win.dwell = clamp(gaze); t.win.dirty = true; } if (gaze >= 1){ gazed = t.id; gaze = 0; if (t.win){ t.win.dwell = 0; } fire(t); }
+  gaze += dt / (t.act === 'open' ? 1.1 : t.door ? 3 : 1.8); if (t.win){ t.win.dwell = clamp(gaze); t.win.dirty = true; } if (gaze >= 1){ gazed = t.id; gaze = 0; if (t.win){ t.win.dwell = 0; } fire(t); }
 }
+// في النظارة تُرسم القاعة مرتين، لكل عين مرة: الشاعر البعيد يكفيه أقل من نصف شعر لحيته، والفرق لا يُرى من بعيد
+function thin(s, far){
+  if (s.thin === far) return; s.thin = far; s.fur ||= (() => { const a = []; s.figure.root.traverse(o => { const g = o.geometry; if (o.isMesh && Number.isFinite(g.drawRange.count)) a.push([g, g.drawRange.count]); }); return a; })();
+  for (const [g, n] of s.fur) g.setDrawRange(0, far ? Math.floor(n * .45 / 72) * 72 : n);
+}
+// يضع الزائر في وسط الساحة ووجهه إلى الشاعر، أينما وقف وأينما التفت في الواقع
+let centre = 0;
+function recentre(){
+  const p = camera.position; D.set(0, 0, -1).applyQuaternion(camera.quaternion); rig.rotation.y = cur().yaw - Math.atan2(-D.x, -D.z);
+  rig.position.set(-p.x, 0, -p.z).applyAxisAngle(rig.up, rig.rotation.y); if (p.y < .9 || p.y > 2.1) rig.position.y = EYE - p.y; veilTo = 0;      // ارتفاع غير معقول: النظارة لا تعرف مكان الأرض
+}
+function unlock(){ audio.play().catch(() => {}); audio.pause(); }      // سفاري لا يسمح بالصوت لاحقًا إلا إذا بدأ مرة من ضغطة
 async function startVR(){
   try {
-    const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
-    s.addEventListener('end', () => { exitDoor.visible = reticle.visible = sub3d.visible = pill.visible = false; stations.forEach(s => s.note.visible = false); rig.rotation.y = 0; yaw = cur().yaw; pitch = 0; camera.position.set(0, EYE, 0); setHover(null); setTimeout(layout, 50); });
-    await renderer.xr.setSession(s); place(true); exitDoor.visible = true; rig.rotation.y = cur().yaw; stations.forEach(s => { s.figure?.lite?.(); s.note.visible = true; }); sub3d.visible = true; pill.visible = !panelsOn; if (!entered) enter(); else if (cur().near) play();
-  } catch (e){ console.warn('xr', e); }
+    unlock(); const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: apple ? ['local-floor'] : ['local-floor', 'bounded-floor', 'hand-tracking'] });
+    let held = false; s.addEventListener('visibilitychange', () => { if (s.visibilityState === 'hidden'){ held = playing; audio.pause(); } else if (held && s.visibilityState === 'visible'){ held = false; play(); } });      // خلع النظارة يوقف الكلام
+    s.addEventListener('end', () => { exitDoor.visible = reticle.visible = sub3d.visible = pill.visible = false; stations.forEach(s => s.figure && thin(s, false)); stations.forEach(s => s.note.visible = false); rig.rotation.y = 0; rig.position.set(0, 0, 0); veilTo = 0; audio.pause(); yaw = cur().yaw; pitch = 0; camera.position.set(0, EYE, 0); setHover(null); setTimeout(layout, 50); });
+    zoomed = turn = null; markWin(); veil.material.opacity = veilTo = 1; await renderer.xr.setSession(s); renderer.xr.setFoveation(1); renderer.xr.getReferenceSpace()?.addEventListener('reset', () => { centre = 3; }); place(true); exitDoor.visible = true; rig.rotation.y = cur().yaw; stations.forEach(s => { s.figure?.lite?.(); s.note.visible = true; }); sub3d.visible = true; pill.visible = !panelsOn; if (!entered) enter(true); else if (cur().near) play(); veilTo = 1; centre = 3; avg = 1 / 72; tickN = 0;
+  } catch (e){ console.warn('xr', e); renderer.xr.getSession()?.end().catch(() => {}); veil.material.opacity = veilTo = entered ? 0 : 1; if (!entered){ $('err').hidden = false; $('err').textContent = 'تعذّر الدخول بالنظارة. اسمح للمتصفح بالواقع الافتراضي ثم حاول مرة أخرى.'; } }
 }
-navigator.xr?.isSessionSupported?.('immersive-vr').then(ok => { $('vr').hidden = !ok; if (ok){ const b = $('go').cloneNode(); b.id = 'go-vr'; b.className = 'btn'; b.textContent = 'ادخل بالنظارة'; b.disabled = $('go').disabled; b.onclick = startVR; $('go').after(b); } }).catch(() => {});
+navigator.xr?.isSessionSupported?.('immersive-vr').then(ok => { $('vr').hidden = !ok; if (ok){ const b = $('go').cloneNode(); b.id = 'go-vr'; b.className = 'btn'; b.textContent = 'ادخل بالنظارة'; b.disabled = $('go').disabled; b.onclick = startVR; if (headset){ b.className = 'btn main'; $('go').classList.remove('main'); $('go').before(b); } else $('go').after(b); } }).catch(() => {});
 $('vr').onclick = startVR;
+if (headset) ['حرّك رأسك لتنظر حولك في كل اتجاه.', 'انظر إلى الشاعر لحظة، فيقترب منك ويتحدث وتظهر لوحاته.', 'انظر إلى اللوحة لحظة، أو أشر إليها بيدك واضغط، فتُفتح ويحدّثك عنها.'].forEach((s, i) => { const li = document.querySelectorAll('.how li')[i], n = li && [...li.childNodes].findLast(n => n.textContent.trim() && n.nodeName !== 'svg'); if (n) n.textContent = s; });
 
 /* ───── الإقلاع ───── */
 for (const i of POETS.flatMap(p => p.panels).flatMap(s => s.images)){          // قائمة مصادر الصور ورخصها
   const li = document.createElement('li'), a = document.createElement('a'); a.href = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(i.file.replaceAll(' ', '_')); a.target = '_blank'; a.rel = 'noopener'; a.textContent = i.caption; li.append(a, ` (${i.credit}، ${i.license})`); document.querySelector('#src ul').append(li);
 }
-function enter(){ entered = true; document.body.classList.remove('intro'); veilTo = 0; canvas.focus({ preventScroll: true });
-  if (light) gyro.start().then(r => { if (r === 'retry') $('gyro').hidden = false; setTimeout(paintGyro, 400); });
+function enter(vr){ entered = true; document.body.classList.remove('intro'); veilTo = 0; canvas.focus({ preventScroll: true });
+  if (vr !== true) unlock(); if (light && !headset) gyro.start().then(r => { if (r === 'retry') $('gyro').hidden = false; setTimeout(paintGyro, 400); });
 }
 $('go').onclick = enter;
 let tickN = 0, avg = 1 / 60, near = null, stay = 0, glow = 1; renderer.shadowMap.autoUpdate = false;
 const QUIET = { open: 0, bright: 0, talking: false }, clock = new THREE.Clock(), viewer = new THREE.Vector3();
 function frame(){
   const dt = Math.min(clock.getDelta(), .2), t = clock.elapsedTime, xr = renderer.xr.isPresenting;
+  if (xr && centre && !--centre) recentre();
   if (!xr){
     if (turn){ const k = 1 - Math.exp(-dt * 4); yaw += (turn.y - yaw) * k; pitch += (turn.p - pitch) * k; if (Math.abs(turn.y - yaw) + Math.abs(turn.p - pitch) < .003) turn = null; }
     else if (!drag && Math.abs(vy) > 1e-4){ yaw += vy; vy *= Math.exp(-dt * 6); }
@@ -261,9 +283,9 @@ function frame(){
     gyro.step(dt); camera.rotation.set(clamp(pitch + gyro.pitch, -1.2, 1.2), yaw + gyro.yaw, 0);
   }
   veil.material.opacity += (veilTo - veil.material.opacity) * (1 - Math.exp(-dt * 4.5)); veil.visible = veil.material.opacity > .004;
-  (xr ? renderer.xr.getCamera() : camera).getWorldPosition(viewer);
+  camera.getWorldPosition(viewer);                      // كاميرا المشهد لا كاميرا النظارة الداخلية: هذه تعرف دوران القاعة حول الزائر
   // من أمام الزائر الآن؟ عليه تقع الإضاءة، وإذا ثبت النظر عليه بدأ الكلام
-  let Y = yaw + gyro.yaw; if (xr){ D.set(0, 0, -1).transformDirection(renderer.xr.getCamera().matrixWorld); Y = Math.atan2(-D.x, -D.z); }
+  let Y = yaw + gyro.yaw; if (xr){ D.set(0, 0, -1).transformDirection(camera.matrixWorld); Y = Math.atan2(-D.x, -D.z); }
   const off = s => Math.abs(wrapPi(Y - s.yaw)), n = stations.reduce((a, b) => off(b) < off(a) - (a === near ? .03 : 0) ? b : a, near || stations[0]), gap = off(n);
   const glowTo = (1 - .75 * THREE.MathUtils.smoothstep(gap, Math.min(.62, STEP * .465), Math.min(.78, STEP * .54))) * (hover?.poet === n ? 1.3 : 1);   // يزداد ضوؤه إذا مرّ المؤشر عليه
   let fresh = false; if (n !== near){ near = n; lampPivot.rotation.y = n.yaw; glow = .25; fresh = true; } for (const s of stations) slide(s, dt); lamps.position.z = n.body.position.z - FZ; paintHint(); glow += (glowTo - glow) * (1 - Math.exp(-dt * 7)); for (const l of lamps.children) if (l.isLight) l.intensity = l.userData.power * glow;
@@ -273,12 +295,14 @@ function frame(){
   if (!xr) $('note').style.opacity = off(cur()) < .3 && !zoomed ? 1 : 0;
   const side = xr ? 1.5 : Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) + .25; follow();
   for (const s of stations) if (s.figure){ s.figure.root.visible = off(s) < side || s.warm > 0; if (s.warm) s.warm--; if (s.figure.root.visible) s.figure.update(t, dt, s === cur() ? sample() : QUIET, viewer, reduced); }
+  if (xr) for (const s of stations) if (s.figure) thin(s, s.w === 0);
   if (entered && !busy) gazeStep(dt, xr);
   allWins.forEach(w => { w.update(dt, t, w.st.p); if (!xr){ const m = w.mesh, to = zoomed === w ? Math.atan2(-m.position.x, -m.position.z) : w.rot0; m.rotation.y += (to - m.rotation.y) * (1 - Math.exp(-dt * 4)); } });
   const moving = stations.some(s => s.w > 0 && s.w < 1); if (entered && !busy) drawPanels(moving);
   // الظل يُرسم كل ثلاثة إطارات تخفيفًا على الجوال والنظارة، لكن موضعه يتبع الشاعر في كل إطار وإلا ظهرت عليه خطوط سوداء وهو يتحرك
-  tickN++; const redraw = fresh || n.warm > 0 || tickN % (xr || light || slow ? 3 : 1) === 0; renderer.shadowMap.needsUpdate = redraw; if (!redraw){ lampPivot.updateMatrixWorld(true); caster.shadow.updateMatrices(caster); }
+  tickN++; const redraw = fresh || n.warm > 0 || tickN % (xr && slow ? 6 : xr || light || slow ? 3 : 1) === 0; renderer.shadowMap.needsUpdate = redraw; if (!redraw){ lampPivot.updateMatrixWorld(true); caster.shadow.updateMatrices(caster); }
   if (entered && !xr && !slow){ if (dt < .12) avg += (dt - avg) * .03; if (tickN > 90 && avg > 1 / 45 && !moving){ if (ratio > 1){ ratio = Math.max(1, ratio - .25); renderer.setPixelRatio(ratio); } else { slow = true; court?.lite(); stations.forEach(s => s.figure?.lite?.()); } tickN = 0; avg = 1 / 60; } }   // جهاز بطيء: تخف الدقة درجة درجة، لا دفعة واحدة
+  if (xr && !slow && dt < .12){ avg += (dt - avg) * .02; if (tickN > 300 && avg > 1 / 55){ slow = true; court?.lite(); } }      // نظارة أضعف: تُخفى الأشياء الدقيقة فقط
   court?.update(dt, stations, glow, n, Y);
   renderer.render(scene, camera);
 }
@@ -287,7 +311,7 @@ function frame(){
     await Promise.race([Promise.all(['700 60px "Reem Kufi"', '600 60px "Reem Kufi"', '400 40px Amiri', '700 100px Amiri'].map(f => document.fonts.load(f, 'ضاد'))), pause(4000)]);
     for (const s of stations){ s.note = label('صورة تخيلية', .62, '400 84px Amiri', '#e8cf9b', 512, 128); s.note.position.set(0, .5, .62); s.note.visible = false; s.body.add(s.note); s.call = label('انظر إليّ لأقترب منك', 1.7, '700 84px Amiri', '#ffe3a0', 900, 140); s.call.position.set(0, 1.95, 0); s.call.visible = false; s.body.add(s.call); }
     sub3d = label('', 1.7, '400 58px Amiri', '#fff3d6', 1300, 260); sub3d.position.set(0, .82, -1.62); sub3d.lookAt(0, 1.5, 0); sub3d.visible = false; sub3d.renderOrder = 5;
-    room = Math.max(0, POETS.findIndex(p => '#' + p.key === location.hash)); yaw = cur().yaw; cur().g.add(sub3d, pill); layout(); paintDoors(); paintSides(); paintPlay(); setAudio(cur()); const ground = createPlace({ scene, renderer, light, reduced }).then(p => { court = p; p.root.visible = true; }).catch(e => console.warn('place', e)); await loadStation(cur(), k => { $('go').textContent = `جارٍ تجهيز القاعة… ${Math.round(k * 100).toLocaleString('ar-EG')}٪`; });
+    room = Math.max(0, POETS.findIndex(p => '#' + p.key === location.hash)); yaw = cur().yaw; cur().g.add(sub3d, pill); layout(); paintDoors(); paintSides(); paintPlay(); setAudio(cur()); const ground = createPlace({ scene, renderer, light, sharp: headset, reduced }).then(p => { court = p; p.root.visible = true; }).catch(e => console.warn('place', e)); await loadStation(cur(), k => { $('go').textContent = `جارٍ تجهيز القاعة… ${Math.round(k * 100).toLocaleString('ar-EG')}٪`; });
     await ground; await renderer.compileAsync(scene, camera); cur().wins.forEach(w => { w.draw(w.st.p); paint(w, false); }); looping = true; renderer.setAnimationLoop(frame);
     for (const b of [$('go'), $('go-vr')]) if (b) b.disabled = false; $('go').textContent = 'ادخل القاعة'; $('go').focus({ preventScroll: true });
     for (const s of stations) if (!s.figure) await loadStation(s).catch(e => console.warn('figure', e));      // بقية الشعراء بعد ظهور زر الدخول
