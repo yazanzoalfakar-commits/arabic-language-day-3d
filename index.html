@@ -1953,7 +1953,7 @@ function paintSection(key){
   setTimeout(() => { bigEl.textContent = BIGWORD[key]; bigEl.classList.remove('swap'); }, reduced ? 0 : 320);
 }
 /* ───────────── الانتقال السينمائي ───────────── */
-const SEC_SUB = { artifacts:'عشرون أثرًا عبر ألف عام', scholars:'الذين حفظوا العربية وقعّدوا قواعدها', poets:'الشعر ديوان العرب', hall:'قف أمام المتنبي واسمعه يتحدث', scripts:'جمال الحرف العربي',
+const SEC_SUB = { artifacts:'عشرون أثرًا عبر ألف عام', scholars:'الذين حفظوا العربية وقعّدوا قواعدها', poets:'الشعر ديوان العرب', hall:'قف أمام المتنبي وامرئ القيس واسمعهما', scripts:'جمال الحرف العربي',
   eras:'رحلة عبر العصور', achievements:'أثر العربية في العالم', quiz:'اختبر معلوماتك', games:'العب وتعلّم', thanks:'شكر وتقدير' };
 const cineEl = document.getElementById('cine'); let cineT = [];
 function cinema(title, sub, ms = 1500){
@@ -2117,7 +2117,7 @@ function openPanel(i){
   const im=document.getElementById('p-img'); im.src=a.photo||''; im.alt=a.title; document.getElementById('p-credit').href=a.page||'https://commons.wikimedia.org';
   document.getElementById('p-verse').innerHTML = a.verse + (a.verse.includes('<small>') ? '' : `<small>— ${a.by}</small>`);
   document.getElementById('p-body').innerHTML = a.body.map(p=>`<p>${p}</p>`).join('');
-  if (a.short.includes('المتنبي')) document.getElementById('p-body').insertAdjacentHTML('beforeend', '<p><a class="hall-link" href="poets-hall/">قف أمامه في قاعة الشعراء واسمعه يتحدث ←</a></p>');
+  const inHall = { 'المتنبي': '', 'امرؤ القيس': '#imru' }[a.short]; if (inHall !== undefined) document.getElementById('p-body').insertAdjacentHTML('beforeend', '<p><a class="hall-link" href="poets-hall/' + inHall + '">قف أمامه في قاعة الشعراء واسمعه يتحدث ←</a></p>');
   document.getElementById('p-fact').textContent = a.fact;
   if (!panelOpen){ panel.classList.add('open'); scrim.classList.add('show'); panel.setAttribute('aria-hidden','false'); panelOpen = true;
     setTimeout(()=>document.getElementById('close').focus({preventScroll:true}), 50); }
