@@ -18,11 +18,11 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor');
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(56, 1, .05, 40);
-const EYE = 1.42, FZ = -1.9;                           // ارتفاع نظر الزائر وبُعد الشاعر
+const EYE = 1.42, FZ = -1.9, FAR = -5.6;                           // ارتفاع نظر الزائر، وموقف الشاعر قريبًا وبعيدًا
 const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
 camera.position.y = EYE; camera.rotation.order = 'YXZ';
 
-const lamps = new THREE.Group(); scene.add(lamps);         // إضاءة واحدة تنتقل إلى الشاعر الذي ينظر إليه الزائر
+const lampPivot = new THREE.Group(), lamps = new THREE.Group(); lampPivot.add(lamps); scene.add(lampPivot);         // إضاءة واحدة تنتقل إلى الشاعر الذي ينظر إليه الزائر
 function spot(color, power, pos, at, angle, shadow){
   const l = new THREE.SpotLight(color, power, 0, angle, .85, 2); l.position.set(...pos); l.target.position.set(...at); l.userData.power = power; lamps.add(l, l.target);
   if (shadow){ l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.camera.near = .6; l.shadow.camera.far = 6; l.shadow.bias = -.0006; l.shadow.normalBias = .006; l.shadow.radius = 4; }
@@ -35,7 +35,9 @@ scene.add(new THREE.HemisphereLight('#ffdcae', '#2a1604', .1));
 
 let panelsOn = true;
 const stations = POETS.map((p, i) => {                 // ركن لكل شاعر: مجسّمه ولوحاته وموضع كلامه
-  const g = new THREE.Group(), st = { p, i, g, yaw: -i * STEP, figure: null, warm: 0, env: null, url: p.audio, t: 0, done: false, opened: 0 }; g.rotation.y = st.yaw; scene.add(g);
+  const g = new THREE.Group(), st = { p, i, g, yaw: -i * STEP, figure: null, warm: 0, env: null, url: p.audio, t: 0, done: false, opened: 0, near: false, w: 0, face: 0, step: 0, amp: 0 }; g.rotation.y = st.yaw; scene.add(g);
+  st.body = new THREE.Group(); st.body.position.z = FAR; g.add(st.body);       // يحمل المجسّم ويمشي به
+  st.touch = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 1.76, 12)); st.touch.position.y = .88; st.touch.visible = false; st.touch.userData.poet = st; st.body.add(st.touch);
   st.wins = [0, 1, 2].map(k => { const w = new Win(k, { reduced, playing: () => playing && room === i, shown: () => panelsOn }); w.st = st; g.add(w.mesh); return w; }); return st;
 });
 const cur = () => stations[room], allWins = stations.flatMap(s => s.wins);
@@ -100,11 +102,11 @@ async function analyse(st){                             // مرة واحدة: ق
 function sample(){ const env = cur().env, t = audio.currentTime * 50 + 2, i = t | 0, f = t - i, L = a => (a[i] || 0) * (1 - f) + (a[i + 1] || 0) * f; return playing && env ? { open: L(env.open), bright: L(env.bright), talking: true } : { open: 0, bright: 0, talking: false }; }
 const ICON = { play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>', stop: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>' };
 function paintPlay(){ $('play').innerHTML = playing ? ICON.stop + ACT.stop : ICON.play + ACT.play; cur().wins.forEach(w => w.dirty = true); }
-function play(){ const s = cur(); want = true; if (audio.ended || s.done){ audio.currentTime = 0; s.opened = 0; s.done = false; } audio.play().catch(() => { playing = false; paintPlay(); }); }
+function play(){ const s = cur(); want = true; s.near = true; if (audio.ended || s.done){ audio.currentTime = 0; s.opened = 0; s.done = false; } audio.play().catch(() => { playing = false; paintPlay(); }); }
 function stop(){ want = false; audio.pause(); }
 audio.onplaying = () => { playing = true; paintPlay(); }; audio.onpause = () => { playing = false; paintPlay(); }; audio.onended = () => { cur().done = true; playing = false; paintPlay(); };
 function follow(){                                      // الترجمة وفتح النوافذ مع الكلام
-  const s = cur(), L = s.p.captions, t = audio.currentTime; let i = -1; if (t > 0 || playing) for (let k = 0; k < L.length; k++) if (t >= L[k][0]) i = k;
+  const s = cur(), L = s.p.captions, t = audio.currentTime; let i = -1; if (s.near && (t > 0 || playing)) for (let k = 0; k < L.length; k++) if (t >= L[k][0]) i = k;
   if (i !== capI){ capI = i; const c = i < 0 ? '' : L[i][1]; $('cap').textContent = c; sub3d.userData.set(c); }
   if (playing) while (s.opened < 3 && t >= s.p.opens[s.opened]) s.wins[s.opened++].setOpen(true);
 }
@@ -115,13 +117,23 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 async function loadStation(st, progress){
   loadImages(st.p, () => st.wins.forEach(w => w.dirty = true)).catch(e => console.warn('images', e));
   analyse(st).then(e => { st.env = e; }).catch(e => console.warn('audio', e));
-  const build = await st.p.model(), f = await build(progress, { light }); f.root.position.z = FZ; st.g.add(f.root); st.figure = f; st.warm = 2; if (light || slow || renderer.xr.isPresenting) f.lite?.();
+  const build = await st.p.model(), f = await build(progress, { light }); st.body.add(f.root); st.figure = f; st.warm = 2; if (light || slow || renderer.xr.isPresenting) f.lite?.();
 }
 function setAudio(st){ audio.src = st.url; capI = -2; if (st.t) audio.addEventListener('loadedmetadata', () => { if (cur() === st) audio.currentTime = st.t; }, { once: true }); }
 function select(i){                                     // ينتقل الكلام إلى الشاعر الذي أمام الزائر، ويحفظ موضع الآخر
   if (i === room) return; const old = cur(); old.t = old.done ? 0 : audio.currentTime; audio.pause(); playing = false; old.wins.forEach(w => w.dirty = true);
-  room = i; setAudio(cur()); cur().g.add(sub3d, pill); paintPlay(); paintSides(); markWin(); if (want && !cur().done) play();
+  room = i; setAudio(cur()); cur().g.add(sub3d, pill); paintPlay(); paintSides(); markWin(); if (want && cur().near && !cur().done) play();
 }
+function come(st){                                      // ضغطة تقرّبه فيتكلم، وضغطة ترجعه مكانه فيسكت
+  if (st !== cur()) select(st.i); if (st.near){ st.near = false; audio.pause(); } else play();
+}
+function walk(s, dt){
+  const to = s.near ? 1 : 0, z0 = s.body.position.z; s.w = reduced ? to : to ? Math.min(1, s.w + dt / 3.1) : Math.max(0, s.w - dt / 3.7);
+  const z = FAR + (FZ - FAR) * s.w * s.w * (3 - 2 * s.w), moved = reduced ? 0 : Math.abs(z - z0), back = !s.near && s.w > .1 && !reduced;
+  s.face += ((back ? Math.PI : 0) - s.face) * (1 - Math.exp(-dt * 4.5)); s.step += moved / .55 * Math.PI; s.amp += (clamp(moved / Math.max(dt, .001) / 1.1) - s.amp) * (1 - Math.exp(-dt * 8));
+  s.body.position.set(Math.sin(s.step) * .012 * s.amp, Math.abs(Math.sin(s.step)) * .02 * s.amp, z); s.body.rotation.set(0, s.face + Math.sin(s.step) * .03 * s.amp, Math.sin(s.step) * .014 * s.amp);
+}
+function paintHint(){ const s = cur(), on = !s.near && s.w === 0 && !!s.figure; if ($('hint').hidden === on) $('hint').hidden = !on; if (on && $('hint').dataset.i !== s.p.key){ $('hint').dataset.i = s.p.key; $('hint').textContent = `اضغط على ${s.p.short.replace('امرؤ', 'امرئ')} ليقترب منك`; } }
 function face(i){ settle(); zoomed = null; turn = { y: yaw + wrapPi(stations[i].yaw - yaw), p: 0 }; if (stations[i].figure) select(i); markWin(); }
 function paintSides(){ for (const [id, st] of [['to-right', stations[room + 1]], ['to-left', stations[room - 1]]]){ const b = $(id); b.hidden = !st; if (st){ b.querySelector('span').textContent = st.p.short; b.onclick = () => face(st.i); } } }
 async function leave(){ if (busy) return; busy = true; audio.pause(); veilTo = 1; await pause(900); await renderer.xr.getSession()?.end().catch(() => {}); location.href = '../#poets'; }
@@ -138,12 +150,13 @@ function paintGyro(){ $('gyro').setAttribute('aria-pressed', gyro.on && gyro.rea
 $('gyro').onclick = async () => { if (!gyro.ready){ const r = await gyro.start(); if (r === 'denied') $('gyro').hidden = true; setTimeout(paintGyro, 400); return; } settle(); gyro.toggle(!gyro.on); if (!gyro.on) face(room); paintGyro(); };
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), O = new THREE.Vector3(), D = new THREE.Vector3(), mat = new THREE.Matrix4();
 function target(){
-  const h = ray.intersectObjects([...(panelsOn ? allWins.map(w => w.mesh) : []), ...doors, ...(pill.visible ? [pill] : [])], false)[0]; if (!h) return null;
+  const h = ray.intersectObjects([...(panelsOn ? allWins.map(w => w.mesh) : []), ...doors, ...stations.filter(s => s.figure).map(s => s.touch), ...(pill.visible ? [pill] : [])], false)[0]; if (!h) return null;
+  if (h.object.userData.poet) return { poet: h.object.userData.poet, id: 'p' + h.object.userData.poet.p.key, dist: h.distance };
   if (h.object === pill) return { act: 'show', id: 'show', dist: h.distance };
   if (h.object.userData.door) return { door: h.object.userData.door, id: 'd' + h.object.userData.door, dist: h.distance };
   const w = h.object.userData.win, a = w.hit(h.uv); if (a === 'zoom' && renderer.xr.isPresenting) return null; return a ? { win: w, act: a, id: w.st.p.key + w.i + a, dist: h.distance } : null;
 }
-function fire(t){ if (!t || busy) return; if (t.door) leave(); else act(t.act, t.win); }
+function fire(t){ if (!t || busy) return; if (t.door) leave(); else if (t.poet) come(t.poet); else act(t.act, t.win); }
 function setHover(t){
   if (t?.id === hover?.id) return; if (hover?.win){ hover.win.hot = null; hover.win.dwell = 0; hover.win.dirty = true; } const d = hover?.door || t?.door;
   hover = t; if (t?.win){ t.win.hot = t.act; t.win.dirty = true; } if (d) paintDoors(); canvas.classList.toggle('hit', !!t);
@@ -155,11 +168,11 @@ canvas.addEventListener('pointermove', e => {
   if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 7) drag.moved = true; if (!drag.moved) return;
   const s = THREE.MathUtils.degToRad(camera.fov) / innerHeight * 1.15; vy = (e.clientX - drag.x) * s; yaw += vy; vy = clamp(vy, -.035, .035); pitch = clamp(pitch + (e.clientY - drag.y) * s, -.7, .7); drag.x = e.clientX; drag.y = e.clientY; setHover(null);
 });
-const lift = e => { if (drag && !drag.moved && e.type === 'pointerup'){ const t = aim(e); t ? fire(t) : zoomed && unzoom(); } drag = null; canvas.classList.remove('drag'); };
+const lift = e => { if (drag && !drag.moved && e.type === 'pointerup'){ const t = aim(e); zoomed && (!t || t.poet) ? unzoom() : fire(t); } drag = null; canvas.classList.remove('drag'); };
 canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
 addEventListener('keydown', e => {
   if (!entered) return; const k = { ArrowRight: [-.12, 0], ArrowLeft: [.12, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08] }[e.key];
-  if (k){ yaw += k[0]; pitch = clamp(pitch + k[1], -.7, .7); turn = null; e.preventDefault(); } else if (e.key === ' ' && e.target === canvas){ playing ? stop() : play(); e.preventDefault(); }
+  if (k){ yaw += k[0]; pitch = clamp(pitch + k[1], -.7, .7); turn = null; e.preventDefault(); } else if (e.key === ' ' && e.target === canvas){ playing ? stop() : play(); e.preventDefault(); } else if (e.key === 'Enter' && e.target === canvas) come(cur());
 });
 // تقريب لوحة حتى تملأ الشاشة، ثم الرجوع
 function markWin(){ document.body.classList.toggle('zoom', !!zoomed); document.querySelectorAll('[data-win]').forEach(b => b.setAttribute('aria-pressed', zoomed === cur().wins[+b.dataset.win])); }
@@ -173,6 +186,7 @@ function showPanels(v){ panelsOn = v; if (!v && zoomed) unzoom(); $('hide').text
 document.querySelectorAll('[data-win]').forEach(b => b.onclick = () => { const w = cur().wins[+b.dataset.win]; if (!panelsOn) showPanels(true); zoomed === w ? unzoom() : focusWin(w); });
 $('hide').onclick = () => showPanels(!panelsOn);
 addEventListener('keydown', e => { if (e.key === 'Escape' && zoomed) unzoom(); });
+$('hint').onclick = () => come(cur());
 $('play').onclick = () => playing ? stop() : play();
 
 /* ───── نظارة الواقع الافتراضي ───── */
@@ -186,7 +200,7 @@ const hands = [0, 1].map(i => {
 let gaze = 0, gazed = null;                             // نظرة ثابتة تفتح النافذة أو تضغط الزر
 function gazeStep(dt, xr){
   const cam = xr ? renderer.xr.getCamera() : camera; O.setFromMatrixPosition(cam.matrixWorld); D.set(0, 0, -1).transformDirection(cam.matrixWorld); ray.ray.origin.copy(O); ray.ray.direction.copy(D);
-  let t = target(); if (!xr && t && t.act !== 'open') t = null;   // خارج النظارة: النظر يفتح النوافذ فقط
+  let t = target(); if ((!xr && t && t.act !== 'open') || t?.poet?.near) t = null;   // خارج النظارة: النظر يفتح النوافذ فقط
   if (xr){ setHover(t); reticle.visible = true; const r = t ? t.dist - .03 : 1.8; reticle.position.copy(O).addScaledVector(D, r); reticle.lookAt(O); reticle.scale.setScalar(r * (t ? 1.4 : 1)); }
   if (!t){ if (gaze) allWins.forEach(w => { if (w.dwell){ w.dwell = 0; w.dirty = true; } }); gaze = 0; gazed = null; return; }
   if (gazed === t.id) return; if (gazeStep.id !== t.id){ gazeStep.id = t.id; gaze = 0; }
@@ -196,7 +210,7 @@ async function startVR(){
   try {
     const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
     s.addEventListener('end', () => { reticle.visible = sub3d.visible = pill.visible = false; stations.forEach(s => s.note.visible = false); rig.rotation.y = 0; yaw = cur().yaw; pitch = 0; camera.position.set(0, EYE, 0); setHover(null); setTimeout(layout, 50); });
-    await renderer.xr.setSession(s); place(true); rig.rotation.y = cur().yaw; stations.forEach(s => { s.figure?.lite?.(); s.note.visible = true; }); sub3d.visible = true; pill.visible = !panelsOn; if (!entered) enter(); else play();
+    await renderer.xr.setSession(s); place(true); rig.rotation.y = cur().yaw; stations.forEach(s => { s.figure?.lite?.(); s.note.visible = true; }); sub3d.visible = true; pill.visible = !panelsOn; if (!entered) enter(); else if (cur().near) play();
   } catch (e){ console.warn('xr', e); }
 }
 navigator.xr?.isSessionSupported?.('immersive-vr').then(ok => { $('vr').hidden = !ok; if (ok){ const b = $('go').cloneNode(); b.id = 'go-vr'; b.className = 'btn'; b.textContent = 'ادخل بالنظارة'; b.disabled = $('go').disabled; b.onclick = startVR; $('go').after(b); } }).catch(() => {});
@@ -206,7 +220,7 @@ $('vr').onclick = startVR;
 for (const i of POETS.flatMap(p => p.panels).flatMap(s => s.images)){          // قائمة مصادر الصور ورخصها
   const li = document.createElement('li'), a = document.createElement('a'); a.href = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(i.file.replaceAll(' ', '_')); a.target = '_blank'; a.rel = 'noopener'; a.textContent = i.caption; li.append(a, ` (${i.credit}، ${i.license})`); document.querySelector('#src ul').append(li);
 }
-function enter(){ entered = true; document.body.classList.remove('intro'); veilTo = 0; canvas.focus({ preventScroll: true }); play();
+function enter(){ entered = true; document.body.classList.remove('intro'); veilTo = 0; canvas.focus({ preventScroll: true });
   if (light) gyro.start().then(r => { if (r === 'retry') $('gyro').hidden = false; setTimeout(paintGyro, 400); });
 }
 $('go').onclick = enter;
@@ -225,9 +239,11 @@ function frame(){
   // من أمام الزائر الآن؟ عليه تقع الإضاءة، وإذا ثبت النظر عليه بدأ الكلام
   let Y = yaw + gyro.yaw; if (xr){ D.set(0, 0, -1).transformDirection(renderer.xr.getCamera().matrixWorld); Y = Math.atan2(-D.x, -D.z); }
   const off = s => Math.abs(wrapPi(Y - s.yaw)), n = stations.reduce((a, b) => off(b) < off(a) - (a === near ? .03 : 0) ? b : a, near || stations[0]), gap = off(n);
-  const glowTo = 1 - THREE.MathUtils.smoothstep(gap, .62, .78); if (n !== near){ near = n; lamps.rotation.y = n.yaw; glow = 0; } glow += (glowTo - glow) * (1 - Math.exp(-dt * 7)); for (const l of lamps.children) if (l.isLight) l.intensity = l.userData.power * glow;
+  const glowTo = (1 - THREE.MathUtils.smoothstep(gap, .62, .78)) * (hover?.poet === n ? 1.3 : 1);   // يزداد ضوؤه إذا مرّ المؤشر عليه
+  if (n !== near){ near = n; lampPivot.rotation.y = n.yaw; glow = 0; } for (const s of stations) walk(s, dt); lamps.position.z = n.body.position.z - FZ; paintHint(); glow += (glowTo - glow) * (1 - Math.exp(-dt * 7)); for (const l of lamps.children) if (l.isLight) l.intensity = l.userData.power * glow;
   if (zoomed && !turn && !xr && Math.abs(wrapPi(Y - zoomed.st.yaw - Math.atan2(-zoomed.mesh.position.x, -zoomed.mesh.position.z))) > .5){ zoomed = null; markWin(); }   // التفت بعيدًا عن اللوحة المقرّبة
   if (entered && !busy && !zoomed && !turn && n.i !== room && n.figure && gap < .5){ stay += dt; if (stay > .4) select(n.i); } else stay = 0;
+  for (const s of stations) s.call.visible = xr && !s.near && s.w === 0 && !!s.figure;
   if (!xr) $('note').style.opacity = off(cur()) < .3 && !zoomed ? 1 : 0;
   const side = xr ? 1.5 : Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) + .25; follow();
   for (const s of stations) if (s.figure){ s.figure.root.visible = off(s) < side || s.warm > 0; if (s.warm) s.warm--; if (s.figure.root.visible) s.figure.update(t, dt, s === cur() ? sample() : QUIET, viewer, reduced); }
@@ -240,7 +256,7 @@ function frame(){
 (async () => {
   try {
     await Promise.race([Promise.all(['700 60px "Reem Kufi"', '600 60px "Reem Kufi"', '400 40px Amiri', '700 100px Amiri'].map(f => document.fonts.load(f, 'ضاد'))), pause(4000)]);
-    for (const s of stations){ s.note = label('صورة تخيلية', .62, '400 84px Amiri', '#e8cf9b', 512, 128); s.note.position.set(0, .5, FZ + .62); s.note.visible = false; s.g.add(s.note); }
+    for (const s of stations){ s.note = label('صورة تخيلية', .62, '400 84px Amiri', '#e8cf9b', 512, 128); s.note.position.set(0, .5, .62); s.note.visible = false; s.body.add(s.note); s.call = label('انظر إليّ لأقترب منك', 1.7, '700 84px Amiri', '#ffe3a0', 900, 140); s.call.position.set(0, 1.95, 0); s.call.visible = false; s.body.add(s.call); }
     sub3d = label('', 1.7, '400 58px Amiri', '#fff3d6', 1300, 260); sub3d.position.set(0, .82, -1.62); sub3d.lookAt(0, 1.5, 0); sub3d.visible = false; sub3d.renderOrder = 5;
     room = Math.max(0, POETS.findIndex(p => '#' + p.key === location.hash)); yaw = cur().yaw; cur().g.add(sub3d, pill); layout(); paintDoors(); paintSides(); paintPlay(); setAudio(cur()); await loadStation(cur(), k => { $('go').textContent = `جارٍ تجهيز القاعة… ${Math.round(k * 100).toLocaleString('ar-EG')}٪`; });
     renderer.compile(scene, camera); renderer.setAnimationLoop(frame);
