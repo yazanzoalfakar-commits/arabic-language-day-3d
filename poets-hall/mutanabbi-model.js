@@ -1,6 +1,6 @@
 // مجسّم تخيّلي للمتنبي بعمامة وعباءة من العصر العباسي. الوحدة: سنتيمتر، والوجه نحو ‎+z، ويمينه نحو ‎-x
 import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
-import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, box, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-10';
+import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, box, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-11';
 
 export const gauss = (a, b = 0) => Math.exp(-(a * a + b * b));
 
@@ -328,7 +328,7 @@ export function makeEyes({ add, R, env, poreT, hairM, lidColor = '#87583f' }, he
   return eyes;
 }
 // حركة الشاعر: الفم والرمش والنظرة والتنفس والإشارة. ph يخالف الإيقاع بين شاعر وآخر
-export function animate({ root, body, head, morph, eyes, right, left, R, ph = 0 }){
+export function animate({ root, body, head, morph, eyes, right, left, R, ph = 0, lidRest = -.17 }){
   const S = { jaw: 0, round: 0, brow: 0, blink: 0, next: 2, g: 0, yaw: 0, pitch: 0 }, eu = new THREE.Euler(), v = new THREE.Vector3();
   return function update(t, dt, voice, viewer, calm){          // voice: {open, bright} بين 0 و1
     t += ph; const k = 1 - Math.exp(-dt * 22), slow = 1 - Math.exp(-dt * 2.2), m = calm ? .25 : 1;
@@ -337,7 +337,7 @@ export function animate({ root, body, head, morph, eyes, right, left, R, ph = 0 
     morph.forEach(o => { o.morphTargetInfluences[0] = S.jaw; o.morphTargetInfluences[1] = S.round; o.morphTargetInfluences[2] = S.brow; });
     // رمش ونظرة نحو الزائر
     if (t > S.next){ S.blink = 1; S.next = t + 2.2 + R() * 3.5; } S.blink = Math.max(0, S.blink - dt * 6);
-    const b = Math.sin(S.blink * Math.PI); eyes.forEach(e => { e.lid.rotation.x = lerp(-.17, .46, b); e.lash.visible = b > .3; });
+    const b = Math.sin(S.blink * Math.PI); eyes.forEach(e => { e.lid.rotation.x = lerp(lidRest, .46, b); e.lash.visible = b > .3; });
     head.parent.worldToLocal(v.copy(viewer)).sub(head.position);
     const ty = clamp(Math.atan2(v.x, v.z), -.6, .6), tp = clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -.22, .16);
     S.yaw += (ty * .7 - S.yaw) * slow; S.pitch += (tp * .5 - S.pitch) * slow;
@@ -352,9 +352,42 @@ export function animate({ root, body, head, morph, eyes, right, left, R, ph = 0 
   }
 }
 
+/* ═════════════ المجسّم المحسّن في بلندر ═════════════ */
+// mutanabbi-body.bin.gz: وصف JSON ثم مصفوفات مضغوطة. وإن تعذّر تحميله نُحت المجسّم بالكود كما كان
+const TYPES = { '<u2': Uint16Array, '<u4': Uint32Array, '<i1': Int8Array, '<u1': Uint8Array };
+async function loadBaked(){
+  try {
+    const r = await fetch(new URL('./mutanabbi-body.bin.gz' + new URL(import.meta.url).search, import.meta.url)); if (!r.ok) return null;
+    let buf = await r.arrayBuffer(); const h = new Uint8Array(buf, 0, 2);
+    if (h[0] === 0x1f && h[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const n = new DataView(buf).getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), out = {};
+    const raw = ([o, c, t]) => new TYPES[t](buf, 4 + n + o, c);
+    const unpack = a => { const q = raw(a), [, , , lo, st] = a, k = lo.length, f = new Float32Array(q.length); for (let i = 0; i < q.length; i++) f[i] = lo[i % k] + q[i] * st[i % k]; return f; };
+    for (const [name, m] of Object.entries(meta)){
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(unpack(m.position), 3)); g.setAttribute('normal', new THREE.BufferAttribute(raw(m.normal), 4, true)); g.setIndex(new THREE.BufferAttribute(raw(m.index), 1));
+      if (m.color) g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(raw(m.color), v => (v / 255) ** 2), 3));
+      if (m.uv) g.setAttribute('uv', new THREE.BufferAttribute(unpack(m.uv), 2));
+      if (m.groups){ g.addGroup(0, m.groups[0], 0); g.addGroup(m.groups[0], m.groups[1], 1); }
+      if (m.base) g.userData.base = new THREE.BufferAttribute(unpack(m.base), 3);          // المواضع قبل التعديل: منها تُحسب حركة الفم
+      out[name] = g;
+    }
+    return out;
+  } catch (e){ console.warn('baked', e); return null; }
+}
+function morphFrom(g, base){ const p = g.attributes.position; g.setAttribute('position', base); addMorphs(g, MORPHS); g.setAttribute('position', p); return g; }
+function shapeLids(eyes){                               // جفن مقوّس بحافة كحل
+  const g = eyes[0].lid.geometry.clone(), p = g.attributes.position, C = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++){
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), Y = y + (z > -.1 ? smooth(.75, 0, y) * (.3 * gauss(x / .8) - .1) : 0), k = 1.29 / Math.hypot(x, Y, z), t = smooth(.1, .34, y);
+    p.setXYZ(i, x * k, Y * k, z * k); C[i * 3] = lerp(.006, .185, t); C[i * 3 + 1] = lerp(.004, .078, t); C[i * 3 + 2] = lerp(.003, .038, t);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  for (const e of eyes){ e.lid.geometry = g; e.lid.material.vertexColors = true; e.lid.material.color.set('#fff'); }
+}
+
 /* ═════════════ التجميع ═════════════ */
 export async function buildMutanabbi(progress = () => {}){
-  const G3 = await sculptAll(progress);
+  const B = await loadBaked(), G3 = B || await sculptAll(progress);
   const root = new THREE.Group(); root.scale.setScalar(.0097);
   const add = (parent, g, m, shadow = true) => { const o = new THREE.Mesh(g, m); o.castShadow = shadow; o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
   const R = rng(303), env = envTex(), V = (...a) => new THREE.Vector3(...a);
@@ -371,14 +404,15 @@ export async function buildMutanabbi(progress = () => {}){
     gold: std({ color: '#c99a45', roughness: .35, metalness: .75, envMap: env, envMapIntensity: 1.8 }),
     paper: std({ map: canvasTex(256, 256, cloth('#cdb283', .16)), roughness: .9 }),
     sash: std({ map: canvasTex(256, 256, (g, w, h) => { cloth('#c9b58a', .12)(g, w, h); g.fillStyle = 'rgba(94,26,34,.75)'; for (const y of [.12, .2, .8, .88]) g.fillRect(0, h * y, w, h * .025); }), roughness: .8, side: THREE.DoubleSide }),
+    lining: std({ color: '#3b1619', roughness: .85, side: THREE.DoubleSide }),
     leather: std({ color: '#3a2114', roughness: .5, envMap: env, envMapIntensity: .6 }),
   };
 
   /* الجسم والعباءة */
   const body = new THREE.Group(); root.add(body);
-  add(body, G3.robe, M.robe); add(body, G3.mantle, M.mantle);
+  add(body, G3.robe, M.robe); add(body, G3.mantle, B ? [M.mantle, M.lining] : M.mantle);
   const mz = (x, y) => surfZ(mantleBody, x, y);
-  for (const s of [-1, 1]) add(body, sheet(130, 6, (i, j) => {     // شريط مطرز على حافة العباءة
+  for (const s of [-1, 1]) add(body, B ? (s < 0 ? B.trimR : B.trimL) : sheet(130, 6, (i, j) => {     // شريط مطرز على حافة العباءة
     const y = lerp(3.2, 139.4, i / 130), x = s * (gap(y) + [.05, .05, .3, 1, 1.7, 2.4, 2.75][j]), z = mz(x, y); return [x, y, z + [-1.5, -.25, .16, .2, .2, .16, -.05][j]];
   }, { ru: 13, vs: [0, 0, .1, .36, .62, .9, 1] }), M.braid);
   add(body, sheet(90, 6, (i, j) => {                     // حاشية ياقة العباءة حول العنق
@@ -390,7 +424,7 @@ export async function buildMutanabbi(progress = () => {}){
   const rz = (x, y) => surfZ(robeSDF, x, y);
   add(body, sheet(44, 26, (i, j) => { const x = lerp(-8.6, 8.6, i / 44), v = j / 26, y = lerp(95.6, 105, v) + x * .03, b = Math.sin(v * Math.PI); return [x, y, rz(x, y) + .1 + .95 * Math.pow(b, .4) + .16 * Math.sin(v * 24 + x * .35 + Math.sin(x * .5)) * b]; }, { ru: 2 }), M.sash);
   const kz = rz(1.4, 100) + .55; add(body, sheet(30, 20, (i, j) => { const u = i / 30 * 2 - 1, v = j / 20 * 2 - 1, e = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u), 3))) * Math.sqrt(Math.max(0, 1 - v * v * v * v)); return [1.4 + u * 1.75 * (1 - .18 * v * v), 100 + v * 2.5 + u * .4, kz + 1.25 * e + .13 * Math.sin(u * 9 + v * 2.5) * e]; }), M.sash);
-  for (const [x0, len, w, sw] of [[.4, 27, 1.9, -.05], [2.5, 22, 1.7, .05]]) add(body, sheet(12, 40, (i, j) => { const v = j / 40, u = i / 12 * 2 - 1, y = 99.2 - v * len, x = x0 + v * len * sw + u * w * (.55 + .5 * v); return [x, y, rz(x, y) + .75 + Math.sin(u * 5 + v * 2) * .28 * (1 - v * .3) + (1 - v) * .7]; }, { ru: 1, rv: 3 }), M.sash);
+  for (const [x0, len, w, sw, baked] of [[.4, 27, 1.9, -.05, B?.tailA], [2.5, 22, 1.7, .05, B?.tailB]]) add(body, baked || sheet(12, 40, (i, j) => { const v = j / 40, u = i / 12 * 2 - 1, y = 99.2 - v * len, x = x0 + v * len * sw + u * w * (.55 + .5 * v); return [x, y, rz(x, y) + .75 + Math.sin(u * 5 + v * 2) * .28 * (1 - v * .3) + (1 - v) * .7]; }, { ru: 1, rv: 3 }), M.sash);
   for (const s of [-1, 1]) add(body, geometry(sculpt((x, y, z) => { let d = ellipsoid(x, y, z, 0, 3, 0, 4.6, 4.2, 9); d = smin(d, capsule(x, y, z, 0, 2, 5, 0, 2.3, 9.4, 2.9, 1.7), 3); return smax(d, .1 - y, .4); }, [-6, -1, -10], [6, 9, 15], .7)), M.leather).position.set(s * 8.2, 0, 13.5);
 
   /* الذراعان */
@@ -402,11 +436,11 @@ export async function buildMutanabbi(progress = () => {}){
 
   /* الرأس */
   const head = new THREE.Group(); head.position.set(...HEAD); root.add(head);
-  const morph = []; morph.push(add(head, addMorphs(G3.head, MORPHS), M.face));
+  const morph = []; morph.push(add(head, B ? morphFrom(G3.head, G3.head.userData.base) : addMorphs(G3.head, MORPHS), M.face));
   const cA = new THREE.Color('#0f0a07'), cB = new THREE.Color('#35281e'), gray = new THREE.Color('#77706a');
   const bg = G3.beard;
   const roots = [], P = bg.attributes.position, Nn = bg.attributes.normal;
-  for (let i = 0; i < 10500; i++){
+  if (!B) for (let i = 0; i < 10500; i++){
     const v = Math.floor(R() * P.count), p = V().fromBufferAttribute(P, v), n = V().fromBufferAttribute(Nn, v);
     const nape = p.z < 0 && p.y > -9, mus = !nape && p.y > -6.6 && p.z > 6, side = !nape && !mus && p.y > -6;
     if (n.y > .75 || (!nape && n.z < -.35 && p.y > -10)) continue;
@@ -415,19 +449,19 @@ export async function buildMutanabbi(progress = () => {}){
     roots.push({ p: p.addScaledVector(n, -.14), n, d, len: mus ? .6 + R() * .5 : side ? .45 + R() * .5 : nape ? .9 + R() * .8 : .9 + R() * 1.25, w: .022 + R() * .03, tw: R(), c: cA.clone().lerp(cB, R()).lerp(gray, R() < .12 ? .65 : 0) });
   }
   morph.push(add(head, addMorphs(bg, MORPHS), M.beard));
-  for (let i = 0; i < 620; i++){                        // الحاجبان
+  if (!B) for (let i = 0; i < 620; i++){                        // الحاجبان
     const s = i % 2 ? 1 : -1, u = R(), x = lerp(1.05, 5.15, u), y = 2.3 + Math.sin(u * 2.5) * .6 - u * .4 + (R() - .5) * lerp(.85, .28, u), z = surfZ(skull, x, y); if (z < 2) continue;
     roots.unshift({ p: V(s * x, y, z - .05), n: V(s * u * .5, .2, .85), d: V(s, .55 - u * .85, .12 - u * .45), len: .4 + R() * .4, w: .03, tw: R(), c: cA });
   }
-  const strands = add(head, addMorphs(hair(roots, -.7), MORPHS), M.hair, false); morph.push(strands);
-  const lite = () => strands.geometry.setDrawRange(0, 24 * (620 + 4600));   // للجوال والنظارة: نصف الشعر، والفرق لا يكاد يُرى
+  const strands = add(head, addMorphs(B ? B.strands : hair(roots, -.7), MORPHS), M.hair, false); morph.push(strands);
+  const lite = () => strands.geometry.setDrawRange(0, 24 * (B ? 850 + 5200 : 620 + 4600));   // للجوال والنظارة: نصف الشعر، والفرق لا يكاد يُرى
   progress(.95); add(head, G3.turban, M.linen);
   add(head, new THREE.SphereGeometry(1, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2).scale(5.5, 5.9, 6.4).translate(0, 11, -1.5), M.cap);
-  const eyes = makeEyes({ add, R, env, poreT, hairM: M.hair }, head, cA);
+  const eyes = makeEyes({ add, R, env, poreT, hairM: M.hair }, head, cA); if (B){ shapeLids(eyes); M.hair.roughness = .62; M.hair.color.set('#b8b4b2'); M.linen.side = THREE.DoubleSide; }
   progress(1);
 
   /* ═════════════ الحركة ═════════════ */
-  const update = animate({ root, body, head, morph, eyes, right, left, R });
+  const update = animate({ root, body, head, morph, eyes, right, left, R, lidRest: B ? -.04 : -.17 });
   return { root, update, lite, parts: { body, head, right, left, mantleBody, robeSDF } };
 }
 function eyeMat(env){
