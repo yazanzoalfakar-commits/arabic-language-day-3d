@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { POETS } from './poets.js';
 import { Win, loadImages, ACT, GOLD, PALE, wrap, put, arch } from './panels.js';
+import { createGyro } from './gyro.js';
 
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -116,12 +117,17 @@ async function loadRoom(i, progress){
 async function go(dir){
   if (busy) return; busy = true; audio.pause(); veilTo = 1; await pause(900);
   if (!many){ await renderer.xr.getSession()?.end().catch(() => {}); location.href = '../#poets'; return; }
-  await loadRoom((room + dir + POETS.length) % POETS.length); yaw = pitch = 0; veilTo = 0; await pause(700); busy = false; play();
+  await loadRoom((room + dir + POETS.length) % POETS.length); yaw = pitch = 0; gyro.zero(); veilTo = 0; await pause(700); busy = false; play();
 }
 function act(a, w){ if (a === 'open') w.setOpen(true); else if (a === 'zoom') zoomed === w ? unzoom() : focusWin(w); else if (a === 'hide') showPanels(false); else if (a === 'show') showPanels(true); else if (a === 'play') play(); else if (a === 'stop') audio.pause(); else if (a === 'next') go(1); else if (a === 'prev') go(-1); }
 
 /* ───── النظر بالسحب والضغط ───── */
 let yaw = 0, pitch = 0, vy = 0, turn = null, drag = null;
+// حركة الجهاز تُضاف إلى السحب. settle تثبّت الاتجاه الحالي وتبدأ القياس منه
+const gyro = createGyro(() => { $('gyro').hidden = false; });
+function settle(){ yaw += gyro.yaw; pitch += gyro.pitch; gyro.zero(); }
+function paintGyro(){ $('gyro').setAttribute('aria-pressed', gyro.on && gyro.ready); }
+$('gyro').onclick = async () => { if (!gyro.ready){ const r = await gyro.start(); if (r === 'denied') $('gyro').hidden = true; setTimeout(paintGyro, 400); return; } settle(); gyro.toggle(!gyro.on); if (!gyro.on) turn = { y: 0, p: 0 }; paintGyro(); };
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), O = new THREE.Vector3(), D = new THREE.Vector3(), mat = new THREE.Matrix4();
 function target(){
   const h = ray.intersectObjects([...(panelsOn ? wins.map(w => w.mesh) : []), ...doors, ...(pill.visible ? [pill] : [])], false)[0]; if (!h) return null;
@@ -150,11 +156,11 @@ addEventListener('keydown', e => {
 // تقريب لوحة حتى تملأ الشاشة، ثم الرجوع
 function markWin(){ document.querySelectorAll('[data-win]').forEach(b => b.setAttribute('aria-pressed', zoomed === wins[+b.dataset.win])); }
 function focusWin(w){
-  w.setOpen(true); zoomed = w; markWin(); const p = w.mesh.position, y = p.y - EYE, r = Math.hypot(p.x, p.z), D = Math.hypot(r, y), fh = portrait ? .7 : .72, s = w.base;
+  settle(); w.setOpen(true); zoomed = w; markWin(); const p = w.mesh.position, y = p.y - EYE, r = Math.hypot(p.x, p.z), D = Math.hypot(r, y), fh = portrait ? .7 : .72, s = w.base;
   const fov = 2 * Math.atan(Math.max(w.h * s / (2 * D * fh), w.w * s / (2 * D * .95 * camera.aspect))); zoomFov = THREE.MathUtils.radToDeg(fov);
   turn = { y: Math.atan2(-p.x, -p.z), p: Math.atan2(y, r) - ((1 - fh) / 2 - (portrait ? .13 : .045)) * fov };
 }
-function unzoom(){ zoomed = null; markWin(); turn = { y: 0, p: 0 }; }
+function unzoom(){ settle(); zoomed = null; markWin(); turn = { y: 0, p: 0 }; }
 function showPanels(v){ panelsOn = v; if (!v && zoomed) unzoom(); $('hide').textContent = v ? 'إخفاء اللوحات' : 'إظهار اللوحات'; $('hide').setAttribute('aria-pressed', !v); pill.visible = !v && renderer.xr.isPresenting; setHover(null); }
 document.querySelectorAll('[data-win]').forEach(b => b.onclick = () => { const w = wins[+b.dataset.win]; if (!panelsOn) showPanels(true); zoomed === w ? unzoom() : focusWin(w); });
 $('hide').onclick = () => showPanels(!panelsOn);
@@ -191,7 +197,9 @@ $('vr').onclick = startVR;
 for (const i of POETS.flatMap(p => p.panels).flatMap(s => s.images)){          // قائمة مصادر الصور ورخصها
   const li = document.createElement('li'), a = document.createElement('a'); a.href = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(i.file.replaceAll(' ', '_')); a.target = '_blank'; a.rel = 'noopener'; a.textContent = i.caption; li.append(a, ` (${i.credit}، ${i.license})`); document.querySelector('#src ul').append(li);
 }
-function enter(){ entered = true; document.body.classList.remove('intro'); veilTo = 0; canvas.focus({ preventScroll: true }); play(); }
+function enter(){ entered = true; document.body.classList.remove('intro'); veilTo = 0; canvas.focus({ preventScroll: true }); play();
+  if (light) gyro.start().then(r => { if (r === 'retry') $('gyro').hidden = false; setTimeout(paintGyro, 400); });
+}
 $('go').onclick = enter;
 let tickN = 0, avg = 1 / 60; renderer.shadowMap.autoUpdate = false;
 const clock = new THREE.Clock(), viewer = new THREE.Vector3();
@@ -201,7 +209,7 @@ function frame(){
     if (turn){ const k = 1 - Math.exp(-dt * 4); yaw += (turn.y - yaw) * k; pitch += (turn.p - pitch) * k; if (Math.abs(turn.y - yaw) + Math.abs(turn.p - pitch) < .003) turn = null; }
     else if (!drag && Math.abs(vy) > 1e-4){ yaw += vy; vy *= Math.exp(-dt * 6); }
     const fv = zoomed ? zoomFov : baseFov; if (Math.abs(fv - camera.fov) > .02){ camera.fov += (fv - camera.fov) * (1 - Math.exp(-dt * 4)); camera.updateProjectionMatrix(); }
-    camera.rotation.set(pitch, yaw, 0); $('note').style.opacity = Math.cos(yaw) > .95 && !zoomed ? 1 : 0;
+    gyro.step(dt); const Y = yaw + gyro.yaw; camera.rotation.set(clamp(pitch + gyro.pitch, -1.2, 1.2), Y, 0); $('note').style.opacity = Math.cos(Y) > .95 && !zoomed ? 1 : 0;
   }
   veil.material.opacity += (veilTo - veil.material.opacity) * (1 - Math.exp(-dt * 4.5)); veil.visible = veil.material.opacity > .004;
   (xr ? renderer.xr.getCamera() : camera).getWorldPosition(viewer);

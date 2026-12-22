@@ -34,7 +34,9 @@
   .bar{gap:8px 20px}
   #cap:empty{visibility:hidden}
   .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-  body.intro #hud,body.intro #back,body.intro #vr{visibility:hidden}
+  #gyro{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));z-index:5}
+  #vr:not([hidden]) ~ #gyro{top:calc(max(14px,env(safe-area-inset-top)) + 56px)}
+  body.intro #hud,body.intro #back,body.intro #vr,body.intro #gyro{visibility:hidden}
 
   #intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;overflow:auto;padding:24px;background:#000;transition:opacity .9s,visibility 0s .9s}
   body:not(.intro) #intro{opacity:0;visibility:hidden}
@@ -62,6 +64,7 @@
 
 <a class="btn" id="back" href="../#poets">العودة إلى المتحف</a>
 <button class="btn" id="vr" hidden>ادخل بالنظارة</button>
+<button class="btn" id="gyro" aria-pressed="false" hidden>حركة الجهاز</button>
 
 <div id="hud">
   <p id="note">صورة تخيلية</p>
@@ -86,7 +89,7 @@
     <h1>قاعة الشعراء</h1>
     <p class="lead">قف أمام الشاعر واسمعه يعرّف بنفسه</p>
     <ul class="how">
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg><span>اسحب الشاشة لتنظر حولك، وفي النظارة حرّك رأسك.</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg><span>اسحب الشاشة لتنظر حولك، أو حرّك الجوال والآيباد فيتحرك المشهد معك.</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11c0-4 4-6 7-8 3 2 7 4 7 8v10z"/><path d="M12 3v18M5 13h14"/></svg><span>انظر إلى اللوحة لحظة، أو اضغط عليها، فتُفتح. واضغط مرة أخرى لتقترب منها.</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>ارفع الصوت، فالشاعر سيتحدث إليك.</span></li>
     </ul>

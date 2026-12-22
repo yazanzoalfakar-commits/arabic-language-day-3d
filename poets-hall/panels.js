@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-export const GOLD = '#e2b65c', PALE = '#fbeecb';
+export const GOLD = '#D9B25F', PALE = '#FFF6DE';
 export const ACT = { play: 'تشغيل الصوت', stop: 'إيقاف الصوت', hide: 'إخفاء اللوحات', prev: 'السابقة', next: 'التالية' };
 export function wrap(g, text, max){ const out = []; let l = ''; for (const w of text.split(' ')){ const n = l ? l + ' ' + w : w; if (g.measureText(n).width > max && l){ out.push(l); l = w; } else l = n; } out.push(l); return out; }
 export function put(g, text, x, y, font, color, align = 'center'){ g.font = font; g.fillStyle = color; g.textAlign = align; g.direction = 'rtl'; g.textBaseline = 'alphabetic'; g.fillText(text, x, y); }
@@ -10,18 +10,19 @@ export function arch(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x, y + h); g.lin
 const rrect = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
 
 function plate(g, W, H, on){
-  const f = g.createRadialGradient(W / 2, H * .45, 20, W / 2, H * .5, Math.max(W, H) * .7); f.addColorStop(0, on ? '#33230b' : '#46300f'); f.addColorStop(1, '#0d0802');
-  g.save(); g.shadowColor = 'rgba(226,170,70,.7)'; g.shadowBlur = 26; rrect(g, 28, 28, W - 56, H - 56, 26); g.fillStyle = f; g.fill(); g.restore();
-  g.strokeStyle = GOLD; g.lineWidth = 7; g.stroke(); g.lineWidth = 2; g.globalAlpha = .7; rrect(g, 44, 44, W - 88, H - 88, 16); g.stroke(); g.globalAlpha = 1;
+  const f = g.createLinearGradient(0, 0, 0, H); f.addColorStop(0, on ? '#1F3678' : '#26418F'); f.addColorStop(1, on ? '#0E1A45' : '#14235A');   // لون بطاقات المعرض
+  g.save(); g.shadowColor = 'rgba(96,132,230,.55)'; g.shadowBlur = 26; rrect(g, 28, 28, W - 56, H - 56, 26); g.fillStyle = f; g.fill(); g.restore();
+  g.strokeStyle = GOLD; g.lineWidth = 7; g.stroke(); g.lineWidth = 2; g.globalAlpha = .7; rrect(g, 44, 44, W - 88, H - 88, 16); g.stroke(); g.globalAlpha = 1; g.fillStyle = GOLD;
+  for (const [x, y] of [[44, 44], [W - 44, 44], [44, H - 44], [W - 44, H - 44]]){ g.beginPath(); for (let i = 0; i < 16; i++){ const a = i * Math.PI / 8, r = i % 2 ? 13 : 21; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); }
 }
 function lattice(g, W, H){                              // مشربية اللوحة المغلقة
-  g.save(); rrect(g, 44, 44, W - 88, H - 88, 16); g.clip(); g.strokeStyle = 'rgba(226,182,92,.3)'; g.lineWidth = 4;
+  g.save(); rrect(g, 44, 44, W - 88, H - 88, 16); g.clip(); g.strokeStyle = 'rgba(217,178,95,.28)'; g.lineWidth = 4;
   const s = 116; for (let y = H / 2 % s - s; y < H + s; y += s) for (let x = W / 2 % s - s; x < W + s; x += s){ g.beginPath(); for (let i = 0; i <= 16; i++){ const a = i * Math.PI / 8, r = i % 2 ? 34 : 58; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke(); }
   g.restore();
 }
 // صورة تملأ إطارها. at: موضع التركيز من الصورة (٠ إلى ١)
 function picture(g, im, x, y, w, h){
-  rrect(g, x, y, w, h, 14); g.fillStyle = '#1a1206'; g.fill();
+  rrect(g, x, y, w, h, 14); g.fillStyle = '#0A1333'; g.fill();
   if (im.el){
     const iw = im.el.naturalWidth, ih = im.el.naturalHeight, s = Math.max(w / iw, h / ih) * (im.zoom || 1), sw = w / s, sh = h / s, [ax, ay] = im.at || [.5, .5];
     g.save(); g.clip(); g.drawImage(im.el, clamp(iw * ax - sw / 2, 0, iw - sw), clamp(ih * ay - sh / 2, 0, ih - sh), sw, sh, x, y, w, h); g.restore();
@@ -32,7 +33,7 @@ function gallery(g, list, W, y, h, cap){                // الصور جنبًا
   const M = 76, G = 28, w = (W - M * 2 - G * (list.length - 1)) / list.length;
   list.forEach((im, i) => {
     const x = W - M - w - i * (w + G); picture(g, im, x, y, w, h);
-    g.font = `400 ${cap}px Amiri`; const px = Math.min(cap, cap * w / g.measureText(im.caption).width); put(g, im.caption, x + w / 2, y + h + cap * 1.15, `400 ${px}px Amiri`, '#e3c88f');
+    g.font = `400 ${cap}px Amiri`; const px = Math.min(cap, cap * w / g.measureText(im.caption).width); put(g, im.caption, x + w / 2, y + h + cap * 1.15, `400 ${px}px Amiri`, '#DCE3F7');
   });
 }
 // أكبر خط يتسع له المكان، ثم يكتب الفقرات أو الصفوف [عنوان، قيمة]
@@ -56,14 +57,14 @@ const sideDraw = k => (g, p, W, H) => {
 function verseDraw(g, p, W, H, rev){
   const s = p.panels[2], im = s.images[0], tall = W < 1600, right = W - 80, left = tall ? 80 : 820, cx = (left + right) / 2, big = tall ? 100 : 122, y0 = tall ? 150 : 165, dy = tall ? 128 : 150;
   if (tall && im.el){ const e = im.el, k = Math.max(W / e.naturalWidth, H / e.naturalHeight), w = e.naturalWidth * k, h = e.naturalHeight * k; g.save(); rrect(g, 44, 44, W - 88, H - 88, 16); g.clip(); g.globalAlpha = .16; g.drawImage(e, (W - w) / 2, (H - h) / 2, w, h); g.restore(); }
-  if (!tall){ picture(g, im, 76, 76, 700, 460); put(g, im.caption, 426, 596, '400 44px Amiri', '#e3c88f'); }
+  if (!tall){ picture(g, im, 76, 76, 700, 460); put(g, im.caption, 426, 596, '400 44px Amiri', '#DCE3F7'); }
   p.verse.forEach((l, i) => {                           // يظهر البيت من اليمين إلى اليسار
     const y = y0 + i * dy, r = clamp(rev * p.verse.length - i), f = `700 ${big}px Amiri`; if (r <= 0) return; g.font = f; const w = Math.min(right - left, g.measureText(l).width + 40), x1 = cx + w / 2, xr = x1 - w * r;
-    g.save(); g.beginPath(); g.rect(xr, y - big * 1.35, w * r, big * 2.1); g.clip(); put(g, l, cx, y, f, '#ffdf95'); g.restore();
+    g.save(); g.beginPath(); g.rect(xr, y - big * 1.35, w * r, big * 2.1); g.clip(); put(g, l, cx, y, f, '#F3D58A'); g.restore();
     if (r < 1){ const q = g.createRadialGradient(xr, y - 34, 0, xr, y - 34, 70); q.addColorStop(0, 'rgba(255,225,150,.75)'); q.addColorStop(1, 'rgba(255,200,90,0)'); g.fillStyle = q; g.fillRect(xr - 70, y - 104, 140, 140); }
   });
-  const y = y0 + dy + (tall ? 92 : 104), m = tall ? 38 : 46; g.font = '400 60px Amiri'; const px = Math.min(tall ? 46 : 66, 60 * (right - left) / g.measureText(s.more).width); put(g, s.more, cx, y, `400 ${px}px Amiri`, '#f3d692');
-  g.font = `400 ${m}px Amiri`; wrap(g, s.text, right - left).forEach((l, i) => put(g, l, cx, y + 70 + i * m * 1.35, `400 ${m}px Amiri`, '#dcc79a'));
+  const y = y0 + dy + (tall ? 92 : 104), m = tall ? 38 : 46; g.font = '400 60px Amiri'; const px = Math.min(tall ? 46 : 66, 60 * (right - left) / g.measureText(s.more).width); put(g, s.more, cx, y, `400 ${px}px Amiri`, '#FFF6DE');
+  g.font = `400 ${m}px Amiri`; wrap(g, s.text, right - left).forEach((l, i) => put(g, l, cx, y + 70 + i * m * 1.35, `400 ${m}px Amiri`, '#DCE3F7'));
 }
 // [عرض اللوحة وارتفاعها بالبكسل، وعرضها بالمتر]: عريضة للحاسوب والنظارة، وطولية للجوال
 const WIN = [
@@ -101,9 +102,9 @@ export class Win {
       d.draw(g, p, W, H, this.rev); const on = this.ctx.playing();
       for (const b of this.buttons()){
         const lit = (b.act === 'play' && on) || (b.act === 'stop' && !on), h = this.hot === b.act;
-        rrect(g, b.x, b.y, b.w, b.h, b.h / 2); g.fillStyle = h ? GOLD : lit ? '#6b4a16' : '#1b1204'; g.fill(); g.strokeStyle = GOLD; g.lineWidth = 3; g.stroke();
-        if (h && this.dwell > 0){ g.save(); g.clip(); g.fillStyle = '#fff0c4'; g.fillRect(b.x + b.w * (1 - this.dwell), b.y, b.w * this.dwell, b.h); g.restore(); }
-        put(g, ACT[b.act], b.x + b.w / 2, b.y + b.h / 2 + 14, `600 ${Math.min(44, b.w / 6.6)}px "Reem Kufi"`, h ? '#1d1304' : PALE);
+        rrect(g, b.x, b.y, b.w, b.h, b.h / 2); g.fillStyle = h ? GOLD : lit ? '#3355B4' : '#0A1333'; g.fill(); g.strokeStyle = GOLD; g.lineWidth = 3; g.stroke();
+        if (h && this.dwell > 0){ g.save(); g.clip(); g.fillStyle = '#FFF1C9'; g.fillRect(b.x + b.w * (1 - this.dwell), b.y, b.w * this.dwell, b.h); g.restore(); }
+        put(g, ACT[b.act], b.x + b.w / 2, b.y + b.h / 2 + 14, `600 ${Math.min(44, b.w / 6.6)}px "Reem Kufi"`, h ? '#0E1A45' : PALE);
       }
     }
     this.tex.needsUpdate = true; this.dirty = false;
