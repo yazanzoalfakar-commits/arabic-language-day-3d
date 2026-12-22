@@ -1,277 +1,425 @@
-// مجسّم تخيّلي للمتنبي بعمامة وعباءة من العصر العباسي. الوحدة: سنتيمتر، والوجه نحو ‎+z
-import * as THREE from 'three';
-import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, box, sculpt, hair, addMorphs } from './sculpt.js';
+// مجسّم تخيّلي للمتنبي بعمامة وعباءة من العصر العباسي. الوحدة: سنتيمتر، والوجه نحو ‎+z، ويمينه نحو ‎-x
+import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
+import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, box, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js';
 
-/* ───── الرأس ───── */
-const EYE = [3.15, .6, 6.05];
+const gauss = (a, b = 0) => Math.exp(-(a * a + b * b));
+
+/* ═════════════ الرأس ═════════════ */
+const EYE = [3.15, .6, 5.95], MOUTH = -6.45, HEAD = [0, 157, 2.5];
+const eyeRing = (ax, y) => Math.hypot((ax - EYE[0]) / 1.42, (y - (ax - EYE[0]) * .1 - EYE[1]) / .56);   // ١ = حافة الجفن
 function skull(x, y, z){
   const ax = Math.abs(x);
   let d = ellipsoid(ax, y, z, 0, 3.5, -1, 7.3, 8.6, 9);
-  d = smin(d, ellipsoid(ax, y, z, 0, -3.6, 2, 5.7, 7.4, 6.4), 3);
-  d = smin(d, sphere(ax, y, z, 4.3, -1.5, 4.7, 1.8), 3);
-  d = smin(d, sphere(ax, y, z, 0, -9.4, 6.4, 1.8), 2.4);
-  d = smin(d, capsule(ax, y, z, .6, 2.35, 7.7, 4.9, 2.5, 5.7, .75, .7), 1.5);
-  d = smax(d, -sphere(ax, y, z, 3.15, .5, 8.9, 1.75), 1.3);
-  d = smin(d, capsule(ax, y, z, 0, 1.9, 7.7, 0, -2, 9.9, .62, .85), 1.1);
-  d = smin(d, sphere(ax, y, z, 0, -2.35, 10, 1), .7);
-  d = smin(d, sphere(ax, y, z, 1.15, -2.75, 8.9, .72), .6);
-  d = smax(d, -ellipsoid(ax, y, z, .62, -3.45, 9.5, .36, .4, .6), .25);
+  d = smin(d, ellipsoid(ax, y, z, 0, -3.6, 1.9, 5.8, 7.4, 6.4), 3);
+  d = smin(d, capsule(ax, y, z, 4, -1.4, 4.9, 5.7, -.7, 1.8, 1.5, .85), 2.8);      // عظم الخد
+  d = smin(d, sphere(ax, y, z, 0, -9.4, 6.3, 1.8), 2.4);
+  d = smin(d, capsule(ax, y, z, .7, 2.3, 7.65, 5, 2.35, 5.4, .78, .7), 1.5);       // عظم الحاجب
+  d = smax(d, -sphere(ax, y, z, 3.1, .5, 8.95, 1.8), 1.3);
+  d = smin(d, capsule(ax, y, z, 0, 1.8, 7.75, 0, -.2, 9.05, .58, .72), 1);          // أنف أقنى
+  d = smin(d, capsule(ax, y, z, 0, -.2, 9.05, 0, -2.3, 9.95, .72, .86), .6);
+  d = smin(d, capsule(ax, y, z, 0, .6, 7.5, 0, -2.2, 8.5, .75, 1.2), .9);          // جانبا الأنف
+  d = smin(d, sphere(ax, y, z, 0, -2.6, 9.95, .92), .6);
+  d = smin(d, ellipsoid(ax, y, z, 1.12, -2.85, 8.85, .62, .72, .95), .5);
+  d = smax(d, -ellipsoid(ax, y, z, .6, -3.5, 9.3, .34, .42, .6), .22);
   return d;
+}
+function earSDF(ax, y, z){
+  const u = z + .7, v = y + .9, w = ax - (6.95 - u * .38); if (Math.abs(u) > 4 || Math.abs(v) > 5) return Math.hypot(u, v, w) - 3.4;
+  const uu = u + v * .16, e = Math.hypot(uu / 1.4, v / 2.65), rim = (e - 1) * 1.75, inner = (Math.hypot((uu - .2) / .8, (v - .15) / 1.6) - 1) * 1;
+  let d = Math.max(Math.abs(w) - .22, rim);
+  d = smin(d, Math.hypot(rim, w - .2) - .3 + (v < -1.6 ? .1 : 0), .22);
+  d = smin(d, Math.hypot(inner, w - .12) - .22, .25);
+  d = smin(d, sphere(uu, v, w, .1, -2.45, .1, .55), .4);
+  d = smin(d, sphere(uu, v, w, 1.15, -.35, .22, .38), .3);
+  return smax(d, -ellipsoid(uu, v, w, .35, -.35, .35, .55, .8, .5), .25);
+}
+function headBase(x, y, z){
+  let d = skull(x, y, z);
+  return smin(d, capsule(Math.abs(x), y, z, 0, -7, -1.8, 0, -20, -4.4, 5.1, 5.7), 2.4);
 }
 function headSDF(x, y, z){
   const ax = Math.abs(x);
-  let d = skull(x, y, z);
-  // الجفنان: غلاف حول العين بفتحة لوزية
-  d = smin(d, sphere(ax, y, z, ...EYE, 1.46), .45);
-  d = smax(d, -ellipsoid(ax, y - (ax - EYE[0]) * .1, z, EYE[0], EYE[1], 7.4, 1.4, .5, 1.5), .12);
-  d = smax(d, -sphere(ax, y, z, ...EYE, 1.27), .05);
-  // الشفتان والفم
-  d = smin(d, capsule(ax, y, z, 0, -5.85, 8.3, 2.2, -6.3, 7.4, .5, .3), .5);
-  d = smin(d, capsule(ax, y, z, 0, -7.05, 8.15, 2, -6.65, 7.3, .6, .35), .5);
-  d = smax(d, -ellipsoid(ax, y, z, 0, -6.45, 7.4, 2.25, .3, 2.4), .15);
-  // الأذن والرقبة
-  let e = ellipsoid(ax, y, z, 7.1, -.5, -.6, .75, 2.5, 1.6); e = smax(e, -ellipsoid(ax, y, z, 7.9, -.2, -.2, .5, 1.6, .9), .4);
-  d = smin(d, e, .5);
-  d = smin(d, capsule(ax, y, z, 0, -7, -1.8, 0, -20, -3, 5, 5.8), 2.4);
+  let d = headBase(x, y, z);
+  d = smin(d, earSDF(ax, y, z), .45);
+  if (z > 2){
+    // الجفنان: غلاف حول العين بفتحة لوزية
+    d = smin(d, sphere(ax, y, z, ...EYE, 1.53), .4);
+    d = smax(d, -ellipsoid(ax, y - (ax - EYE[0]) * .1, z, EYE[0], EYE[1], 7.4, 1.4, .54, 1.5), .1);
+    d = smax(d, -sphere(ax, y, z, ...EYE, 1.34), .05);
+    // الشفتان والفم
+    d = smin(d, capsule(ax, y, z, .35, -5.8, 8.25, 2.2, -6.3, 7.4, .46, .28), .45);
+    d = smin(d, capsule(ax, y, z, .3, -7.02, 8.12, 2, -6.65, 7.3, .56, .32), .45);
+    d = smax(d, -ellipsoid(ax, y, z, 0, -6.45, 7.4, 2.25, .28, 2.4), .15);
+    // تفاصيل العمر: ثنية الجفن، ما تحت العين، خط الابتسامة، أطراف العين والجبين
+    const e = eyeRing(ax, y), dx = ax - EYE[0];
+    d += .1 * gauss((e - 1.75) / .16) * smooth(.4, 1.1, y) * smooth(2.6, 1.6, Math.abs(dx));
+    d += .07 * gauss((e - 2.3) / .28) * smooth(.4, -.4, y) * smooth(2.2, 1.2, Math.abs(dx));
+    const t = clamp((-2.7 - y) / 3.1), sx = 1.75 + t * 1.55 + Math.sin(t * 3) * .2; d += .13 * gauss((ax - sx) / .3) * smooth(-2.3, -3.2, y) * smooth(-6.6, -5.4, y);
+    d += .016 * Math.sin((y - (ax - 5) * .5 * Math.sign(y - .5)) * 6.5) * gauss((ax - 5.5) / .7, (y - .5) / 1.3);
+    d += .035 * Math.sin(y * 5.2 + Math.cos(ax * .8) * .8) * smooth(2.9, 3.6, y) * smooth(5.5, 3, ax);
+    d += .06 * gauss((ax - .45) / .16, (y - 2.4) / .7);
+  }
   return d;
 }
-const MOUTH = -6.45;
 function jawW(x, y, z){
   const ax = Math.abs(x), edge = lerp(.12, 3.4, smooth(1.8, 5, ax));
-  return smooth(0, 1, (MOUTH - y) / edge + (edge > .4 ? .3 : .5)) * smooth(-2, 4, z);
+  return smooth(0, 1, (MOUTH - y) / edge + (edge > .4 ? .3 : .5)) * smooth(-1, 4, z);
 }
-const gauss = (a, b) => Math.exp(-(a * a + b * b));
 const MORPHS = [
   (x, y, z, o) => { const a = .15 * jawW(x, y, z), Y = y + 1, Z = z + 1, c = Math.cos(a), s = Math.sin(a); o[0] = 0; o[1] = Y * c - Z * s - Y; o[2] = Y * s + Z * c - Z; },
-  (x, y, z, o) => { const w = gauss(x / 2.6, (y - MOUTH) / 1.5) * smooth(4, 6.5, z); o[0] = -x * .3 * w; o[1] = 0; o[2] = .6 * w; },
-  (x, y, z, o) => { const w = gauss((Math.abs(x) - 2.8) / 2.8, (y - 2.7) / 1.1) * smooth(3, 5, z); o[0] = 0; o[1] = .5 * w; o[2] = 0; },
+  (x, y, z, o) => { const w = gauss(x / 2.6, (y - MOUTH) / 1.5) * smooth(4, 6.5, z); o[0] = -x * .28 * w; o[1] = 0; o[2] = .55 * w; },
+  (x, y, z, o) => { const w = gauss((Math.abs(x) - 2.8) / 2.8, (y - 2.7) / 1.1) * smooth(3, 5, z); o[0] = 0; o[1] = .42 * w; o[2] = 0; },
 ];
 function beardSDF(x, y, z){
   const ax = Math.abs(x);
-  let d = ellipsoid(ax, y, z, 0, -11.6, 5.2, 4.3, 5.4, 3.3);
-  d = smin(d, capsule(ax, y, z, 6.05, -1.6, 1, 4.6, -8.4, 3.6, .7, 1.7), 2.2);
-  d = smin(d, capsule(ax, y, z, 4.6, -8.4, 3.6, 0, -9.4, 7.2, 1.7, 1.3), 1.8);
-  d = smin(d, capsule(ax, y, z, 3.1, -6.6, 6.7, 3.2, -8.6, 5.6, .55, .9), .8);
-  d = smin(d, capsule(ax, y, z, .35, -4.75, 9, 3.1, -6.3, 7, .52, .5), .5);
-  d = smax(d, -ellipsoid(ax, y, z, 0, -6.75, 9, 2.05, .95, 2.6), .35);
-  const a = Math.atan2(x, z);
-  return d + .1 * Math.sin(a * 46 + Math.sin(y * 1.1) * 1.6) + .06 * Math.sin(a * 97 + y * 1.7);
-}
-function turbanSDF(x, y, z){
-  let d = smin(ellipsoid(x, y, z, 0, 8.4, -1.4, 8, 6.4, 9.2), ellipsoid(x, y, z, 0, 11.4, -1.6, 6.4, 5.6, 7.4), 2);
-  for (let i = 0; i < 9; i++){
-    const u = i / 8, s = i % 2 ? 1 : -1, tz = s * lerp(.3, .16, u), tx = lerp(-.2, -.08, u);
-    const yy = y - lerp(5, 13.2, u) - x * tz - (z + 1.4) * tx, bulge = Math.sin((u * .8 + .28) * Math.PI);
-    const a = lerp(5.4, 9, bulge), b = lerp(6.2, 10.1, bulge), zz = z + 1.4;
-    const rr = (Math.hypot(x / a, zz / b) - 1) * a, th = Math.atan2(yy, rr), ang = Math.atan2(x, zz);
-    d = smin(d, Math.hypot(rr, yy * .92) - 1.35 + .1 * Math.sin(th * 7 + ang * 2 + i) + .05 * Math.sin(th * 15 - ang * 5), .3);
-  }
-  const lo = 3.5 + (z - 7) * .22;                       // حافة العمامة: أعلى الجبهة ومنخفضة خلف الرأس
-  return smax(d, lo - y, .8);
-}
-
-/* ───── الجسم ───── */
-function trunk(x, y, z, folds){
-  const t = clamp(y / 138);
-  const rx = y < 100 ? lerp(31, 18.5, smooth(-10, 104, y)) : lerp(18.5, 19.5, smooth(100, 122, y));
-  const rz = y < 100 ? lerp(25, 13, smooth(-10, 104, y)) : lerp(13, 13.5, smooth(100, 122, y));
-  const a = Math.atan2(x, z), r = Math.hypot(x / rx, z / rz);
-  let d = (r - 1) * Math.min(rx, rz) * .92;
-  d = smax(d, y - 133, 9);
-  d += folds * (1.7 * (1 - t) + .25) * (Math.sin(a * 11 + Math.sin(a * 3 + y * .025) * 1.7) * .7 + Math.sin(a * 23 + y * .03) * .25);
-  d = smin(d, capsule(Math.abs(x), y, z, 0, 133, -1, 15.5, 131.5, -1, 7, 6.6), 7);
-  d = smin(d, capsule(x, y, z, 0, 132, -1.5, 0, 142.5, -1.8, 7.4, 6.4), 5);
+  let d = ellipsoid(ax, y, z, 0, -10.7, 5.6, 4, 4.3, 3.2);
+  d = smin(d, capsule(ax, y, z, 6.2, -1.6, 1.2, 4.7, -8, 3.4, .45, 1.45), 2);
+  d = smin(d, capsule(ax, y, z, 4.7, -8, 3.4, 0, -9.3, 7, 1.45, 1.3), 1.8);
+  d = smin(d, capsule(ax, y, z, 3.1, -6.6, 6.55, 3.2, -8.6, 5.4, .45, .9), .8);
+  d = smin(d, capsule(ax, y, z, .12, -4.75, 8.8, 3.15, -6.25, 6.9, .5, .44), .45);
+  d = smax(d, -ellipsoid(ax, y, z, 0, -6.72, 9, 2.1, .95, 2.6), .35);
+  const a = Math.atan2(x, z); d += .05 * Math.sin(a * 46 + Math.sin(y * 1.1) * 1.6);
+  // شعر القفا تحت العمامة
+  if (z < 1.5 && y < 3 && y > -12){ const n = smax(smax(headBase(x, y, z) - .5 - .06 * Math.sin(a * 38 + y), Math.max(y - 1.5, -7.4 - y + ax * .12), 1), z + 1.7 + (y + 2) * .12, 1.4); d = Math.min(d, n); }
   return d;
 }
-const robeSDF = (x, y, z) => trunk(x, y, z, 1);
-const gap = y => 3.4 + (140 - y) * .062;               // فتحة العباءة من الأمام
-const ELBOW = [27, 105, 1];
-function mantleSDF(x, y, z){
-  const ax = Math.abs(x);
-  let d = trunk(x, y, z, 1.25) - 1.5;
-  const w = Math.sin(y * .42 + ax * .5 + z * .3) * .45 + Math.sin(y * .23 - z * .4) * .4;
-  d = smin(d, capsule(ax, y, z, 18.5, 131, -1, ...ELBOW, 7.6, 8.8) + w, 4);
-  d = smax(d, y - 141 + Math.max(0, z) * .35, 1);
-  return smax(d, -Math.max(ax - gap(y), -z - 1), .8);
-}
-
-/* ───── اليد والكُم ───── */
-function makeHand(curl, thumbSide){
-  const F = [[-2.75, 8.4, 2.9, .74], [-.95, 9.1, 3.5, .82], [.92, 9.2, 3.3, .82], [2.7, 8.5, 2.9, .8]].map(([x, y, l, r], i) => {
-    const pts = [[x, y - 1.6, 0], [x, y, 0]]; let a = 0; const c = curl[i];
-    [l, l * .72, l * .6].forEach(s => { a += c; const p = pts[pts.length - 1]; pts.push([p[0] + (x * .035), p[1] + Math.cos(a) * s, p[2] + Math.sin(a) * s]); });
-    return { pts, r };
-  });
-  const T = curl[4] || 0;
-  return (x, y, z) => {
-    x *= thumbSide;
-    let d = box(x, y, z, 0, 4.7, 0, 3.55, 4.6, 1.25, 1.2);
-    d = smax(d, -ellipsoid(x, y, z, .2, 5.2, 2.2, 2, 3, 1.3), .8);
-    for (const { pts, r } of F) for (let i = 0; i < pts.length - 1; i++)
-      d = smin(d, capsule(x, y, z, ...pts[i], ...pts[i + 1], r * (1 - i * .06), r * (.95 - i * .06)), i ? .25 : .7);
-    d = smin(d, capsule(x, y, z, 2.2, 1.6, .5, 4.7, 4.6, 1.3 + T, 1.35, 1.05), 1.1);
-    d = smin(d, capsule(x, y, z, 4.7, 4.6, 1.3 + T, 5.2 - T * .5, 7.5, 2 + T * 1.8, .98, .75), .35);
-    return smin(d, capsule(x, y, z, 0, 1, 0, 0, -14, 0, 2.45, 3.3), 1.8);
-  };
-}
-function makeSleeve(D){                                // D: اتجاه الأسفل في فراغ الذراع
-  return (x, y, z) => {
-    const u = clamp(y / 23), s = u * u * 4.6, X = x - D.x * s, Z = z - D.z * s, r = Math.hypot(X, Z), a = Math.atan2(X, Z);
-    const R = lerp(8.2, 9, u) + .5 * Math.sin(a * 5 + y * .22) * u + .4 * Math.sin(y * .75 + a * 1.4) * (1 - u * .7);
-    let d = smin(r - R, 99, 1); d = smax(d, y - 22, .6); d = smax(d, -y - Math.sqrt(Math.max(0, 70 - r * r)), 2);
-    return smax(d, -Math.max(r - R + 1.3, 7 - y), .4);
-  };
-}
-
-/* ───── الأنسجة ───── */
-function canvasTex(w, h, draw, rx = 1, ry = 1){
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; return t;
-}
-function weave(g, w, h, a){ const R = rng(5); for (let i = 0; i < w * h / 14; i++){ g.fillStyle = R() > .5 ? `rgba(255,240,210,${a})` : `rgba(0,0,0,${a * 1.6})`; const v = R() > .5; g.fillRect(R() * w, R() * h, v ? 1 : 5, v ? 5 : 1); } }
-function star(g, x, y, r){ g.beginPath(); for (let i = 0; i < 16; i++){ const a = i * Math.PI / 8, q = i % 2 ? r * .62 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); }
-const brocade = () => canvasTex(256, 256, (g, w, h) => {
-  g.fillStyle = '#5a1420'; g.fillRect(0, 0, w, h); weave(g, w, h, .06);
-  g.strokeStyle = g.fillStyle = '#c79a4a';
-  for (const [x, y] of [[64, 64], [192, 192]]){ g.lineWidth = 3; star(g, x, y, 38); g.stroke(); star(g, x, y, 16); g.fill(); }
-  for (const [x, y] of [[192, 64], [64, 192]]){ g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
-}, 9, 1);
-const wool = () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#1b2748'; g.fillRect(0, 0, w, h); weave(g, w, h, .07); }, 8, 1);
-const linen = () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#e6d9bd'; g.fillRect(0, 0, w, h); weave(g, w, h, .1); }, 5, 1);
-const cyl = k => (x, y, z) => [Math.atan2(x, z) / (Math.PI * 2), y / k];
-
-/* ───── التجميع ───── */
-export async function buildMutanabbi(progress = () => {}){
-  const step = async p => { progress(p); await new Promise(r => setTimeout(r, 16)); };
-  const root = new THREE.Group(); root.scale.setScalar(.01);
-  const add = (parent, g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
-  const R = rng(303);
-  const M = {
-    skin: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .58 }),
-    beard: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }),
-    hair: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, side: THREE.DoubleSide }),
-    linen: new THREE.MeshStandardMaterial({ map: linen(), roughness: .92 }),
-    robe: new THREE.MeshStandardMaterial({ map: brocade(), roughness: .72 }),
-    mantle: new THREE.MeshStandardMaterial({ map: wool(), roughness: .85, side: THREE.DoubleSide }),
-    gold: new THREE.MeshStandardMaterial({ color: '#d8a748', roughness: .42, metalness: .35, emissive: '#5a3a08', emissiveIntensity: .35 }),
-    paper: new THREE.MeshStandardMaterial({ color: '#d9c08e', roughness: .9 }),
-  };
-
-  // الجسم
-  await step(.05);
-  const body = new THREE.Group(); root.add(body);
-  add(body, sculpt(robeSDF, [-36, -1, -30], [36, 146, 30], 1.15, { uv: cyl(16) }), M.robe);
-  await step(.22);
-  add(body, sculpt(mantleSDF, [-42, -1, -33], [42, 144, 33], 1.05, { uv: cyl(16) }), M.mantle);
-  await step(.42);
-  const surfZ = (f, x, y) => { let z = 40; for (let i = 0; i < 90; i++){ const d = f(x, y, z); if (d < .03) break; z -= Math.max(.05, d * .7); } return z; };
-  const outer = (x, y, z) => trunk(x, y, z, 1.25) - 1.5;
-  for (const s of [-1, 1]){                            // حاشية ذهبية على طرفي العباءة
-    const pts = []; for (let y = 136.5; y >= 0; y -= 3){ const x = s * (gap(y) + .5); pts.push(new THREE.Vector3(x, y, surfZ(outer, x, y))); }
-    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 150, .75, 7); add(body, g, M.gold); add(body, new THREE.SphereGeometry(.76, 12, 8), M.gold).position.copy(pts[0]);
+function turbanSDF(x, y, z){
+  const zz = z + 1.4;
+  let d = ellipsoid(x, y, z, 0, 8, -1.4, 8, 6.4, 9.2);
+  for (let i = 0; i < 9; i++){
+    const u = i / 8, s = i % 2 ? 1 : -1, tz = s * lerp(.24, .13, u), tx = lerp(.2, .04, u);
+    const yy = y - lerp(3.1, 12.2, u) - x * tz - zz * tx, bulge = Math.sin((u * .78 + .3) * Math.PI);
+    const a = lerp(5.2, 8.9, bulge), b = lerp(6, 10, bulge), rr = (Math.hypot(x / a, zz / b) - 1) * a;
+    if (Math.abs(rr) > 5 || Math.abs(yy) > 5){ d = smin(d, Math.hypot(rr, yy) - 1.4, .3); continue; }
+    const th = Math.atan2(yy, rr), ang = Math.atan2(x, zz), pl = Math.sin(th * 6 + Math.sin(ang * 2 + i * 1.7) * 1.6 + i * 2);
+    d = smin(d, Math.hypot(rr, yy * .86) - 1.36 + .11 * pl + .05 * Math.sin(ang * 5 + i * 3), .22);
   }
-  const ring = (y, f, r, tube) => { const pts = []; for (let i = 0; i < 48; i++){ const a = i / 48 * Math.PI * 2; let q = 3; const c = Math.sin(a), k = Math.cos(a); while (q < 40 && f(c * q, y, k * q) < 0) q += .15; pts.push(new THREE.Vector3(c * (q + r), y + (k > 0 ? -k * 1.6 : 0), k * (q + r))); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 96, tube, 8, true); };
-  const sash = y => { const pts = []; for (let i = -8; i <= 8; i++){ const x = i * .85; pts.push(new THREE.Vector3(x, y + Math.sin(i * .3) * .3, surfZ(robeSDF, x, y) + .1)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 1.35, 8); };
-  add(body, ring(142.5, robeSDF, .1, .8), M.gold);
-  for (const y of [98.5, 101, 103.5]) add(body, sash(y), M.linen);
+  return smax(d, 3.45 + (z - 8) * .23 - y, .7);
+}
 
-  // الذراعان
-  const down = new THREE.Vector3(0, -1, 0), up = new THREE.Vector3(0, 1, 0);
-  const arm = (side, dir, twist, curl, extra) => {
-    const g = new THREE.Group(); g.position.set(side * ELBOW[0], ELBOW[1], ELBOW[2]);
-    g.quaternion.setFromUnitVectors(up, dir.clone().normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(up, twist));
-    const D = down.clone().applyQuaternion(g.quaternion.clone().invert());
-    add(g, sculpt(makeSleeve(D), [-15, -10, -15], [15, 23, 15], .7, { uv: (x, y, z) => [Math.atan2(x, z) / 6.283, y / 16] }), M.mantle);
-    const cuff = []; for (let i = 0; i < 40; i++){ const a = i / 40 * Math.PI * 2, q = 9 + .5 * Math.sin(a * 5 + 21.5 * .22) + .12 * Math.sin(21.5 * .75 + a * 1.4); cuff.push(new THREE.Vector3(Math.sin(a) * q + D.x * 4.2, 21.3, Math.cos(a) * q + D.z * 4.2)); }
-    add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cuff, true), 90, .7, 7, true), M.gold);
-    const h = new THREE.Group(); h.position.y = 25; g.add(h);
-    add(h, sculpt(makeHand(curl, side), [-7.5, -14, -3.6], [7.5, 20, 9], .28, { color: skinColor }), M.skin);
-    if (extra) extra(h); body.add(g); return { g, h, q: g.quaternion.clone() };
+/* ═════════════ الجسم ═════════════ */
+const PY = [0, 40, 80, 100, 122, 133, 142], PX = [25.5, 23, 19.2, 17.2, 17.8, 16, 9.5], PZ = [20.5, 18, 14.6, 12.4, 12.8, 11.6, 8.2];
+function prof(T, y){                                   // منحنى أملس يمر بالمقاسات
+  let i = 0; while (i < PY.length - 2 && y > PY[i + 1]) i++; const h = PY[i + 1] - PY[i], t = clamp((y - PY[i]) / h);
+  const s = k => k <= 0 || k >= PY.length - 1 ? 0 : (T[k + 1] - T[k - 1]) / (PY[k + 1] - PY[k - 1]), a = T[i], b = T[i + 1], t2 = t * t, t3 = t2 * t;
+  return a * (2 * t3 - 3 * t2 + 1) + s(i) * h * (t3 - 2 * t2 + t) + b * (3 * t2 - 2 * t3) + s(i + 1) * h * (t3 - t2);
+}
+function trunk(x, y, z, ex, fold, seed){
+  const rx = prof(PX, y) + ex, rz = prof(PZ, y) + ex, zz = z + Math.max(0, y - 112) * .07, a = Math.atan2(x, zz);
+  let d = (Math.hypot(x / rx, zz / rz) - 1) * Math.min(rx, rz) * .92;
+  d = smax(d, y - 141, 6);
+  // طيات القماش: ناعمة عند الصدر وعميقة عند الذيل
+  const A = fold * lerp(.12, 2, Math.pow(smooth(112, 0, y), 1.3)), p = a * 10 + 1.5 * Math.sin(a * 3 + seed) + .55 * Math.sin(y * .035 + a * 2 + seed), s = Math.sin(p);
+  d += A * (s * .62 + .3 * Math.sin(p * 2 + 1.1) * .6 + .2 * Math.sin(a * 27 + y * .02));
+  d += fold * .22 * Math.sin(y * .33 + Math.cos(a * 2 + seed) * 2.4) * smooth(98, 112, y) * smooth(134, 122, y);
+  const ax = Math.abs(x);
+  d = smin(d, capsule(ax, y, z, 0, 139.5, -3, 16.5, 135.2, -2.2, 5.9 + ex, 5.4 + ex), 6);
+  return smin(d, capsule(x, y, z, 0, 137, -3, 0, 145.5, -3.4, 8 + ex, 6.5 + ex * .5), 4);
+}
+function robeSDF(x, y, z){
+  let d = trunk(x, y, z, 0, 1, .7) + .55 * gauss((y - 100) / 3.2) - .5 * gauss((y - 108) / 4);
+  d = smax(d, y - 146.6 + z * .3, .5);                 // ياقة قائمة، أعلى من الخلف
+  return smax(d, 4.5 - y, .8);
+}
+const EX = y => 1.7 + 1.6 * smooth(110, 0, y) - .95 * smooth(131, 139, y), gap = y => 3.3 + (140 - y) * .055;
+const mantleBody = (x, y, z) => trunk(x, y, z, EX(y), 1.15, 2.1);
+
+/* ───── الذراعان: الكم كله قطعة واحدة تنثني عند الكوع ───── */
+function makeArm(side, elbow, dir, palm){
+  const Y = new THREE.Vector3(...dir).normalize(), Z = new THREE.Vector3(...palm); Z.addScaledVector(Y, -Z.dot(Y)).normalize(); const X = new THREE.Vector3().crossVectors(Y, Z);
+  const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+  const dl = Math.hypot(X.y, Z.y) || 1, Dx = -X.y / dl, Dz = -Z.y / dl;             // اتجاه الأسفل في مقطع الكم
+  const E = elbow, SH = [side * 17.6, 134, -2], LEN = 21.5;
+  const loc = (x, y, z) => { x -= E[0]; y -= E[1]; z -= E[2]; return [x * X.x + y * X.y + z * X.z, x * Y.x + y * Y.y + z * Y.z, x * Z.x + y * Z.y + z * Z.z]; };
+  const drop = l => 1 + .85 * smooth(2, LEN, l);
+  const Rf = (l, a) => lerp(6.7, 7.2, clamp(l / LEN)) + .38 * Math.sin(a * 4 + l * .12 + side) * smooth(4, LEN, l) + .3 * Math.sin(l * .75 + Math.cos(a) * 1.9) * smooth(LEN + 3, 6, Math.abs(l));
+  const upper = (x, y, z) => {
+    const t = clamp((SH[1] - y) / (SH[1] - E[1])), w = Math.sin(y * .5 + (x - E[0]) * .28 * side + z * .22) * .42 * smooth(.35, .95, t) + Math.sin(y * .21 - z * .3) * .3;
+    return capsule(x, y, z, ...SH, ...E, 6, 6.7) + w;
   };
-  const armR = arm(-1, new THREE.Vector3(.22, .3, .95), -.5, [.22, .16, .13, .1, 0]);
-  await step(.52);
-  const armL = arm(1, new THREE.Vector3(-.62, .16, .77), 2.5, [.98, .95, .93, .9, .9], h => {
-    const s = new THREE.Group(); s.position.set(0, 9.6, 2.75); s.rotation.z = Math.PI / 2; h.add(s);
-    add(s, new THREE.CylinderGeometry(1.65, 1.65, 21, 24), M.paper);
-    for (const e of [-1, 1]){ const k = add(s, new THREE.CylinderGeometry(.55, .55, 3.2, 14), M.gold); k.position.y = e * 11.8; const c = add(s, new THREE.SphereGeometry(.95, 16, 12), M.gold); c.position.y = e * 13.4; }
-  });
-  await step(.6);
+  const cross = (lx, lz) => { let q = lx * Dx + lz * Dz; const s = lx * Dz - lz * Dx; return [q, s]; };
+  const sleeve = (l, q, s) => { if (q > 0) q /= drop(l); const r = Math.hypot(q, s), R = Rf(l, Math.atan2(s, q)); return [l < 0 ? Math.hypot(r, l) - R : r - R, r, R]; };
+  const solid = (x, y, z) => { const [lx, ly, lz] = loc(x, y, z), [q, s] = cross(lx, lz), [d] = sleeve(ly, q, s); return smin(upper(x, y, z), Math.max(d * .85, ly - LEN), 3); };
+  const cavity = (x, y, z) => { const [lx, ly, lz] = loc(x, y, z), [q, s] = cross(lx, lz), [, r, R] = sleeve(ly, q, s); return Math.max((r - R + 1.45) * .9, 7 - ly); };
+  const at = (l, a, off) => { const R = Rf(l, a) + off; let q = Math.cos(a) * R; const s = Math.sin(a) * R; if (q > 0) q *= drop(l); return [q * Dx + s * Dz, l, q * Dz - s * Dx]; };
+  // مقدار تبعية القماش للساعد: صفر عند الكتف وواحد بعد الكوع
+  const bend = (x, y, z) => { const [lx, ly, lz] = loc(x, y, z), [q] = cross(lx, lz); return smooth(-6, 7, ly) * smooth(15, 8.5, -q); };
+  return { bend, side, E, SH, LEN, quat, loc, upper, solid, cavity, at };
+}
+const armR = makeArm(-1, [-24.5, 108, 1], [.1, .3, .95], [.62, .75, -.1]);
+const armL = makeArm(1, [23.8, 108, 1], [-.36, .16, .92], [-.93, -.05, -.36]);
+// العباءة كاملة: الجسم مع العضدين بمزج ناعم، والكم ملاصق بلا التحام
+function mantleAll(x, y, z){
+  const A = x < 0 ? armR : armL, b = mantleBody(x, y, z); if (Math.abs(x) < 6 && z < 10) return b;
+  return Math.min(smin(b, A.upper(x, y, z), 3.5), A.solid(x, y, z));
+}
+function cutMantle(d, x, y, z){
+  d = smax(d, y - 145.6 + z * .62, .6);
+  return smax(d, -Math.max(Math.abs(x) - gap(y), -z - 1), .7);
+}
+const bodyPart = (x, y, z) => smax(cutMantle(mantleAll(x, y, z), x, y, z), 3 - y, .8);
 
-  // الرأس
-  const head = new THREE.Group(); head.position.set(0, 154.5, 2); root.add(head);
-  const morph = [];
-  const face = add(head, addMorphs(sculpt(headSDF, [-9, -19, -10.5], [9, 7.5, 12], .21, { color: headColor }), MORPHS), M.skin); morph.push(face);
-  await step(.78);
-  const bg = sculpt(beardSDF, [-8.5, -18.5, -3], [8.5, 1, 11], .24, { color: (c, x, y) => { const g = .5 + .5 * Math.sin(Math.atan2(x, 6) * 60 + y * .8); c.set('#0d0907').lerp(new THREE.Color('#241a14'), g * .6); } });
-  const roots = [], P = bg.attributes.position, Nn = bg.attributes.normal, black = new THREE.Color('#110c09'), gray = new THREE.Color('#6d665e');
-  for (let i = 0; i < 4200; i++){
-    const v = Math.floor(R() * P.count), p = new THREE.Vector3().fromBufferAttribute(P, v), n = new THREE.Vector3().fromBufferAttribute(Nn, v);
-    const mus = p.y > -6.6 && p.z > 6.2, side = !mus && p.y > -6;
-    if (n.z < -.3 && p.y > -12) continue;
-    const d = mus ? new THREE.Vector3(Math.sign(p.x) * .9, -.55, .1) : new THREE.Vector3(p.x * -.02, -1, .16);
-    d.addScaledVector(n, mus ? .3 : .42).add(new THREE.Vector3(R() - .5, R() - .5, R() - .5).multiplyScalar(.45));
-    roots.push({ p: p.addScaledVector(n, -.12), n, d, len: mus ? .7 + R() * .5 : side ? .5 + R() * .6 : 1.2 + R() * 1.5, w: .035 + R() * .035, tw: R(), c: black.clone().lerp(gray, R() < .1 ? .7 : R() * .12) });
+/* ═════════════ اليدان ═════════════ */
+// x نحو الإبهام، y نحو الأصابع، z باطن الكف
+const FING = [[-2.75, 7.9, 2.5, .68], [-.95, 8.8, 3.25, .76], [.92, 9.1, 3.45, .79], [2.72, 8.7, 3.05, .77]];
+function openHand(curl){
+  const f = FING.map(([x, y, l, r], i) => { const pts = [[x * .82, y - 3, -.1], [x, y, -.15]]; let a = -.05; [l, l * .7, l * .58].forEach((s, k) => { a += curl[i] * (k ? 1 : .7); const p = pts[pts.length - 1]; pts.push([p[0] + x * .055 * s / 2, p[1] + Math.cos(a) * s, p[2] + Math.sin(a) * s]); }); return { pts, r }; });
+  return { f, th: [[1.7, 1.4, .5], [4.1, 4.2, 1.25], [5.35, 6.9, 1.9], [5.75, 9.1, 2.5]], tn: [.55, .1, -.8] };
+}
+const GRIP = { y: 8.3, z: 3.15, R: 3.02 };             // مركز اللفافة في راحة اليد
+function gripHand(){
+  const f = FING.map(([x, , l, r], i) => { const pts = [[x * .85, 5.4, -.15]]; let a = .06; const put = () => pts.push([x + (1.2 - i) * .05 * pts.length, GRIP.y + Math.sin(a) * GRIP.R, GRIP.z - Math.cos(a) * GRIP.R]); put(); [l, l * .7, l * .58].forEach(s => { a += 2 * Math.asin(Math.min(.95, s / 2 / GRIP.R)); put(); }); return { pts, r }; });
+  return { f, th: [[1.7, 1.4, .6], [3.9, 3.7, 2.7], [3.7, 5.9, 5], [2.2, 7.3, 6.35]], tn: [.1, -.5, .85] };
+}
+function handSDF(H, side){
+  return (x, y, z) => {
+    x *= side;
+    let d = box(x, y, z, 0, 4.6, 0, 3.35 + y * .04, 4.7, 1.15, 1.1);
+    d = smin(d, ellipsoid(x, y, z, 2.1, 3, .75, 1.5, 2.6, 1.1), .9);                 // ألية الإبهام
+    d = smin(d, ellipsoid(x, y, z, -2.3, 3.2, .55, 1.15, 2.8, 1), .8);
+    d = smax(d, -ellipsoid(x, y, z, 0, 5.4, 2.1, 1.7, 2.6, 1.25), .8);
+    for (const { pts, r } of H.f){
+      for (let i = 0; i < 4; i++){
+        const a = pts[i], b = pts[i + 1], k = [1, 1, .95, .88, .76];
+        d = smin(d, capsule(x, y, z, ...a, ...b, r * k[i] * .97, r * k[i + 1] * .97), i < 2 ? .55 : .4);
+      }
+      d = smin(d, sphere(x, y, z, pts[1][0], pts[1][1], pts[1][2] - .2, r * .98), .6);
+      if (z < 0 && y < 9) d -= .07 * gauss((x - pts[1][0] * clamp(.35 + y * .08)) / .22) * smooth(1.5, 3, y);
+    }
+    const T = H.th; d = smin(d, capsule(x, y, z, ...T[0], ...T[1], 1.35, 1.02), 1.1); d = smin(d, capsule(x, y, z, ...T[1], ...T[2], .98, .84), .3); d = smin(d, capsule(x, y, z, ...T[2], ...T[3], .86, .66), .22);
+    return smin(d, capsule(x * .86, y, z * 1.12, 0, .5, 0, 0, -13, 0, 2.3, 2.9), 1.7);
+  };
+}
+function handColor(H, side){
+  const nails = H.f.map(({ pts, r }) => { const a = pts[3], b = pts[4], l = Math.hypot(b[1] - a[1], b[2] - a[2]), e = [(b[1] - a[1]) / l, (b[2] - a[2]) / l]; return { c: b, ey: e[0], ez: e[1], r }; });
+  return (c, x, y, z) => {
+    x *= side; const n = Math.sin(x * 2.3 + y * 1.7) * Math.sin(y * 2.1 - z * 1.9); c.copy(cSkin).lerp(cShade, .16 + n * .1);
+    if (z > .7 && y < 9) c.lerp(cPalm, .5);
+    for (const { pts } of H.f) for (let i = 1; i < 4; i++) c.lerp(cRed, .16 * gauss(Math.hypot(x - pts[i][0], y - pts[i][1], z - pts[i][2]) / 1.05));
+    for (const N of nails){ const dx = x - N.c[0], dy = y - N.c[1], dz = z - N.c[2], along = dy * N.ey + dz * N.ez, up = dy * N.ez - dz * N.ey; if (up > .3 && along > -.55 && along < .5 && Math.abs(dx) < .42) c.copy(cNail); }
+    const T = H.th[3]; const u = (x - T[0]) * H.tn[0] + (y - T[1]) * H.tn[1] + (z - T[2]) * H.tn[2]; if (u > .42 && Math.hypot(x - T[0], y - T[1], z - T[2]) < .85) c.copy(cNail);
+  };
+}
+
+/* ═════════════ الخامات ═════════════ */
+function canvasTex(w, h, draw, { rx = 1, ry = 1, data = false } = {}){
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); if (!data) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t;
+}
+function speckle(g, w, h, a, n = 10){ const R = rng(5); for (let i = 0; i < w * h / n; i++){ g.fillStyle = R() > .5 ? `rgba(255,240,210,${a * R()})` : `rgba(0,0,0,${a * 1.5 * R()})`; const v = R() > .5; g.fillRect(R() * w, R() * h, v ? 1 : 3, v ? 3 : 1); } }
+function star(g, x, y, r){ g.beginPath(); for (let i = 0; i < 16; i++){ const a = i * Math.PI / 8, q = i % 2 ? r * .62 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); }
+const threads = canvas => (g, w, h) => {                // نسيج: سداة ولُحمة للنتوء
+  g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); const s = canvas; for (let y = 0; y < h; y += s) for (let x = 0; x < w; x += s){ const v = (x / s + y / s) % 2; g.fillStyle = v ? '#b4b4b4' : '#5c5c5c'; g.fillRect(x + .5, y + .5, s - 1, s - 1); } speckle(g, w, h, .25, 8);
+};
+const cloth = (col, a) => (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); speckle(g, w, h, a); };
+function brocade(g, w, h){
+  cloth('#5e1a22', .1)(g, w, h); g.strokeStyle = g.fillStyle = '#b98f4a';
+  for (const [x, y] of [[w / 4, h / 4], [w * .75, h * .75]]){ g.lineWidth = w / 90; star(g, x, y, w * .13); g.stroke(); star(g, x, y, w * .055); g.fill(); }
+  for (const [x, y] of [[w * .75, h / 4], [w / 4, h * .75]]){ g.beginPath(); g.arc(x, y, w * .02, 0, 7); g.fill(); }
+}
+function braid(g, w, h){                                 // شريط الطراز المذهّب
+  g.fillStyle = '#3b1416'; g.fillRect(0, 0, w, h); g.strokeStyle = g.fillStyle = '#cfa04c'; const m = h / 2;
+  for (const y of [h * .05, h * .16, h * .84, h * .95]){ g.fillRect(0, y - h * .025, w, h * .05); }
+  g.lineWidth = h * .05; for (const s of [-1, 1]){ g.beginPath(); for (let x = 0; x <= w; x += 2) g.lineTo(x, m + s * Math.sin(x / w * Math.PI * 4) * h * .23); g.stroke(); }
+  for (let i = 0; i < 4; i++){ star(g, (i + .5) * w / 4, m, h * .11); g.fill(); } speckle(g, w, h, .22, 6);
+}
+function envTex(){                                      // انعكاسات دافئة للعين والذهب
+  const t = canvasTex(256, 128, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, '#4a3418'); l.addColorStop(.5, '#1a1208'); l.addColorStop(1, '#070503'); g.fillStyle = l; g.fillRect(0, 0, w, h);
+    for (const [x, y, r, c] of [[86, 34, 20, '#fff0d0'], [40, 44, 12, '#ffcf88'], [190, 40, 16, '#ffb860']]){ const q = g.createRadialGradient(x, y, 1, x, y, r); q.addColorStop(0, c); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); } });
+  t.mapping = THREE.EquirectangularReflectionMapping; return t;
+}
+function pores(g, w, h){ g.fillStyle = '#8a8a8a'; g.fillRect(0, 0, w, h); const R = rng(77); for (let i = 0; i < 2600; i++){ const v = 95 + R() * 85 | 0; g.fillStyle = `rgba(${v},${v},${v},.5)`; g.beginPath(); g.arc(R() * w, R() * h, 1 + R() * 3, 0, 7); g.fill(); } for (let i = 0; i < 1500; i++){ g.fillStyle = 'rgba(40,40,40,.45)'; g.beginPath(); g.arc(R() * w, R() * h, .7 + R() * .8, 0, 7); g.fill(); } }
+// تفاصيل دقيقة (نسيج أو مسام) بإسقاط ثلاثي المحاور: بلا فواصل ولا تمطّط. skin: احمرار خفيف عند حدود الظل كالجلد الحقيقي
+function detail(m, tex, scale, depth, tint, skin){
+  m.onBeforeCompile = s => {
+    s.uniforms.dT = { value: tex };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDP; varying vec3 vDN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDP = position; vDN = normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D dT; varying vec3 vDP; varying vec3 vDN; float dH;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        { vec3 w = pow(abs(normalize(vDN)), vec3(4.)); w /= w.x + w.y + w.z; vec3 p = vDP * ${scale.toFixed(3)}; dH = texture2D(dT, p.zy).r * w.x + texture2D(dT, p.xz).r * w.y + texture2D(dT, p.xy).r * w.z; diffuseColor.rgb *= 1. + (dH - .5) * ${tint.toFixed(3)}; }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection; vec2 g = vec2(dFdx(dH), dFdy(dH)) * ${(depth * .01).toFixed(6)}; normal = normalize(abs(det) * normal - sign(det) * (g.x * r1 + g.y * r2)); }`);
+    if (skin) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        { float l = dot(reflectedLight.directDiffuse, vec3(.33)) / max(dot(diffuseColor.rgb, vec3(.33)), .02); reflectedLight.directDiffuse *= mix(vec3(1.35, .88, .74), vec3(1.), smoothstep(0., .55, l)); }`);
+  };
+  m.customProgramCacheKey = () => [scale, depth, tint, !!skin].join(); return m;
+}
+const cyl = k => (x, y, z) => [Math.atan2(x, z) / (Math.PI * 2), y / k];
+const cSkin = new THREE.Color('#a8744f'), cShade = new THREE.Color('#7d5038'), cRed = new THREE.Color('#ad6048'), cPalm = new THREE.Color('#bd8a68'), cNail = new THREE.Color('#ba8c70'), cLip = new THREE.Color('#8c4a3e'), cDark = new THREE.Color('#1a0b08'), cHair = new THREE.Color('#1b130e');
+function headColor(c, x, y, z){
+  const ax = Math.abs(x), n = Math.sin(x * 3.1 + y * 2.3) * Math.sin(y * 2.9 - z * 1.7) * Math.sin(x * 1.3 + z * 2.2), n2 = Math.sin(x * 9 + y * 7) * Math.sin(y * 11 - z * 8);
+  c.copy(cSkin).lerp(cShade, .14 + n * .1 + n2 * .04);
+  c.lerp(cRed, .5 * gauss((ax - 4) / 1.9, (y + 1.8) / 1.7) + .5 * gauss(x / 1.6, (y + 2.6) / 1.2) * smooth(8, 9.4, z) + .5 * smooth(6.6, 7.4, ax) * gauss((y + .9) / 3));
+  if (z > 3) c.lerp(cShade, .55 * gauss((ax - 3) / 2, (y - .3) / 1.3));
+  const b = beardSDF(x, y, z); c.lerp(cHair, .8 * smooth(1.1, .05, b));               // ظل منابت اللحية
+  c.lerp(cLip, clamp(1.15 * gauss(x / 2.2, (y - MOUTH) / .8) * smooth(6.6, 7.4, z)));
+  if (Math.abs(y - MOUTH) < 1.1 && ax < 2.6 && z > 3) c.lerp(cDark, smooth(-.15, -.45, skull(x, y, z)));
+  if (z > 5 && Math.abs(y - .6) < 1.2) c.lerp(cDark, .8 * smooth(1.25, 1.03, eyeRing(ax, y)));
+}
+
+/* ═════════════ الأجزاء الثقيلة: تُنحت في الخلفية بالتوازي ═════════════ */
+const RH = openHand([.27, .22, .16, .1]), LH = gripHand(), cBeard = new THREE.Color('#0d0906'), cBeard2 = new THREE.Color('#1b130d');
+const split = (A, x, y, z) => A.solid(x, y, z) - mantleBody(x, y, z);
+const armShape = A => sculpt((x, y, z) => { const s = A.solid(x, y, z); return s > 9 ? s : smax(cutMantle(mantleAll(x, y, z), x, y, z), -A.cavity(x, y, z), .3); }, A.side < 0 ? [-39, 78, -13] : [5, 78, -13], A.side < 0 ? [-5, 146, 34] : [39, 146, 34], .72, { skip: 2.2, keep: (x, y, z) => split(A, x, y, z) < 2.5 });
+const handShape = (H, side) => sculpt(handSDF(H, side), [-8, -13.5, -3.4], [8, 19, 9], .21, { skip: 2.2, color: handColor(H, side), keep: (x, y) => y > -6 });
+export const SHAPES = {
+  robe: () => sculpt(robeSDF, [-29, 3, -25], [29, 151, 25], 1.1, { uv: cyl(17) }),
+  mantle: () => sculpt(bodyPart, [-33, 1, -27], [33, 150, 27], 1, { keep: (x, y, z) => split(x < 0 ? armR : armL, x, y, z) > -2.5 }),
+  armR: () => armShape(armR), armL: () => armShape(armL),
+  handR: () => handShape(RH, 1), handL: () => handShape(LH, -1),
+  head: () => sculpt(headSDF, [-9.4, -18, -10.6], [9.4, 7, 11.6], .19, { skip: 2.4, color: headColor }),
+  beard: () => sculpt(beardSDF, [-9, -16.5, -11.5], [9, 3, 11], .25, { color: (c, x, y, z) => c.copy(cBeard).lerp(cBeard2, .3 + .3 * Math.sin(Math.atan2(x, z) * 60 + y * .8)) }),
+  turban: () => sculpt(turbanSDF, [-12.5, -3, -14], [12.5, 15.5, 11.5], .26),
+};
+const ORDER = ['head', 'turban', 'armR', 'armL', 'mantle', 'beard', 'robe', 'handR', 'handL'];
+function sculptAll(progress){
+  const out = {}, total = ORDER.length; let done = 0; const got = (n, o) => { out[n] = geometry(o); progress(++done / total * .9); };
+  const here = async () => { for (const n of ORDER) if (!out[n]){ got(n, SHAPES[n]()); await new Promise(r => setTimeout(r, 8)); } return out; };
+  const n = Math.min(4, (navigator.hardwareConcurrency || 2) - 1); if (n < 2 || typeof Worker === 'undefined') return here();
+  return new Promise(res => {
+    const queue = [...ORDER], ws = []; let failed = false; const fail = () => { if (failed) return; failed = true; ws.forEach(w => w.terminate()); here().then(res); };
+    for (let i = 0; i < n; i++){
+      const w = new Worker(new URL('./sculpt-worker.js', import.meta.url), { type: 'module' }); ws.push(w); w.onerror = fail;
+      w.onmessage = ({ data }) => { if (failed) return; if (data.o) got(data.name, data.o); if (done === total){ ws.forEach(q => q.terminate()); return res(out); } const next = queue.shift(); if (next) w.postMessage(next); };
+    }
+  });
+}
+
+/* ═════════════ التجميع ═════════════ */export async function buildMutanabbi(progress = () => {}){
+  const G3 = await sculptAll(progress);
+  const root = new THREE.Group(); root.scale.setScalar(.0097);
+  const add = (parent, g, m, shadow = true) => { const o = new THREE.Mesh(g, m); o.castShadow = shadow; o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
+  const R = rng(303), env = envTex(), V = (...a) => new THREE.Vector3(...a);
+  const std = o => new THREE.MeshStandardMaterial(o), weaveT = canvasTex(128, 128, threads(4), { data: true }), poreT = canvasTex(256, 256, pores, { data: true });
+  const M = {
+    skin: detail(std({ vertexColors: true, roughness: .52, envMap: env, envMapIntensity: .3 }), poreT, .22, .035, .1, true),
+    beard: detail(std({ vertexColors: true, roughness: .85 }), poreT, .5, .1, 1.2),
+    hair: std({ vertexColors: true, roughness: .5, side: THREE.DoubleSide }),
+    linen: detail(std({ color: '#d8caae', roughness: .95 }), weaveT, .28, .03, .3),
+    cap: detail(std({ color: '#4c161c', roughness: .9 }), weaveT, .3, .03, .4),
+    robe: detail(std({ map: canvasTex(512, 512, brocade, { rx: 9 }), roughness: .74 }), weaveT, .3, .025, .25),
+    mantle: detail(std({ color: '#222c47', roughness: .93, side: THREE.DoubleSide }), weaveT, .22, .04, .55),
+    braid: std({ map: canvasTex(512, 128, braid), roughness: .5, metalness: .25, envMap: env, envMapIntensity: 1.1, side: THREE.DoubleSide }),
+    gold: std({ color: '#c99a45', roughness: .35, metalness: .75, envMap: env, envMapIntensity: 1.8 }),
+    paper: std({ map: canvasTex(256, 256, cloth('#cdb283', .16)), roughness: .9 }),
+    sash: std({ map: canvasTex(256, 256, (g, w, h) => { cloth('#c9b58a', .12)(g, w, h); g.fillStyle = 'rgba(94,26,34,.75)'; for (const y of [.12, .2, .8, .88]) g.fillRect(0, h * y, w, h * .025); }), roughness: .8, side: THREE.DoubleSide }),
+    leather: std({ color: '#3a2114', roughness: .5, envMap: env, envMapIntensity: .6 }),
+  };
+  const surfZ = (f, x, y, from = 40) => { let z = from; for (let i = 0; i < 140; i++){ const d = f(x, y, z); if (d < .02) break; z -= Math.max(.03, d * .6); if (z < -5) break; } return z; };
+
+  /* الجسم والعباءة */
+  const body = new THREE.Group(); root.add(body);
+  add(body, G3.robe, M.robe); add(body, G3.mantle, M.mantle);
+  const mz = (x, y) => surfZ(mantleBody, x, y);
+  for (const s of [-1, 1]) add(body, sheet(130, 6, (i, j) => {     // شريط مطرز على حافة العباءة
+    const y = lerp(3.2, 139.4, i / 130), x = s * (gap(y) + [.05, .05, .3, 1, 1.7, 2.4, 2.75][j]), z = mz(x, y); return [x, y, z + [-1.5, -.25, .16, .2, .2, .16, -.05][j]];
+  }, { ru: 13, vs: [0, 0, .1, .36, .62, .9, 1] }), M.braid);
+  add(body, sheet(90, 6, (i, j) => {                     // حاشية ياقة العباءة حول العنق
+    const a = lerp(.33, Math.PI * 2 - .33, i / 90); if (j === 0) return ringAt(mantleBody, a, 145.6, .62, -1.1);
+    return creep(ringAt(mantleBody, a, 145.2, .62, 0), [Math.sin(a), 0, Math.cos(a)], [0, 0, .25, .95, 1.65, 2.35, 2.7][j], [0, 0, .16, .2, .2, .16, -.05][j]);
+  }, { ru: 5, vs: [0, 0, .1, .36, .62, .9, 1] }), M.braid);
+  function creep(p, dir, dist, off){                    // يمشي على سطح القماش مسافة معينة ثم يرتفع عنه قليلًا
+    const f = mantleBody, e = .15, g = q => { const n = [f(q[0] + e, q[1], q[2]) - f(q[0] - e, q[1], q[2]), f(q[0], q[1] + e, q[2]) - f(q[0], q[1] - e, q[2]), f(q[0], q[1], q[2] + e) - f(q[0], q[1], q[2] - e)], l = Math.hypot(...n) || 1; return n.map(v => v / l); };
+    let q = [...p], n = g(q); const N = Math.ceil(dist / .35) || 1;
+    for (let s = 0; s < N; s++){ const k = dir[0] * n[0] + dir[1] * n[1] + dir[2] * n[2], t = dir.map((v, i) => v - k * n[i]), l = Math.hypot(...t) || 1; q = q.map((v, i) => v + t[i] / l * dist / N); for (let r = 0; r < 2; r++){ n = g(q); const h = f(...q); q = q.map((v, i) => v - n[i] * h); } }
+    return q.map((v, i) => v + n[i] * off);
+  }
+  function ringAt(f, a, y0, tilt, off){ const c = Math.sin(a), k = Math.cos(a); let q = 4; for (let n = 0; n < 200; n++){ if (f(c * q, y0 - k * q * tilt, k * q - 3) > 0) break; q += .1; } return [c * (q + off), y0 - (k * q - 3) * tilt, k * (q + off) - 3]; }
+  add(body, sheet(72, 4, (i, j) => { const y = [144.4, 145.2, 146, 146.7, 146.5][j], p = ringAt((x, yy, z) => trunk(x, yy, z, 0, 0, 0), i / 72 * Math.PI * 2, y - .15, .3, [.12, .2, .2, .05, -.7][j]); return p; }, { closed: true, ru: 6 }), M.braid);
+  // الحزام وطرفه المتدلي
+  const rz = (x, y) => surfZ(robeSDF, x, y);
+  add(body, sheet(44, 26, (i, j) => { const x = lerp(-8.6, 8.6, i / 44), v = j / 26, y = lerp(95.6, 105, v) + x * .03, b = Math.sin(v * Math.PI); return [x, y, rz(x, y) + .1 + .95 * Math.pow(b, .4) + .16 * Math.sin(v * 24 + x * .35 + Math.sin(x * .5)) * b]; }, { ru: 2 }), M.sash);
+  const kz = rz(1.4, 100) + .55; add(body, sheet(30, 20, (i, j) => { const u = i / 30 * 2 - 1, v = j / 20 * 2 - 1, e = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u), 3))) * Math.sqrt(Math.max(0, 1 - v * v * v * v)); return [1.4 + u * 1.75 * (1 - .18 * v * v), 100 + v * 2.5 + u * .4, kz + 1.25 * e + .13 * Math.sin(u * 9 + v * 2.5) * e]; }), M.sash);
+  for (const [x0, len, w, sw] of [[.4, 27, 1.9, -.05], [2.5, 22, 1.7, .05]]) add(body, sheet(12, 40, (i, j) => { const v = j / 40, u = i / 12 * 2 - 1, y = 99.2 - v * len, x = x0 + v * len * sw + u * w * (.55 + .5 * v); return [x, y, rz(x, y) + .75 + Math.sin(u * 5 + v * 2) * .28 * (1 - v * .3) + (1 - v) * .7]; }, { ru: 1, rv: 3 }), M.sash);
+  for (const s of [-1, 1]) add(body, geometry(sculpt((x, y, z) => { let d = ellipsoid(x, y, z, 0, 3, 0, 4.6, 4.2, 9); d = smin(d, capsule(x, y, z, 0, 2, 5, 0, 2.3, 9.4, 2.9, 1.7), 3); return smax(d, .1 - y, .4); }, [-6, -1, -10], [6, 9, 15], .7)), M.leather).position.set(s * 8.2, 0, 13.5);
+
+  /* الذراعان */
+  function buildArm(A, g, hand, extra){
+    const root0 = new THREE.Bone(), fore = new THREE.Bone(); fore.position.set(...A.E); body.add(root0, fore);
+    const n = g.attributes.position.count, P = g.attributes.position, I = new Uint16Array(n * 4), W = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++){ const w = A.bend(P.getX(i), P.getY(i), P.getZ(i)); I[i * 4 + 1] = 1; W[i * 4] = 1 - w; W[i * 4 + 1] = w; }
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4));
+    const m = new THREE.SkinnedMesh(g, M.mantle); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; body.add(m); root.updateMatrixWorld(true); m.bind(new THREE.Skeleton([root0, fore]));
+    const f = new THREE.Group(); f.quaternion.copy(A.quat); fore.add(f);
+    const C = [[17.3, .02], [17.5, .2], [19, .22], [20.6, .22], [21.6, .16], [21.85, -.3], [21.7, -.9], [20.6, -1.15]];
+    add(f, sheet(96, 7, (i, j) => A.at(C[j][0], i / 96 * Math.PI * 2, C[j][1]), { closed: true, ru: 7 }), M.braid);
+    // كم القميص الداخلي حول الرسغ
+    add(f, sheet(48, 40, (i, j) => { const l = lerp(3, 23.6, Math.min(1, j / 37)), a = i / 48 * Math.PI * 2, q = lerp(4.9, 3.55, smooth(4, 21, l)) + .16 * Math.sin(l * 1.7 + Math.sin(a * 2) * 1.2) * smooth(23, 19, l) - (j > 37 ? (j - 37) * .25 : 0); return [Math.sin(a) * q * 1.08, l - (j > 38 ? (j - 38) * .6 : 0), Math.cos(a) * q * .92]; }, { closed: true, ru: .3, rv: 1.3 }), M.robe);
+    add(f, sheet(48, 3, (i, j) => { const l = 21.4 + j * .72, a = i / 48 * Math.PI * 2, q = lerp(4.9, 3.55, smooth(4, 21, l)) + .1; return [Math.sin(a) * q * 1.08, l, Math.cos(a) * q * .92]; }, { closed: true, ru: 3 }), M.braid);
+    const h = new THREE.Group(); h.position.y = 25; f.add(h);
+    add(h, hand, M.skin); if (extra) extra(h); return { fore, h, A };
+  }
+  const right = buildArm(armR, G3.armR, G3.handR), left = buildArm(armL, G3.armL, G3.handL, h => {        // لفافة الشعر في قبضته
+    const s = new THREE.Group(); s.position.set(1.5, GRIP.y, GRIP.z); s.rotation.z = Math.PI / 2; h.add(s);
+    add(s, sheet(90, 1, (i, j) => { const a = i / 90 * Math.PI * 6, r = 1.92 - i / 90 * .75; return [Math.cos(a) * r, (j - .5) * 25, Math.sin(a) * r]; }, { ru: 3 }), Object.assign(M.paper.clone(), { side: THREE.DoubleSide }));
+    add(s, new THREE.CylinderGeometry(.42, .42, 29, 14), M.gold); for (const e of [-1, 1]){ add(s, new THREE.SphereGeometry(.85, 20, 14).scale(1, .8, 1), M.gold).position.y = e * 14.6; add(s, new THREE.CylinderGeometry(1.05, 1.05, .35, 24), M.gold).position.y = e * 13; }
+  });
+
+  /* الرأس */
+  const head = new THREE.Group(); head.position.set(...HEAD); root.add(head);
+  const morph = []; morph.push(add(head, addMorphs(G3.head, MORPHS), M.skin));
+  const cA = new THREE.Color('#0f0a07'), cB = new THREE.Color('#35281e'), gray = new THREE.Color('#77706a');
+  const bg = G3.beard;
+  const roots = [], P = bg.attributes.position, Nn = bg.attributes.normal;
+  for (let i = 0; i < 10500; i++){
+    const v = Math.floor(R() * P.count), p = V().fromBufferAttribute(P, v), n = V().fromBufferAttribute(Nn, v);
+    const nape = p.z < 0 && p.y > -9, mus = !nape && p.y > -6.6 && p.z > 6, side = !nape && !mus && p.y > -6;
+    if (n.y > .75 || (!nape && n.z < -.35 && p.y > -10)) continue;
+    const d = mus ? V(Math.sign(p.x) * .9, -.6, 0) : nape ? V(p.x * .02, -1, -.05) : V(p.x * -.04, -1, .12);
+    d.addScaledVector(n, mus ? .22 : nape ? .16 : .3).add(V(R() - .5, R() - .5, R() - .5).multiplyScalar(nape ? .25 : .38));
+    roots.push({ p: p.addScaledVector(n, -.14), n, d, len: mus ? .6 + R() * .5 : side ? .45 + R() * .5 : nape ? .9 + R() * .8 : .9 + R() * 1.25, w: .022 + R() * .03, tw: R(), c: cA.clone().lerp(cB, R()).lerp(gray, R() < .12 ? .65 : 0) });
   }
   morph.push(add(head, addMorphs(bg, MORPHS), M.beard));
-  for (let i = 0; i < 420; i++){                        // الحاجبان
-    const s = i % 2 ? 1 : -1, u = R(), x = lerp(1.15, 5.1, u), y = 2.35 + Math.sin(u * 2.5) * .62 - u * .35 + (R() - .5) * lerp(.75, .3, u);
-    const z = surfZ(skull, x, y); if (z < 2) continue;
-    roots.push({ p: new THREE.Vector3(s * x, y, z - .05), n: new THREE.Vector3(s * u * .5, .2, .85), d: new THREE.Vector3(s * 1, .35 - u * .55, .1 - u * .4), len: .55 + R() * .35, w: .045, tw: R(), c: black });
+  for (let i = 0; i < 620; i++){                        // الحاجبان
+    const s = i % 2 ? 1 : -1, u = R(), x = lerp(1.05, 5.15, u), y = 2.3 + Math.sin(u * 2.5) * .6 - u * .4 + (R() - .5) * lerp(.85, .28, u), z = surfZ(skull, x, y); if (z < 2) continue;
+    roots.unshift({ p: V(s * x, y, z - .05), n: V(s * u * .5, .2, .85), d: V(s, .55 - u * .85, .12 - u * .45), len: .4 + R() * .4, w: .03, tw: R(), c: cA });
   }
-  morph.push(add(head, addMorphs(hair(roots, -.8), MORPHS), M.hair)); morph[2].castShadow = false;
-  await step(.88);
-  add(head, sculpt(turbanSDF, [-12.5, -2.5, -14], [12.5, 16.5, 12], .34, { uv: cyl(6) }), M.linen);
-  const teeth = add(head, new THREE.SphereGeometry(1, 20, 12), new THREE.MeshStandardMaterial({ color: '#c9b99c', roughness: .4 })); teeth.scale.set(1.7, .32, 1.5); teeth.position.set(0, -5.98, 6.15);
+  const strands = add(head, addMorphs(hair(roots, -.7), MORPHS), M.hair, false); morph.push(strands);
+  const lite = () => strands.geometry.setDrawRange(0, 24 * (620 + 4600));   // للجوال والنظارة: نصف الشعر، والفرق لا يكاد يُرى
+  progress(.95); add(head, G3.turban, M.linen);
+  add(head, new THREE.SphereGeometry(1, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2).scale(5.5, 5.9, 6.4).translate(0, 11, -1.5), M.cap);
+  const teeth = add(head, new THREE.SphereGeometry(1, 24, 12), std({ color: '#b9a98c', roughness: .35 }), false); teeth.scale.set(1.75, .3, 1.5); teeth.position.set(0, -5.98, 6.1);
+  const ballG = new THREE.SphereGeometry(1.21, 48, 36).rotateX(Math.PI / 2), bp = ballG.attributes.position;
+  for (let i = 0; i < bp.count; i++){ const r = Math.hypot(bp.getX(i), bp.getY(i)), k = 1 + .045 * smooth(.62, .2, r) * (bp.getZ(i) > 0 ? 1 : 0); bp.setXYZ(i, bp.getX(i) * k, bp.getY(i) * k, bp.getZ(i) * k); } ballG.computeVertexNormals();
   const eyes = [-1, 1].map(s => {
     const g = new THREE.Group(); g.position.set(s * EYE[0], EYE[1], EYE[2]); head.add(g);
-    const ball = add(g, new THREE.SphereGeometry(1.215, 40, 32).rotateX(Math.PI / 2), eyeMat()); ball.castShadow = false;
-    const lid = add(g, new THREE.SphereGeometry(1.25, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#8a5836', roughness: .6, side: THREE.DoubleSide }));
-    return { ball, lid };
+    const ball = add(g, ballG, eyeMat(env), false), lid = add(g, new THREE.SphereGeometry(1.3, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), detail(std({ color: '#87583f', roughness: .55, side: THREE.DoubleSide }), poreT, .2, .02, .12, true));
+    const L = []; for (let i = 0; i < 46; i++){ const a = lerp(-.74, .74, i / 45) + (R() - .5) * .04; L.push({ p: V(Math.sin(a) * 1.3, .01, Math.cos(a) * 1.3), n: V(0, 0, 1), d: V(Math.sin(a) * 1.2 + s * .2, -.5, Math.cos(a)), len: .13 + R() * .05, w: .018, tw: 0, c: cA }); }
+    add(lid, hair(L, .5), M.hair, false); return { ball, lid };
   });
-  await step(1);
+  progress(1);
 
-  /* ───── الحركة ───── */
-  const S = { jaw: 0, round: 0, brow: 0, blink: 0, next: 2, g: 0, yaw: 0, pitch: 0 }, q = new THREE.Quaternion(), eu = new THREE.Euler(), v = new THREE.Vector3();
+  /* ═════════════ الحركة ═════════════ */
+  const S = { jaw: 0, round: 0, brow: 0, blink: 0, next: 2, g: 0, yaw: 0, pitch: 0 }, eu = new THREE.Euler(), v = V();
   function update(t, dt, voice, viewer, calm){          // voice: {open, bright} بين 0 و1
     const k = 1 - Math.exp(-dt * 22), slow = 1 - Math.exp(-dt * 2.2), m = calm ? .25 : 1;
-    S.jaw += (voice.open * 1.05 - .12 - S.jaw) * k; S.round += (voice.open * (1 - voice.bright) * .9 - S.round) * k * .7;
-    S.g += ((voice.talking ? 1 : 0) - S.g) * slow; S.brow += (voice.talking ? Math.max(0, Math.sin(t * .9) * .6 + voice.open * .5) : 0 - S.brow) * slow * .6; S.brow = clamp(S.brow);
+    S.jaw += (voice.open - .1 - S.jaw) * k; S.round += (voice.open * (1 - voice.bright) * .85 - S.round) * k * .7;
+    S.g += ((voice.talking ? 1 : 0) - S.g) * slow; S.brow += ((voice.talking ? Math.max(0, Math.sin(t * .9) * .6 + voice.open * .5) : 0) - S.brow) * slow * .6; S.brow = clamp(S.brow);
     morph.forEach(o => { o.morphTargetInfluences[0] = S.jaw; o.morphTargetInfluences[1] = S.round; o.morphTargetInfluences[2] = S.brow; });
     // رمش ونظرة نحو الزائر
     if (t > S.next){ S.blink = 1; S.next = t + 2.2 + R() * 3.5; } S.blink = Math.max(0, S.blink - dt * 6);
-    const b = Math.sin(S.blink * Math.PI); eyes.forEach(e => { e.lid.rotation.x = lerp(-.16, .5, b); });
+    const b = Math.sin(S.blink * Math.PI); eyes.forEach(e => { e.lid.rotation.x = lerp(-.17, .46, b); });
     head.parent.worldToLocal(v.copy(viewer)).sub(head.position);
-    const ty = clamp(Math.atan2(v.x, v.z), -.7, .7), tp = clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -.3, .3);
-    S.yaw += (ty * .7 - S.yaw) * slow; S.pitch += (tp * .6 - S.pitch) * slow;
-    head.rotation.set(S.pitch + m * (Math.sin(t * 1.7) * .022 * S.g + Math.sin(t * .6) * .012 + voice.open * .03), S.yaw + m * (Math.sin(t * .83) * .05 * S.g + Math.sin(t * .31) * .02), m * Math.sin(t * .57) * .03 * (.4 + S.g));
+    const ty = clamp(Math.atan2(v.x, v.z), -.6, .6), tp = clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -.22, .16);
+    S.yaw += (ty * .7 - S.yaw) * slow; S.pitch += (tp * .5 - S.pitch) * slow;
+    head.rotation.set(S.pitch + m * (Math.sin(t * 1.7) * .018 * S.g + Math.sin(t * .6) * .01 + voice.open * .015), S.yaw + m * (Math.sin(t * .83) * .05 * S.g + Math.sin(t * .31) * .02), m * Math.sin(t * .57) * .025 * (.4 + S.g));
     eyes.forEach(e => e.ball.rotation.set(tp - S.pitch, ty - S.yaw, 0));
-    // تنفّس وإشارة باليد
-    body.scale.set(1 + m * Math.sin(t * 1.5) * .003, 1, 1 + m * Math.sin(t * 1.5) * .008); root.rotation.z = m * Math.sin(t * .4) * .004;
+    // تنفّس وإشارة باليد. المدى محسوب كي لا يلمس الكم الجسم
+    body.scale.set(1 + m * Math.sin(t * 1.5) * .002, 1, 1 + m * Math.sin(t * 1.5) * .006); root.rotation.z = m * Math.sin(t * .4) * .003;
     const G = S.g * m;
-    eu.set((Math.sin(t * 1.25) * .13 + Math.sin(t * 2.3 + 1) * .06 - .06) * G + (1 - S.g) * .28, (Math.sin(t * .9) * .16) * G, (Math.sin(t * 1.05 + 2) * .09) * G);
-    armR.g.quaternion.copy(q.setFromEuler(eu)).multiply(armR.q); armR.h.rotation.set(Math.sin(t * 1.9) * .14 * G, 0, Math.sin(t * 1.4) * .1 * G);
-    eu.set(m * Math.sin(t * .7) * .02, 0, 0); armL.g.quaternion.copy(q.setFromEuler(eu)).multiply(armL.q);
+    eu.set((Math.sin(t * 1.25) * .1 + Math.sin(t * 2.3 + 1) * .05 - .06) * G + (1 - S.g) * .16, Math.sin(t * .9) * .1 * G - .02, Math.sin(t * 1.05 + 2) * .05 * G); right.fore.quaternion.setFromEuler(eu);
+    right.h.rotation.set(Math.sin(t * 1.9) * .13 * G, Math.sin(t * .8 + 1) * .12 * G, Math.sin(t * 1.4) * .08 * G);
+    eu.set(m * Math.sin(t * .7) * .018, m * Math.sin(t * .5) * .012, 0); left.fore.quaternion.setFromEuler(eu);
   }
-  return { root, update };
+  return { root, update, lite, parts: { body, head, right, left, mantleBody, robeSDF } };
 }
-
-const cA = new THREE.Color('#a56a42'), cLip = new THREE.Color('#8a4032'), cDark = new THREE.Color('#1c0a08'), cShade = new THREE.Color('#7a4a30'), cRed = new THREE.Color('#ad5e40');
-function skinColor(c, x, y, z){ c.copy(cA).lerp(cShade, .2 + .2 * Math.sin(x * 2.1 + y * 1.3) * Math.sin(y * 1.7 + z)); }
-function headColor(c, x, y, z){
-  const ax = Math.abs(x), n = Math.sin(x * 3.1 + y * 2.3) * Math.sin(y * 2.9 - z * 1.7) * Math.sin(x * 1.3 + z * 2.2);
-  c.copy(cA).lerp(cShade, .12 + n * .12);
-  c.lerp(cRed, .5 * gauss((ax - 4) / 2, (y + 2) / 1.8) + .45 * gauss(x / 1.6, (y + 2.6) / 1.2) * smooth(8, 9.5, z));
-  c.lerp(cShade, .75 * gauss((ax - 3.1) / 2, (y - .5) / 1.2) * smooth(3, 5, z));
-  const lip = gauss(x / 2.2, (y - MOUTH) / .85) * smooth(6.6, 7.4, z); c.lerp(cLip, clamp(lip * 1.2));
-  if (Math.abs(y - MOUTH) < 1.1 && ax < 2.6 && z > 3) c.lerp(cDark, smooth(-.15, -.45, skull(x, y, z)));
-  if (z > 5 && Math.abs(y - .6) < 1.2){ const e = Math.hypot((ax - EYE[0]) / 1.42, (y - (ax - EYE[0]) * .1 - EYE[1]) / .56); c.lerp(cDark, .85 * smooth(1.32, 1.08, e)); }
-}
-function eyeMat(){
-  const t = canvasTex(256, 256, (g, w, h) => {
-    const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#d8cbb8'); s.addColorStop(.4, '#c4ab94'); s.addColorStop(1, '#9a6a58'); g.fillStyle = s; g.fillRect(0, 0, w, h);
-    const iris = h * .165; g.fillStyle = '#2f1a0c'; g.fillRect(0, 0, w, iris); const R = rng(9);
-    for (let i = 0; i < 260; i++){ g.fillStyle = `rgba(${130 + R() * 60},${75 + R() * 40},30,.35)`; g.fillRect(R() * w, iris * .42, 1.5, iris * (.2 + R() * .32)); }
-    g.fillStyle = '#050302'; g.fillRect(0, 0, w, iris * .42); g.fillStyle = 'rgba(15,8,5,.75)'; g.fillRect(0, iris * .92, w, iris * .13);
+function eyeMat(env){
+  const t = canvasTex(512, 256, (g, w, h) => {
+    const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#c9c0b2'); s.addColorStop(.32, '#bdae9d'); s.addColorStop(.5, '#a87c68'); s.addColorStop(1, '#8a5a4a'); g.fillStyle = s; g.fillRect(0, 0, w, h);
+    const R = rng(9), iris = h * .168; g.lineWidth = .8; for (let i = 0; i < 70; i++){ g.strokeStyle = 'rgba(150,50,40,.22)'; g.beginPath(); let x = R() * w, y = h * .5; g.moveTo(x, y); while (y > h * (.22 + R() * .12)){ x += (R() - .5) * 7; y -= 5; g.lineTo(x, y); } g.stroke(); }
+    const q = g.createLinearGradient(0, 0, 0, iris * 1.12); q.addColorStop(0, '#2a160a'); q.addColorStop(.42, '#3d2412'); q.addColorStop(.78, '#28170b'); q.addColorStop(.92, '#120a06'); q.addColorStop(1, 'rgba(60,40,30,0)'); g.fillStyle = q; g.fillRect(0, 0, w, iris * 1.12);
+    for (let i = 0; i < 420; i++){ g.fillStyle = `rgba(${95 + R() * 55},${66 + R() * 38},${34 + R() * 20},.24)`; g.fillRect(R() * w, iris * .42, 1.2, iris * (.15 + R() * .36)); }
+    g.fillStyle = '#040302'; g.fillRect(0, 0, w, iris * .4);
   });
-  return new THREE.MeshStandardMaterial({ map: t, roughness: .12 });
+  return new THREE.MeshStandardMaterial({ map: t, roughness: .07, envMap: env, envMapIntensity: .9 });
 }

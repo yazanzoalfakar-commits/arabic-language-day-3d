@@ -1,5 +1,5 @@
 // أدوات النحت: أشكال رياضية (SDF) تُمزج بنعومة ثم تتحول إلى مجسّم
-import * as THREE from 'three';
+import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';   // رابط كامل كي يعمل داخل Worker أيضًا
 
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -26,12 +26,12 @@ export function box(x, y, z, cx, cy, cz, hx, hy, hz, r){
 }
 
 // Surface Nets: من دالة المسافة إلى شبكة مثلثات ملساء
-export function sculpt(f, min, max, h, { color, uv } = {}){
+export function sculpt(f, min, max, h, { color, uv, keep, skip = 3 } = {}){
   const n = [0, 1, 2].map(i => Math.ceil((max[i] - min[i]) / h) + 1), [nx, ny, nz] = n;
   const V = new Float32Array(nx * ny * nz), at = (i, j, k) => i + nx * (j + ny * k), B = 5;
   for (let k0 = 0; k0 < nz; k0 += B) for (let j0 = 0; j0 < ny; j0 += B) for (let i0 = 0; i0 < nx; i0 += B){
     const c = (B - 1) / 2, d = f(min[0] + (i0 + c) * h, min[1] + (j0 + c) * h, min[2] + (k0 + c) * h);
-    const far = Math.abs(d) > B * h * 3.2;
+    const far = Math.abs(d) > B * h * skip;
     for (let k = k0; k < Math.min(k0 + B, nz); k++) for (let j = j0; j < Math.min(j0 + B, ny); j++) for (let i = i0; i < Math.min(i0 + B, nx); i++)
       V[at(i, j, k)] = far ? d : f(min[0] + i * h, min[1] + j * h, min[2] + k * h);
   }
@@ -55,9 +55,13 @@ export function sculpt(f, min, max, h, { color, uv } = {}){
     let gx = f(x + e, y, z) - f(x - e, y, z), gy = f(x, y + e, z) - f(x, y - e, z), gz = f(x, y, z + e) - f(x, y, z - e);
     const l = Math.hypot(gx, gy, gz) || 1; nor[v * 3] = gx / l; nor[v * 3 + 1] = gy / l; nor[v * 3 + 2] = gz / l;
   }
+  for (let v = 0; v < cnt; v++){                         // شدّ النقاط إلى السطح الحقيقي فتختفي آثار الشبكة
+    const d = clamp(f(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]), -h * .45, h * .45); for (let i = 0; i < 3; i++) pos[v * 3 + i] -= nor[v * 3 + i] * d * .9;
+  }
   const I = [], N3 = (a, i) => nor[a * 3 + i];
   const quad = (a, b, c, d) => {
     if (a < 0 || b < 0 || c < 0 || d < 0) return;
+    if (keep && !keep(pos[a * 3], pos[a * 3 + 1], pos[a * 3 + 2])) return;
     const X = v => pos[v * 3], Y = v => pos[v * 3 + 1], Z = v => pos[v * 3 + 2];
     const ux = X(c) - X(a), uy = Y(c) - Y(a), uz = Z(c) - Z(a), vx = X(d) - X(b), vy = Y(d) - Y(b), vz = Z(d) - Z(b);
     const s = (uy * vz - uz * vy) * (N3(a, 0) + N3(c, 0)) + (uz * vx - ux * vz) * (N3(a, 1) + N3(c, 1)) + (ux * vy - uy * vx) * (N3(a, 2) + N3(c, 2));
@@ -69,16 +73,16 @@ export function sculpt(f, min, max, h, { color, uv } = {}){
     if (s !== V[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i - 1, j, k)]);
     if (s !== V[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)]);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(I);
+  const out = { position: pos, normal: nor, index: new Uint32Array(I) };
   if (color){ const C = new Float32Array(cnt * 3), c = new THREE.Color();
     for (let v = 0; v < cnt; v++){ color(c, pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2], nor[v * 3 + 2]); c.toArray(C, v * 3); }
-    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); }
+    out.color = C; }
   if (uv){ const U = new Float32Array(cnt * 2);
     for (let v = 0; v < cnt; v++){ const r = uv(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); U[v * 2] = r[0]; U[v * 2 + 1] = r[1]; }
-    g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); }
-  return g;
+    out.uv = U; }
+  return out;
 }
+export function geometry(o){ const g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2]]) if (o[k]) g.setAttribute(k, new THREE.BufferAttribute(o[k], n)); g.setIndex(new THREE.BufferAttribute(o.index, 1)); return g; }
 
 // خصلات شعر: كل خصلة شريط رفيع منحنٍ. roots: [{p, d, len, w, c}]
 export function hair(roots, bend = -1){
@@ -106,5 +110,15 @@ export function addMorphs(g, fns){
   for (const fn of fns){ const a = new Float32Array(P.count * 3), o = [0, 0, 0];
     for (let i = 0; i < P.count; i++){ fn(P.getX(i), P.getY(i), P.getZ(i), o); a[i * 3] = o[0]; a[i * 3 + 1] = o[1]; a[i * 3 + 2] = o[2]; }
     g.morphAttributes.position.push(new THREE.BufferAttribute(a, 3)); }
+  return g;
+}
+
+// سطح من شبكة نقاط: f(i, j) تعطي [x, y, z]. للأشرطة المطرزة والأحزمة
+export function sheet(nu, nv, f, { closed = false, ru = 1, rv = 1, vs } = {}){
+  const P = [], U = [], I = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++){ P.push(...f(closed && i === nu ? 0 : i, j)); U.push(i / nu * ru, (vs ? vs[j] : j / nv) * rv); }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++){ const a = j * (nu + 1) + i, b = a + nu + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+  if (closed){ const N = g.attributes.normal, a = new THREE.Vector3(), b = new THREE.Vector3(); for (let j = 0; j <= nv; j++){ const s = j * (nu + 1), e = s + nu; a.fromBufferAttribute(N, s).add(b.fromBufferAttribute(N, e)).normalize(); N.setXYZ(s, a.x, a.y, a.z); N.setXYZ(e, a.x, a.y, a.z); } }
   return g;
 }
