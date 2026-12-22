@@ -55,8 +55,14 @@
   @media (max-height:480px){ #hud{gap:6px} #cap{font-size:19px;line-height:1.5} h1{font-size:40px} .lead{margin-bottom:12px} .how{margin-bottom:16px;gap:6px} }
   @media (prefers-reduced-motion:reduce){ *{transition-duration:.01ms!important} }
 </style>
+<!-- غيّر رقم v في كل نشر كي يصل التعديل إلى الزوار فورًا -->
 <script type="importmap">
-{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }
+{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/",
+  "./poets.js": "./poets.js?v=20261222-4",
+  "./panels.js": "./panels.js?v=20261222-4",
+  "./gyro.js": "./gyro.js?v=20261222-4",
+  "./mutanabbi-model.js": "./mutanabbi-model.js?v=20261222-4",
+  "./sculpt.js": "./sculpt.js?v=20261222-4" } }
 </script>
 </head>
 <body class="intro">
@@ -99,6 +105,6 @@
     <details id="src"><summary>مصادر الصور</summary><ul></ul></details>
   </div>
 </main>
-<script type="module" src="hall.js"></script>
+<script type="module" src="hall.js?v=20261222-4"></script>
 </body>
 </html>
