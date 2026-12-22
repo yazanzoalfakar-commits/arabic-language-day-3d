@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>قاعة الشعراء — متحف الضاد</title>
-<meta name="description" content="قاعة الشعراء في متحف الضاد: قف أمام المتنبي وامرئ القيس وأبي نواس واسمع كلًّا منهم يعرّف بنفسه، على الحاسوب والجوال ونظارة الواقع الافتراضي.">
+<meta name="description" content="قاعة الشعراء في متحف الضاد: قف أمام المتنبي وامرئ القيس وأبي نواس وأحمد شوقي واسمع كلًّا منهم يعرّف بنفسه، على الحاسوب والجوال ونظارة الواقع الافتراضي.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -62,17 +62,18 @@
 <!-- غيّر رقم v في كل نشر، هنا وفي سطور import أعلى ملفات المجسّمات ‎*-model.js، كي لا يختلط القديم بالجديد -->
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/",
-  "./poets.js": "./poets.js?v=20261222-14",
-  "./panels.js": "./panels.js?v=20261222-14",
-  "./gyro.js": "./gyro.js?v=20261222-14",
-  "./imru-model.js": "./imru-model.js?v=20261222-14",
-  "./nuwas-model.js": "./nuwas-model.js?v=20261222-14",
-  "./mutanabbi-model.js": "./mutanabbi-model.js?v=20261222-14",
-  "./sculpt.js": "./sculpt.js?v=20261222-14" } }
+  "./poets.js": "./poets.js?v=20261222-15",
+  "./panels.js": "./panels.js?v=20261222-15",
+  "./gyro.js": "./gyro.js?v=20261222-15",
+  "./imru-model.js": "./imru-model.js?v=20261222-15",
+  "./shawqi-model.js": "./shawqi-model.js?v=20261222-15",
+  "./nuwas-model.js": "./nuwas-model.js?v=20261222-15",
+  "./mutanabbi-model.js": "./mutanabbi-model.js?v=20261222-15",
+  "./sculpt.js": "./sculpt.js?v=20261222-15" } }
 </script>
 </head>
 <body class="intro">
-<canvas id="scene" tabindex="0" aria-label="غرفة ثلاثية الأبعاد فيها مجسّمات تخيّلية للمتنبي وامرئ القيس وأبي نواس، ولكل شاعر ثلاث لوحات"></canvas>
+<canvas id="scene" tabindex="0" aria-label="غرفة ثلاثية الأبعاد فيها مجسّمات تخيّلية للمتنبي وامرئ القيس وأبي نواس وأحمد شوقي، ولكل شاعر ثلاث لوحات"></canvas>
 
 <a class="btn" id="back" href="../#poets">العودة إلى المتحف</a>
 <button class="btn" id="vr" hidden>ادخل بالنظارة</button>
@@ -101,7 +102,7 @@
 <main id="intro">
   <div class="in">
     <h1>قاعة الشعراء</h1>
-    <p class="lead">المتنبي أمامك، وعلى يمينك امرؤ القيس ثم أبو نواس</p>
+    <p class="lead">المتنبي أمامك، وعلى يمينك امرؤ القيس ثم أبو نواس ثم أحمد شوقي</p>
     <ul class="how">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg><span>اسحب الشاشة لتنظر حولك، أو حرّك الجوال والآيباد فيتحرك المشهد معك.</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11c0-4 4-6 7-8 3 2 7 4 7 8v10z"/><path d="M12 3v18M5 13h14"/></svg><span>انظر إلى اللوحة لحظة، أو اضغط عليها، فتُفتح. واضغط مرة أخرى لتقترب منها.</span></li>
@@ -113,6 +114,6 @@
     <details id="src"><summary>مصادر الصور</summary><ul></ul></details>
   </div>
 </main>
-<script type="module" src="hall.js?v=20261222-14"></script>
+<script type="module" src="hall.js?v=20261222-15"></script>
 </body>
 </html>

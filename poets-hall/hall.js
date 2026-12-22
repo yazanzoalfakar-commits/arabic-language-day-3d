@@ -7,7 +7,7 @@ import { createGyro } from './gyro.js';
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = t => 1 - Math.pow(1 - t, 3);
-const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a)), STEP = Math.PI / 2;   // كل شاعر على يمين الذي قبله بربع دورة
+const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a)), STEP = Math.PI * 2 / Math.max(4, POETS.length + 1);   // كل شاعر على يمين الذي قبله، وللباب مكان مثلهم
 const canvas = $('scene');
 
 /* ───── المشهد: سواد تام ولا يظهر إلا الشاعر والنوافذ ───── */
@@ -54,7 +54,7 @@ const pill = label('إظهار اللوحات', .62, '600 74px "Reem Kufi"', '#f
 function makeDoor(side){
   const c = document.createElement('canvas'); c.width = 700; c.height = 1200; const g = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false })); scene.add(m);
-  m.position.set(side * 2.75, 1.25, -.35); m.lookAt(0, 1.25, 0);
+  m.position.set(side * 2.77 * Math.sin(STEP), 1.25, -2.77 * Math.cos(STEP)); m.lookAt(0, 1.25, 0);
   m.userData.paint = (title, name, hot) => {
     g.clearRect(0, 0, 700, 1200); const f = g.createLinearGradient(0, 0, 0, 1200); f.addColorStop(0, '#2a1b07'); f.addColorStop(1, hot ? '#b8832f' : '#7a5418');
     g.save(); g.shadowColor = 'rgba(240,180,80,.9)'; g.shadowBlur = 40; arch(g, 50, 50, 600, 1110, 300); g.fillStyle = f; g.fill(); g.restore(); g.strokeStyle = GOLD; g.lineWidth = 9; g.stroke();
@@ -251,7 +251,7 @@ function frame(){
   // من أمام الزائر الآن؟ عليه تقع الإضاءة، وإذا ثبت النظر عليه بدأ الكلام
   let Y = yaw + gyro.yaw; if (xr){ D.set(0, 0, -1).transformDirection(renderer.xr.getCamera().matrixWorld); Y = Math.atan2(-D.x, -D.z); }
   const off = s => Math.abs(wrapPi(Y - s.yaw)), n = stations.reduce((a, b) => off(b) < off(a) - (a === near ? .03 : 0) ? b : a, near || stations[0]), gap = off(n);
-  const glowTo = (1 - THREE.MathUtils.smoothstep(gap, .62, .78)) * (hover?.poet === n ? 1.3 : 1);   // يزداد ضوؤه إذا مرّ المؤشر عليه
+  const glowTo = (1 - THREE.MathUtils.smoothstep(gap, Math.min(.62, STEP * .465), Math.min(.78, STEP * .54))) * (hover?.poet === n ? 1.3 : 1);   // يزداد ضوؤه إذا مرّ المؤشر عليه
   let fresh = false; if (n !== near){ near = n; lampPivot.rotation.y = n.yaw; glow = 0; fresh = true; } for (const s of stations) slide(s, dt); lamps.position.z = n.body.position.z - FZ; paintHint(); glow += (glowTo - glow) * (1 - Math.exp(-dt * 7)); for (const l of lamps.children) if (l.isLight) l.intensity = l.userData.power * glow;
   if (zoomed && !turn && !xr && Math.abs(wrapPi(Y - zoomed.st.yaw - Math.atan2(-zoomed.mesh.position.x, -zoomed.mesh.position.z))) > .5){ zoomed = null; markWin(); }   // التفت بعيدًا عن اللوحة المقرّبة
   if (entered && !busy && !zoomed && !turn && n.i !== room && n.figure && gap < .5){ stay += dt; if (stay > .4) select(n.i); } else stay = 0;

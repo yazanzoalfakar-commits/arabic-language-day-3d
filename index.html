@@ -2117,7 +2117,7 @@ function openPanel(i){
   const im=document.getElementById('p-img'); im.src=a.photo||''; im.alt=a.title; document.getElementById('p-credit').href=a.page||'https://commons.wikimedia.org';
   document.getElementById('p-verse').innerHTML = a.verse + (a.verse.includes('<small>') ? '' : `<small>— ${a.by}</small>`);
   document.getElementById('p-body').innerHTML = a.body.map(p=>`<p>${p}</p>`).join('');
-  const inHall = { 'المتنبي': '', 'امرؤ القيس': '#imru', 'أبو نواس': '#nuwas' }[a.short]; if (inHall !== undefined) document.getElementById('p-body').insertAdjacentHTML('beforeend', '<p><a class="hall-link" href="poets-hall/' + inHall + '">قف أمامه في قاعة الشعراء واسمعه يتحدث ←</a></p>');
+  const inHall = { 'المتنبي': '', 'امرؤ القيس': '#imru', 'أبو نواس': '#nuwas', 'أحمد شوقي': '#shawqi' }[a.short]; if (inHall !== undefined) document.getElementById('p-body').insertAdjacentHTML('beforeend', '<p><a class="hall-link" href="poets-hall/' + inHall + '">قف أمامه في قاعة الشعراء واسمعه يتحدث ←</a></p>');
   document.getElementById('p-fact').textContent = a.fact;
   if (!panelOpen){ panel.classList.add('open'); scrim.classList.add('show'); panel.setAttribute('aria-hidden','false'); panelOpen = true;
     setTimeout(()=>document.getElementById('close').focus({preventScroll:true}), 50); }
