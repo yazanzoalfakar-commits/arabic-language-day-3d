@@ -26,7 +26,7 @@ export function box(x, y, z, cx, cy, cz, hx, hy, hz, r){
 }
 
 // Surface Nets: من دالة المسافة إلى شبكة مثلثات ملساء
-export function sculpt(f, min, max, h, { color, uv, keep, skip = 3 } = {}){
+export function sculpt(f, min, max, h, { color, uv, keep, skip = 3, ao, aoF = f } = {}){
   const n = [0, 1, 2].map(i => Math.ceil((max[i] - min[i]) / h) + 1), [nx, ny, nz] = n;
   const V = new Float32Array(nx * ny * nz), at = (i, j, k) => i + nx * (j + ny * k), B = 5;
   for (let k0 = 0; k0 < nz; k0 += B) for (let j0 = 0; j0 < ny; j0 += B) for (let i0 = 0; i0 < nx; i0 += B){
@@ -76,6 +76,9 @@ export function sculpt(f, min, max, h, { color, uv, keep, skip = 3 } = {}){
   const out = { position: pos, normal: nor, index: new Uint32Array(I) };
   if (color){ const C = new Float32Array(cnt * 3), c = new THREE.Color();
     for (let v = 0; v < cnt; v++){ color(c, pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2], nor[v * 3 + 2]); c.toArray(C, v * 3); }
+    out.color = C; }
+  if (ao){ const C = out.color || new Float32Array(cnt * 3).fill(1);             // ao: [[المسافة، القوة]…]، وكلما قرب جسم آخر من السطح زاد ظله
+    for (let v = 0; v < cnt; v++){ let a = 1; const i = v * 3; for (const [r, w] of ao) a -= w * clamp(1 - aoF(pos[i] + nor[i] * r, pos[i + 1] + nor[i + 1] * r, pos[i + 2] + nor[i + 2] * r) / (r * .85)); a = Math.max(.16, a); C[i] *= Math.pow(a, .82); C[i + 1] *= a; C[i + 2] *= Math.pow(a, 1.12); }
     out.color = C; }
   if (uv){ const U = new Float32Array(cnt * 2);
     for (let v = 0; v < cnt; v++){ const r = uv(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); U[v * 2] = r[0]; U[v * 2 + 1] = r[1]; }

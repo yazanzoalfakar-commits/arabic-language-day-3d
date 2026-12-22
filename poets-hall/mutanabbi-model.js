@@ -45,7 +45,7 @@ function headSDF(x, y, z){
     // الجفنان: غلاف حول العين بفتحة لوزية
     d = smin(d, sphere(ax, y, z, ...EYE, 1.53), .4);
     d = smax(d, -ellipsoid(ax, y - (ax - EYE[0]) * .1, z, EYE[0], EYE[1], 7.4, 1.4, .54, 1.5), .1);
-    d = smax(d, -sphere(ax, y, z, ...EYE, 1.34), .05);
+    d = smax(d, -Math.max(sphere(ax, y, z, ...EYE, 1.34), y - EYE[1] - .72), .05);   // الجفن يبقى سميكًا فوق الفتحة
     // الشفتان والفم
     d = smin(d, capsule(ax, y, z, .35, -5.8, 8.25, 2.2, -6.3, 7.4, .46, .28), .45);
     d = smin(d, capsule(ax, y, z, .3, -7.02, 8.12, 2, -6.65, 7.3, .56, .32), .45);
@@ -239,10 +239,13 @@ export function detail(m, tex, scale, depth, tint, skin, extra = ''){       // e
         { vec3 w = pow(abs(normalize(vDN)), vec3(4.)); w /= w.x + w.y + w.z; vec3 p = vDP * ${scale.toFixed(3)}; dH = texture2D(dT, p.zy).r * w.x + texture2D(dT, p.xz).r * w.y + texture2D(dT, p.xy).r * w.z; diffuseColor.rgb *= 1. + (dH - .5) * ${tint.toFixed(3)}; ${extra} }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection; vec2 g = vec2(dFdx(dH), dFdy(dH)) * ${(depth * .01).toFixed(6)}; normal = normalize(abs(det) * normal - sign(det) * (g.x * r1 + g.y * r2)); }`);
+    // face: ضوء الخلفية لا يتسرب إلى مقدمة الوجه، فالرأس يحجبه
+    const K = 'getSpotLightInfo( spotLight, geometryPosition, directLight );', B = THREE.ShaderChunk.lights_fragment_begin;
+    if (skin === 'face' && B.includes(K)) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', B.replace(K, K + ' directLight.color *= mix(1., smoothstep(-.4, .2, directLight.direction.z), smoothstep(1.5, 4.5, vDP.z));'));
     if (skin) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         { float l = dot(reflectedLight.directDiffuse, vec3(.33)) / max(dot(diffuseColor.rgb, vec3(.33)), .02); reflectedLight.directDiffuse *= mix(vec3(1.35, .88, .74), vec3(1.), smoothstep(0., .55, l)); }`);
   };
-  m.customProgramCacheKey = () => [scale, depth, tint, !!skin, extra].join(); return m;
+  m.customProgramCacheKey = () => [scale, depth, tint, skin, extra].join(); return m;
 }
 export const cyl = k => (x, y, z) => [Math.atan2(x, z) / (Math.PI * 2), y / k];
 export const cSkin = new THREE.Color('#a8744f'), cShade = new THREE.Color('#7d5038'), cRed = new THREE.Color('#ad6048'), cPalm = new THREE.Color('#bd8a68'), cNail = new THREE.Color('#ba8c70'), cLip = new THREE.Color('#8c4a3e'), cDark = new THREE.Color('#1a0b08'), cHair = new THREE.Color('#1b130e');
@@ -272,15 +275,15 @@ export const SHAPES = {
   turban: () => sculpt(turbanSDF, [-12.5, -3, -14], [12.5, 15.5, 11.5], .26),
 };
 const ORDER = ['head', 'turban', 'armR', 'armL', 'mantle', 'beard', 'robe', 'handR', 'handL'];
-export function sculptAll(progress, mod = 'mutanabbi', SH = SHAPES, ORD = ORDER){
+export function sculptAll(progress, mod = 'mutanabbi', SH = SHAPES, ORD = ORDER, q = 1){       // q: حجم خطوة النحت، والأصغر أدق
   const out = {}, total = ORD.length; let done = 0; const got = (n, o) => { out[n] = geometry(o); progress(++done / total * .9); };
-  const here = async () => { for (const n of ORD) if (!out[n]){ got(n, SH[n]()); await new Promise(r => setTimeout(r, 8)); } return out; };
+  const here = async () => { for (const n of ORD) if (!out[n]){ got(n, SH[n](q)); await new Promise(r => setTimeout(r, 8)); } return out; };
   const n = Math.min(4, (navigator.hardwareConcurrency || 2) - 1); if (n < 2 || typeof Worker === 'undefined') return here();
   return new Promise(res => {
     const queue = [...ORD], ws = []; let failed = false; const fail = () => { if (failed) return; failed = true; ws.forEach(w => w.terminate()); here().then(res); };
     for (let i = 0; i < n; i++){
       const w = new Worker(new URL('./sculpt-worker.js' + new URL(import.meta.url).search, import.meta.url), { type: 'module' }); ws.push(w); w.onerror = fail;
-      w.onmessage = ({ data }) => { if (failed) return; if (data.fail) return fail(); if (data.o) got(data.name, data.o); if (done === total){ ws.forEach(q => q.terminate()); return res(out); } const next = queue.shift(); if (next) w.postMessage({ mod, name: next }); };
+      w.onmessage = ({ data }) => { if (failed) return; if (data.fail) return fail(); if (data.o) got(data.name, data.o); if (done === total){ ws.forEach(q => q.terminate()); return res(out); } const next = queue.shift(); if (next) w.postMessage({ mod, name: next, q }); };
     }
   });
 }
@@ -314,9 +317,11 @@ export function makeEyes({ add, R, env, poreT, hairM, lidColor = '#87583f' }, he
   const teeth = add(head, new THREE.SphereGeometry(1, 24, 12), std({ color: '#b9a98c', roughness: .35 }), false); teeth.scale.set(1.75, .3, 1.5); teeth.position.set(0, -5.98, 6.1);
   const ballG = new THREE.SphereGeometry(1.21, 48, 36).rotateX(Math.PI / 2), bp = ballG.attributes.position;
   for (let i = 0; i < bp.count; i++){ const r = Math.hypot(bp.getX(i), bp.getY(i)), k = 1 + .045 * smooth(.62, .2, r) * (bp.getZ(i) > 0 ? 1 : 0); bp.setXYZ(i, bp.getX(i) * k, bp.getY(i) * k, bp.getZ(i) * k); } ballG.computeVertexNormals();
+  const veilM = new THREE.MeshBasicMaterial({ color: '#140805', transparent: true, depthWrite: false, alphaMap: canvasTex(8, 256, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); for (const [k, v] of [[.3, 220], [.4, 150], [.46, 50], [.5, 8], [.57, 20], [.64, 110], [.7, 160]]) l.addColorStop(k, `rgb(${v},${v},${v})`); g.fillStyle = l; g.fillRect(0, 0, w, h); }, { data: true }) });
   const eyes = [-1, 1].map(s => {
     const g = new THREE.Group(); g.position.set(s * EYE[0], EYE[1], EYE[2]); head.add(g);
-    const ball = add(g, ballG, eyeMat(env), false), lid = add(g, new THREE.SphereGeometry(1.3, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), detail(std({ color: lidColor, roughness: .55, side: THREE.DoubleSide }), poreT, .2, .02, .12, true));
+    const ball = add(g, ballG, eyeMat(env), false), lid = add(g, new THREE.SphereGeometry(1.29, 40, 16, 0, Math.PI * 2, Math.PI / 2 - .92, .92), detail(std({ color: lidColor, roughness: .55, side: THREE.DoubleSide }), poreT, .2, .02, .12, true));
+    ball.receiveShadow = false; const veil = add(g, new THREE.SphereGeometry(1.275, 32, 24), veilM, false); veil.receiveShadow = false; veil.renderOrder = 1;          // ظل الجفن على العين
     const L = []; for (let i = 0; i < 46; i++){ const a = lerp(-.74, .74, i / 45) + (R() - .5) * .04; L.push({ p: V(Math.sin(a) * 1.3, .01, Math.cos(a) * 1.3), n: V(0, 0, 1), d: V(Math.sin(a) * 1.2 + s * .2, -.5, Math.cos(a)), len: .13 + R() * .05, w: .018, tw: 0, c: cA }); }
     return { ball, lid, lash: add(lid, hair(L, .5), hairM, false) };
   });
@@ -355,7 +360,7 @@ export async function buildMutanabbi(progress = () => {}){
   const R = rng(303), env = envTex(), V = (...a) => new THREE.Vector3(...a);
   const std = o => new THREE.MeshStandardMaterial(o), weaveT = canvasTex(128, 128, threads(4), { data: true }), poreT = canvasTex(256, 256, pores, { data: true });
   const M = {
-    skin: detail(std({ vertexColors: true, roughness: .52, envMap: env, envMapIntensity: .3 }), poreT, .22, .035, .1, true),
+    skin: detail(std({ vertexColors: true, roughness: .52, envMap: env, envMapIntensity: .3 }), poreT, .22, .035, .1, true), face: detail(std({ vertexColors: true, roughness: .52, envMap: env, envMapIntensity: .3 }), poreT, .22, .035, .1, 'face'),
     beard: detail(std({ vertexColors: true, roughness: .85 }), poreT, .5, .1, 1.2),
     hair: std({ vertexColors: true, roughness: .5, side: THREE.DoubleSide }),
     linen: detail(std({ color: '#d8caae', roughness: .95 }), weaveT, .28, .03, .3),
@@ -397,7 +402,7 @@ export async function buildMutanabbi(progress = () => {}){
 
   /* الرأس */
   const head = new THREE.Group(); head.position.set(...HEAD); root.add(head);
-  const morph = []; morph.push(add(head, addMorphs(G3.head, MORPHS), M.skin));
+  const morph = []; morph.push(add(head, addMorphs(G3.head, MORPHS), M.face));
   const cA = new THREE.Color('#0f0a07'), cB = new THREE.Color('#35281e'), gray = new THREE.Color('#77706a');
   const bg = G3.beard;
   const roots = [], P = bg.attributes.position, Nn = bg.attributes.normal;
@@ -427,11 +432,11 @@ export async function buildMutanabbi(progress = () => {}){
 }
 function eyeMat(env){
   const t = canvasTex(512, 256, (g, w, h) => {
-    const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#c9c0b2'); s.addColorStop(.32, '#bdae9d'); s.addColorStop(.5, '#a87c68'); s.addColorStop(1, '#8a5a4a'); g.fillStyle = s; g.fillRect(0, 0, w, h);
+    const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#b8ad9e'); s.addColorStop(.32, '#a99a89'); s.addColorStop(.5, '#a87c68'); s.addColorStop(1, '#8a5a4a'); g.fillStyle = s; g.fillRect(0, 0, w, h);
     const R = rng(9), iris = h * .168; g.lineWidth = .8; for (let i = 0; i < 70; i++){ g.strokeStyle = 'rgba(150,50,40,.22)'; g.beginPath(); let x = R() * w, y = h * .5; g.moveTo(x, y); while (y > h * (.22 + R() * .12)){ x += (R() - .5) * 7; y -= 5; g.lineTo(x, y); } g.stroke(); }
     const q = g.createLinearGradient(0, 0, 0, iris * 1.12); q.addColorStop(0, '#2a160a'); q.addColorStop(.42, '#3d2412'); q.addColorStop(.78, '#28170b'); q.addColorStop(.92, '#120a06'); q.addColorStop(1, 'rgba(60,40,30,0)'); g.fillStyle = q; g.fillRect(0, 0, w, iris * 1.12);
     for (let i = 0; i < 420; i++){ g.fillStyle = `rgba(${95 + R() * 55},${66 + R() * 38},${34 + R() * 20},.24)`; g.fillRect(R() * w, iris * .42, 1.2, iris * (.15 + R() * .36)); }
     g.fillStyle = '#040302'; g.fillRect(0, 0, w, iris * .4);
   });
-  return new THREE.MeshStandardMaterial({ map: t, roughness: .07, envMap: env, envMapIntensity: .9 });
+  return new THREE.MeshStandardMaterial({ map: t, roughness: .13, envMap: env, envMapIntensity: .9 });
 }

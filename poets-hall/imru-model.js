@@ -26,12 +26,12 @@ function headSDF(x, y, z){
   if (z > 2){
     d = smin(d, sphere(ax, y, z, ...EYE, 1.53), .4);
     d = smax(d, -ellipsoid(ax, y - (ax - EYE[0]) * .1, z, EYE[0], EYE[1], 7.4, 1.4, .54, 1.5), .1);
-    d = smax(d, -sphere(ax, y, z, ...EYE, 1.34), .05);
+    d = smax(d, -Math.max(sphere(ax, y, z, ...EYE, 1.34), y - EYE[1] - .72), .05);   // الجفن يبقى سميكًا فوق الفتحة
     d = smin(d, capsule(ax, y, z, .35, -5.78, 8.2, 2.1, -6.3, 7.35, .47, .28), .45);
     d = smin(d, capsule(ax, y, z, .3, -7.04, 8.1, 1.95, -6.65, 7.25, .6, .33), .45);
     d = smax(d, -ellipsoid(ax, y, z, 0, MOUTH, 7.4, 2.2, .28, 2.4), .15);
     const e = eyeRing(ax, y), dx = ax - EYE[0];
-    d += .1 * gauss((e - 1.75) / .16) * smooth(.4, 1.1, y) * smooth(2.6, 1.6, Math.abs(dx));
+    d += .075 * gauss((e - 1.8) / .17) * smooth(.4, 1.1, y) * smooth(2.6, 1.6, Math.abs(dx));
     const t = clamp((-2.7 - y) / 3.1), sx = 1.75 + t * 1.5; d += .06 * gauss((ax - sx) / .32) * smooth(-2.3, -3.2, y) * smooth(-6.6, -5.4, y);
   }
   return d;
@@ -67,7 +67,7 @@ function turbanSDF(x, y, z){                            // لفّات أقل و�
     const yy = y - lerp(3.3, 10, u) - x * tz - zz * tx, bulge = Math.sin((u * .72 + .32) * Math.PI);
     const a = lerp(5.4, 8.6, bulge), b = lerp(6.2, 9.7, bulge), rr = (Math.hypot(x / a, zz / b) - 1) * a;
     if (Math.abs(rr) > 5 || Math.abs(yy) > 5){ d = smin(d, Math.hypot(rr, yy) - 1.6, .3); continue; }
-    const th = Math.atan2(yy, rr), pl = Math.sin(th * 5 + Math.sin(ang * 2 + i * 1.3) * 1.8 + i * 2);
+    const th = Math.atan2(yy, rr), pl = Math.sin(th * 7 + Math.sin(ang * 2 + i * 1.3) * 1.8 + i * 2);
     d = smin(d, Math.hypot(rr, yy * .82) - 1.58 + .13 * pl + .07 * Math.sin(ang * 4 + i * 2.4), .24);
   }
   return smax(d, 3.4 + (z - 8) * .24 - y, .7);
@@ -76,42 +76,42 @@ function turbanSDF(x, y, z){                            // لفّات أقل و�
 /* ═════════════ الثوب والعباءة ═════════════ */
 const EX = y => 1.7 + 2 * smooth(110, 0, y) - .95 * smooth(131, 139, y), gap = y => 4.1 + (140 - y) * .05;
 function robeSDF(x, y, z){
-  const d = trunk(x, y, z, 0, .9, 2.6) + .5 * gauss((y - 99.5) / 3) - .45 * gauss((y - 107) / 4);
+  const d = trunk(x, y, z, 0, 1.15, 2.6) + .5 * gauss((y - 99.5) / 3) - .45 * gauss((y - 107) / 4);
   return smax(smax(d, y - 143.8 + z * .28, .5), 4.5 - y, .8);
 }
-const mantleBody = (x, y, z) => trunk(x, y, z, EX(y), 1.2, 4.4);
+const mantleBody = (x, y, z) => trunk(x, y, z, EX(y), 1.4, 4.4);
 const armR = makeArm(-1, [-24.5, 108, 1], [-.02, .42, .9], [.55, .8, -.3]);
 const armL = makeArm(1, [23.8, 108, 1], [-.36, .16, .92], [-.93, -.05, -.36]);
 function mantleAll(x, y, z){ const A = x < 0 ? armR : armL, b = mantleBody(x, y, z); return Math.abs(x) < 6 && z < 10 ? b : Math.min(smin(b, A.upper(x, y, z), 3.5), A.solid(x, y, z)); }
 const CUT = 143.6, TILT = .35;
 const cutMantle = (d, x, y, z) => smax(smax(d, y - CUT + z * TILT, .6), -Math.max(Math.abs(x) - gap(y), -z - 1), .7);
 const split = (A, x, y, z) => A.solid(x, y, z) - mantleBody(x, y, z);
-const armShape = A => sculpt((x, y, z) => { const s = A.solid(x, y, z); return s > 9 ? s : smax(cutMantle(mantleAll(x, y, z), x, y, z), -A.cavity(x, y, z), .3); }, A.side < 0 ? [-39, 78, -13] : [5, 78, -13], A.side < 0 ? [-5, 146, 34] : [39, 146, 34], .72, { skip: 2.2, keep: (x, y, z) => split(A, x, y, z) < 2.5 });
+const armShape = (A, q) => sculpt((x, y, z) => { const s = A.solid(x, y, z); return s > 9 ? s : smax(cutMantle(mantleAll(x, y, z), x, y, z), -A.cavity(x, y, z), .3); }, A.side < 0 ? [-39, 78, -13] : [5, 78, -13], A.side < 0 ? [-5, 146, 34] : [39, 146, 34], .62 * q, { skip: 2.4, ao: [[1.4, .3], [4, .32], [9, .28]], keep: (x, y, z) => split(A, x, y, z) < 2.5 });
 
 /* ═════════════ الألوان ═════════════ */
-const cSkin = new THREE.Color('#9d6a46'), cShade = new THREE.Color('#70472c'), cRed = new THREE.Color('#a85a40'), cLip = new THREE.Color('#8f4d40'), cDark = new THREE.Color('#1a0b08'), cRoot = new THREE.Color('#1b130e'), cHair = new THREE.Color('#0d0906'), cHair2 = new THREE.Color('#1d140d');
+const cSkin = new THREE.Color('#9d6a46'), cShade = new THREE.Color('#70472c'), cRed = new THREE.Color('#a85a40'), cLip = new THREE.Color('#87503f'), cDark = new THREE.Color('#1a0b08'), cRoot = new THREE.Color('#1b130e'), cHair = new THREE.Color('#0d0906'), cHair2 = new THREE.Color('#1d140d');
 function headColor(c, x, y, z){
   const ax = Math.abs(x), n = Math.sin(x * 3.1 + y * 2.3) * Math.sin(y * 2.9 - z * 1.7) * Math.sin(x * 1.3 + z * 2.2);
   c.copy(cSkin).lerp(cShade, .12 + n * .1).lerp(cRed, .42 * gauss((ax - 4) / 1.9, (y + 1.8) / 1.7) + .42 * gauss(x / 1.6, (y + 2.6) / 1.2) * smooth(8, 9.2, z));
   if (z > 3) c.lerp(cShade, .5 * gauss((ax - 3) / 2, (y - .3) / 1.3));
   c.lerp(cRoot, .8 * smooth(.9, .05, Math.min(beardSDF(x, y, z), locksSDF(x, y, z))));
-  c.lerp(cLip, clamp(1.15 * gauss(x / 2.1, (y - MOUTH) / .8) * smooth(6.5, 7.3, z)));
+  c.lerp(cLip, clamp(.95 * gauss(x / 2.1, (y - MOUTH) / .8) * smooth(6.5, 7.3, z)));
   if (Math.abs(y - MOUTH) < 1.1 && ax < 2.6 && z > 3) c.lerp(cDark, smooth(-.15, -.45, skull(x, y, z)));
   if (z > 5 && Math.abs(y - .6) < 1.2) c.lerp(cDark, .85 * smooth(1.27, 1.03, eyeRing(ax, y)));                 // كحل خفيف
 }
 const strandColor = (c, x, y, z) => c.copy(cHair).lerp(cHair2, .4 + .4 * Math.sin(Math.atan2(x, z) * 60 + y * .8));
 
 const RH = openHand([.2, .16, .12, .1]), LH = gripHand();
-const handShape = (H, side) => sculpt(handSDF(H, side), [-8, -13.5, -3.4], [8, 19, 9], .21, { skip: 2.2, color: handColor(H, side, cSkin, cShade), keep: (x, y) => y > -6 });
+const handShape = (H, side, q) => sculpt(handSDF(H, side), [-8, -13.5, -3.4], [8, 19, 9], .175 * q, { skip: 2.4, ao: [[.35, .22], [.9, .25], [2, .2]], color: handColor(H, side, cSkin, cShade), keep: (x, y) => y > -6 });
 export const SHAPES = {
-  robe: () => sculpt(robeSDF, [-29, 3, -25], [29, 149, 25], 1.1, { uv: cyl(17) }),
-  mantle: () => sculpt((x, y, z) => smax(cutMantle(mantleAll(x, y, z), x, y, z), 3 - y, .8), [-34, 1, -28], [34, 150, 28], 1, { keep: (x, y, z) => split(x < 0 ? armR : armL, x, y, z) > -2.5 }),
-  armR: () => armShape(armR), armL: () => armShape(armL),
-  handR: () => handShape(RH, 1), handL: () => handShape(LH, -1),
-  head: () => sculpt(headSDF, [-9, -18, -10.6], [9, 7, 11.2], .19, { skip: 2.4, color: headColor }),
-  beard: () => sculpt(beardSDF, [-8.5, -15, -1], [8.5, 1.5, 10.5], .25, { color: strandColor }),
-  locks: () => sculpt(locksSDF, [-11.5, -14.5, -12.5], [11.5, 6.5, 5], .3, { color: strandColor }),
-  turban: () => sculpt(turbanSDF, [-12.5, -3, -14], [12.5, 15.5, 11.5], .27),
+  robe: q => sculpt(robeSDF, [-29, 3, -25], [29, 149, 25], .92 * q, { uv: cyl(17), ao: [[1.4, .3], [4, .32], [9, .28]], aoF: (x, y, z) => Math.min(robeSDF(x, y, z), cutMantle(mantleBody(x, y, z), x, y, z)) }),
+  mantle: q => sculpt((x, y, z) => smax(cutMantle(mantleAll(x, y, z), x, y, z), 3 - y, .8), [-34, 1, -28], [34, 150, 28], .84 * q, { ao: [[1.4, .3], [4, .32], [9, .28]], keep: (x, y, z) => split(x < 0 ? armR : armL, x, y, z) > -2.5 }),
+  armR: q => armShape(armR, q), armL: q => armShape(armL, q),
+  handR: q => handShape(RH, 1, q), handL: q => handShape(LH, -1, q),
+  head: q => sculpt(headSDF, [-9, -18, -10.6], [9, 7, 11.2], .155 * q, { skip: 2.6, color: headColor, ao: [[.5, .2], [1.4, .24], [3.2, .22]], aoF: (x, y, z) => Math.min(headSDF(x, y, z), beardSDF(x, y, z) + .5, locksSDF(x, y, z), turbanSDF(x, y, z)) }),
+  beard: q => sculpt((x, y, z) => beardSDF(x, y, z) + .16, [-8.5, -15, -1], [8.5, 1.5, 10.5], .2 * q, { color: strandColor, ao: [[.6, .3], [1.6, .3]] }),
+  locks: q => sculpt((x, y, z) => locksSDF(x, y, z) + .28, [-11.5, -14.5, -12.5], [11.5, 6.5, 5], .25 * q, { color: strandColor, ao: [[.6, .3], [1.8, .35]], aoF: (x, y, z) => Math.min(locksSDF(x, y, z), turbanSDF(x, y, z), headBase(x, y, z)) }),
+  turban: q => sculpt(turbanSDF, [-12.5, -3, -14], [12.5, 15.5, 11.5], .22 * q, { ao: [[.7, .3], [1.8, .32], [3.5, .2]] }),
 };
 const ORDER = ['head', 'turban', 'locks', 'armR', 'armL', 'mantle', 'beard', 'robe', 'handR', 'handL'];
 
@@ -122,22 +122,23 @@ function trim(g, w, h){                                 // حاشية منسوج
 }
 // خطوط العباءة تتبع الجسم والكم معًا بلا انقطاع
 const STRIPES = `float q = fract(atan(vDP.x, vDP.z) * 4.1380 + dH * .04), calm = smoothstep(5., 15., length(vDP.xz)), s1 = smoothstep(.0, .035, q) - smoothstep(.40, .435, q), s2 = smoothstep(.60, .625, q) - smoothstep(.665, .69, q), s3 = smoothstep(.735, .76, q) - smoothstep(.80, .825, q);
-  vec3 cream = vec3(.38, .25, .125), dark = vec3(.068, .034, .017), rust = vec3(.235, .055, .024); diffuseColor.rgb = mix(mix(cream, dark, s1 * mix(.35, 1., calm)), rust, max(s2, s3) * calm) * (1. + (dH - .5) * .6);`;
+  vec3 cream = vec3(.44, .29, .145), dark = vec3(.068, .034, .017), rust = vec3(.235, .055, .024); diffuseColor.rgb = mix(mix(cream, dark, s1 * mix(.35, 1., calm)), rust, max(s2, s3) * calm) * (1. + (dH - .5) * .6);`;
 
 /* ═════════════ التجميع ═════════════ */
 export async function buildImru(progress = () => {}, { light = false } = {}){
-  const G3 = await sculptAll(progress, 'imru', SHAPES, ORDER), rest = () => new Promise(r => setTimeout(r, 0));   // استراحات كي لا تتجمد القاعة
+  const G3 = await sculptAll(progress, 'imru', SHAPES, ORDER, light ? 1.2 : 1), rest = () => new Promise(r => setTimeout(r, 0));   // استراحات كي لا تتجمد القاعة
   const root = new THREE.Group(); root.scale.setScalar(.0098);
   const add = (parent, g, m, shadow = true) => { const o = new THREE.Mesh(g, m); o.castShadow = shadow; o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
   const R = rng(517), env = envTex(), V = (...a) => new THREE.Vector3(...a), std = o => new THREE.MeshStandardMaterial(o);
   const weaveT = canvasTex(128, 128, threads(4), { data: true }), poreT = canvasTex(256, 256, pores, { data: true });
   const M = {
-    skin: detail(std({ vertexColors: true, roughness: .5, envMap: env, envMapIntensity: .3 }), poreT, .22, .03, .09, true),
+    skin: detail(std({ vertexColors: true, roughness: .5, envMap: env, envMapIntensity: .3 }), poreT, .22, .03, .09, true), face: detail(std({ vertexColors: true, roughness: .5, envMap: env, envMapIntensity: .3 }), poreT, .24, .032, .12, 'face'),
     beard: detail(std({ vertexColors: true, roughness: .85 }), poreT, .5, .1, 1.2),
     hair: std({ vertexColors: true, roughness: .45, side: THREE.DoubleSide }),
-    linen: detail(std({ color: '#c3a87a', roughness: .95 }), weaveT, .24, .035, .4),
-    robe: detail(std({ map: canvasTex(256, 256, (g, w, h) => { cloth('#b59f78', .12)(g, w, h); g.fillStyle = 'rgba(122,58,30,.55)'; g.fillRect(w * .47, 0, w * .02, h); g.fillRect(w * .52, 0, w * .02, h); }, { rx: 22 }), roughness: .85 }), weaveT, .3, .03, .35),
-    mantle: detail(std({ color: '#ffffff', roughness: .92, side: THREE.DoubleSide }), weaveT, .22, .045, 0, false, STRIPES),
+    shirt: detail(std({ color: '#b59f78', roughness: .88 }), weaveT, .3, .03, .4),
+    linen: detail(std({ color: '#d2b684', roughness: .95, vertexColors: true }), weaveT, .46, .026, .3),
+    robe: detail(std({ map: canvasTex(256, 256, (g, w, h) => { cloth('#b59f78', .12)(g, w, h); g.fillStyle = 'rgba(122,58,30,.55)'; g.fillRect(w * .47, 0, w * .02, h); g.fillRect(w * .52, 0, w * .02, h); }, { rx: 22 }), roughness: .85, vertexColors: true }), weaveT, .3, .03, .35),
+    mantle: detail(std({ color: '#ffffff', roughness: .92, vertexColors: true, side: THREE.DoubleSide }), weaveT, .22, .045, 0, false, STRIPES),
     braid: std({ map: canvasTex(512, 128, trim), roughness: .8, side: THREE.DoubleSide }),
     tail: std({ map: canvasTex(128, 512, (g, w, h) => { cloth('#c3a87a', .14)(g, w, h); g.fillStyle = 'rgba(130,52,28,.85)'; for (const y of [.05, .085, .15]) g.fillRect(0, h * y, w, h * .02); }), roughness: .95, side: THREE.DoubleSide }),
     gold: std({ color: '#b98a3c', roughness: .38, metalness: .75, envMap: env, envMapIntensity: 1.7 }),
@@ -162,7 +163,7 @@ export async function buildImru(progress = () => {}, { light = false } = {}){
   await rest();
 
   /* الذراعان، والسيف في غمده بيده اليسرى */
-  const kit = { add, root, body, mantle: M.mantle, braid: M.braid, shirt: M.robe, skin: M.skin }, right = rigArm(kit, armR, G3.armR, G3.handR);
+  const kit = { add, root, body, mantle: M.mantle, braid: M.braid, shirt: M.shirt, skin: M.skin }, right = rigArm(kit, armR, G3.armR, G3.handR);
   const left = rigArm(kit, armL, G3.armL, G3.handL, h => {
     const s = new THREE.Group(); s.position.set(1.5, GRIP.y, GRIP.z); s.rotation.z = Math.PI / 2; h.add(s); const at = (g, m, y) => { const o = add(s, g, m); o.position.y = y; return o; }, cylG = (a, b, l, k = 1) => new THREE.CylinderGeometry(a, b, l, 32).scale(k, 1, 1);
     at(cylG(2, 2, 12.6), M.leather, -.4); for (let i = 0; i < 9; i++) at(new THREE.TorusGeometry(2, .17, 8, 32).rotateX(Math.PI / 2), M.sheath, -6 + i * 1.4);      // موضع القبضة ملفوف بالجلد
@@ -175,21 +176,21 @@ export async function buildImru(progress = () => {}, { light = false } = {}){
 
   /* الرأس */
   const head = new THREE.Group(); head.position.set(...HEAD); root.add(head);
-  const morph = [add(head, addMorphs(G3.head, MORPHS), M.skin), add(head, addMorphs(G3.beard, MORPHS), M.beard)]; await rest();
-  const cA = new THREE.Color('#0e0906'), cB = new THREE.Color('#33251a'), pick = () => cA.clone().lerp(cB, R()), noise = k => V(R() - .5, R() - .5, R() - .5).multiplyScalar(k);
-  const from = (g, n, fn) => { const P = g.attributes.position, N = g.attributes.normal, out = []; for (let i = 0; i < n; i++){ const v = Math.floor(R() * P.count), r = fn(V().fromBufferAttribute(P, v), V().fromBufferAttribute(N, v)); if (r) out.push(r); } return out; };
+  const morph = [add(head, addMorphs(G3.head, MORPHS), M.face), add(head, addMorphs(G3.beard, MORPHS), M.beard)]; await rest();
+  const cA = new THREE.Color('#0e0906'), cB = new THREE.Color('#4b3422'), pick = () => cA.clone().lerp(cB, R() * R() * 1.15), noise = k => V(R() - .5, R() - .5, R() - .5).multiplyScalar(k);
+  const from = (g, n, fn) => { const P = g.attributes.position, N = g.attributes.normal, out = []; for (let i = 0; i < n; i++){ const v = Math.floor(R() * P.count), r = fn(V().fromBufferAttribute(P, v), V().fromBufferAttribute(N, v)); if (r){ r.n = r.n.clone().add(noise(1.1)).normalize(); out.push(r); } } return out; };
   const k = light ? .5 : 1, brows = [];
-  for (let i = 0; i < 680; i++){
+  for (let i = 0; i < 1150; i++){
     const s = i % 2 ? 1 : -1, u = R(), x = lerp(1, 5.1, u), y = 2.3 + Math.sin(u * 2.4) * .62 - u * .35 + (R() - .5) * lerp(.95, .3, u), z = surfZ(skull, x, y); if (z < 2) continue;
-    brows.push({ p: V(s * x, y, z - .05), n: V(s * u * .5, .2, .85), d: V(s, .55 - u * .85, .12 - u * .45), len: .4 + R() * .4, w: .032, tw: R(), c: cA });
+    brows.push({ p: V(s * x, y, z - .05), n: V(s * u * .5, .2, .85), d: V(s, .55 - u * .85, .12 - u * .45), len: .38 + R() * .36, w: .023, tw: R(), c: cA });
   }
-  const face = from(G3.beard, 6400 * k, (p, n) => {
+  const face = from(G3.beard, 9000 * k, (p, n) => {
     if (n.y > .75 || (n.z < -.35 && p.y > -10)) return; const mus = p.y > -6.6 && p.z > 6, side = !mus && p.y > -6, d = mus ? V(Math.sign(p.x) * .9, -.6, 0) : V(p.x * -.04, -1, .14);
-    d.addScaledVector(n, mus ? .2 : .26).add(noise(.36)); return { p: p.addScaledVector(n, -.14), n, d, len: mus ? .55 + R() * .45 : side ? .35 + R() * .4 : .6 + R() * .8, w: .022 + R() * .028, tw: R(), c: pick() };
+    d.addScaledVector(n, mus ? .3 : .44).add(noise(.42)); return { p: p.addScaledVector(n, -.06), n, d, len: mus ? .55 + R() * .45 : side ? .35 + R() * .4 : .6 + R() * .8, w: .018 + R() * .024, tw: R(), c: pick() };
   });
   const strands = add(head, addMorphs(hair([...brows, ...face], -.7), MORPHS), M.hair, false); morph.push(strands); await rest();
   const locks = add(head, G3.locks, M.beard);
-  const long = add(head, hair(from(G3.locks, 6200 * k, (p, n) => { if (n.y > .7 || p.y > 4.5) return; const d = V(p.x * .015, -1, -.02).addScaledVector(n, .1).add(noise(.2)); return { p: p.addScaledVector(n, -.08), n, d, len: Math.max(.25, Math.min(1.4 + R() * 2.2, p.y + 11.9)), w: .03 + R() * .035, tw: R(), c: pick() }; }), -.35), M.hair, false);
+  const long = add(head, hair(from(G3.locks, 9500 * k, (p, n) => { if (n.y > .7 || p.y > 4.5) return; const d = V(p.x * .015, -1, -.02).addScaledVector(n, .13).add(noise(.2)); return { p: p.addScaledVector(n, R() * .4), n, d, len: Math.max(.25, Math.min(1.4 + R() * 2.2, p.y + 10.7)), w: .022 + R() * .03, tw: R(), c: pick() }; }), -.35), M.hair, false);
   await rest();
   add(head, G3.turban, M.linen);
   const tail = add(head, sheet(14, 44, (i, j) => {      // ذؤابة العمامة على كتفه الأيسر
@@ -197,7 +198,7 @@ export async function buildImru(progress = () => {}, { light = false } = {}){
   }, { rv: -1 }), M.tail);
   const eyes = makeEyes({ add, R, env, poreT, hairM: M.hair, lidColor: '#7b4f33' }, head, cA); progress(1);
 
-  const lite = () => { strands.geometry.setDrawRange(0, 24 * (brows.length + Math.min(face.length, 2600))); long.geometry.setDrawRange(0, 24 * 2600); };
+  const lite = () => { strands.geometry.setDrawRange(0, 24 * (brows.length + Math.min(face.length, 4200))); long.geometry.setDrawRange(0, 24 * 4500); };
   const update = animate({ root, body, head, morph, eyes, right, left, R, ph: 37 });
   return { root, update, lite, parts: { body, head, right, left, mantleBody, robeSDF, cut: (x, y, z) => Math.max(mantleBody(x, y, z), y - CUT + z * TILT), hang: { locks, tail, strands, long } } };
 }
