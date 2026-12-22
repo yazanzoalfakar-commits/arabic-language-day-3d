@@ -1,0 +1,71 @@
+// سينما الضاد: قاعة من بلندر وشاشة منحنية. ينظر الزائر إلى الشاشة ثلاث ثوانٍ فيبدأ العرض.
+// لإضافة فيلم: ضع صوته وصورته في museum/cinema وأضف سطرًا في FILMS، والمفتاح هو الاسم القصير للأثر.
+import * as THREE from 'three';
+export const FILMS = {
+  'موشح جادك الغيث': { title: 'موشح «جادك الغيث»', by: 'لسان الدين بن الخطيب', image: 'cinema/muwashah.webp', audio: 'cinema/muwashah.m4a', length: 308.35,
+    lines: [[64.3,70.1,'ما لقلبي كلّما هبَّتْ صَبا'],[70.1,75.4,'عادَهُ عيدٌ من الشوقِ جديدْ'],[75.5,81.7,'كان في اللوحِ له مُكتتَبا'],[81.7,86.4,'قولُهُ: إنّ عذابي لشديدْ'],[86.5,91.6,'لاعجٌ في أضلُعي قد أُضرِما'],[91.6,98.2,'فهي نارٌ في هشيمِ اليَبَسِ'],[98.2,103.8,'لم يَدَعْ في مهجتي إلا ذَما'],[103.8,108.8,'كبقاءِ الصبحِ بعدَ الغَلَسِ'],
+      [141,146.6,'يا أُهَيلَ الحيِّ من وادي الغَضا'],[146.6,151.8,'وبقلبي مسكنٌ أنتم بهِ'],[151.8,157.6,'ضاق عن وَجدي بكم رَحبُ الفضا'],[157.6,164,'لا أُبالي شرقَهُ من غربِهِ'],[164.1,169.2,'فأعيدوا عهدَ أُنسٍ قد مضى'],[169.3,174.4,'تُعتِقوا عانيكُمُ من كَربِهِ'],[174.7,178.5,'واتّقوا اللهَ وأحيُوا مُغرَما'],[178.5,185.3,'يتلاشى نَفَسًا في نَفَسِ'],
+      [239.2,245.1,'وَطَرٌ ما فيهِ من عيبٍ سوى'],[245.1,250.4,'أنّهُ مرَّ كلمحِ البصرِ'],[250.4,255.6,'سدّدَ السهمَ وسمّى ورمى'],[255.6,260.9,'ففؤادي نُهبةُ المفترِسِ'],[261.4,266.5,'والذي أجرى دموعي عَندَما'],[266.5,272.6,'عندما أعرضتَ من غيرِ سببْ'],[272.6,277.3,'ضَعْ على صدري يُمناكَ فما'],[277.3,283,'أجدرَ الماءَ بإطفاءِ اللهبْ']],
+    // لقطات داخل اللوحة: [س، ص، عرض الإطار] في البداية ثم النهاية، نسبةً إلى الصورة
+    shots: [[[.5,.36,1],[.5,.62,.94]],[[.2,.62,.62],[.36,.66,.68]],[[.72,.72,.62],[.62,.66,.74]],[[.32,.24,.66],[.66,.3,.74]],[[.5,.64,.64],[.5,.58,.96]],[[.84,.62,.64],[.66,.42,.8]]] } };
+const A = 17.8 / 9.25, IA = 960 / 712, EYE = 4.25, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ss = t => t * t * (3 - 2 * t);
+const CODE = `vec3 dec(vec4 t){ vec3 x = min(pow(t.rgb, vec3(2.2)), vec3(.985)); return x/(1. - x); } vec3 film(vec3 x){ x = max(x, 0.); return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); } float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }`;
+
+export function createCinema({ stage, canvas, base, reduced, onState, onEnd }){
+  const { renderer, T } = stage._, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .05, 60); cam.rotation.order = 'YXZ';
+  const U = { tL: { value: null }, tS: { value: null }, uLamp: { value: 1 }, uGlow: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uT: T };
+  const room = new THREE.Mesh(new THREE.SphereGeometry(40, 48, 32), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 P; void main(){ P = position; gl_Position = projectionMatrix*viewMatrix*modelMatrix*vec4(position, 1.); }',
+    fragmentShader: `precision highp float; varying vec3 P; uniform sampler2D tL, tS; uniform float uLamp, uGlow, uT; uniform vec3 uTint; ${CODE} void main(){ vec3 d = normalize(P); vec2 a = degrees(vec2(atan(d.x, -d.z), asin(d.y))); vec2 u = vec2((a.x + 82.)/164., (a.y + 40.)/96.); vec2 e = smoothstep(vec2(-.01), vec2(.05), u)*smoothstep(vec2(1.01), vec2(.95), u); u = clamp(u, .001, .999);
+      vec3 c = dec(texture2D(tL, u))*uLamp*1.7 + dec(texture2D(tS, u))*uTint*uGlow; vec3 o = pow(film(c*1.35), vec3(1./2.2))*e.x*e.y; gl_FragColor = vec4(o + (hash(gl_FragCoord.xy + fract(uT)) - .5)/255., 1.); }` })); room.frustumCulled = false; scene.add(room);
+  // الشاشة المنحنية، بنفس مقاسها في بلندر
+  const F = { tI: { value: null }, tC: { value: null }, uA: { value: new THREE.Vector3(.5, .5, 1) }, uB: { value: new THREE.Vector3(.5, .5, 1) }, uMix: { value: 0 }, uOn: { value: 0 }, uText: { value: 0 }, uT: T };
+  { const g = new THREE.PlaneGeometry(1, 1, 64, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++){ const t = p.getX(i) * 2 * (34 * Math.PI / 180); p.setXYZ(i, 15 * Math.sin(t), p.getY(i) > 0 ? 11 - EYE : 1.75 - EYE, -(-1 + 15 * Math.cos(t) + .4)); }
+    var screen = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: F, depthTest: false, side: THREE.DoubleSide, vertexShader: 'varying vec2 q; void main(){ q = uv; gl_Position = projectionMatrix*viewMatrix*modelMatrix*vec4(position, 1.); }',
+      fragmentShader: `precision highp float; varying vec2 q; uniform sampler2D tI, tC; uniform vec3 uA, uB; uniform float uMix, uOn, uText, uT; ${CODE} const float K = ${(IA / A).toFixed(4)};
+      vec3 pic(vec3 s){ vec2 u = vec2(s.x + (q.x - .5)*s.z, 1. - s.y + (q.y - .5)*s.z*K); return texture2D(tI, u).rgb; }
+      void main(){ vec3 c = mix(pic(uA), pic(uB), uMix); float l = dot(c, vec3(.3, .55, .15)); c = mix(vec3(l), c, 1.06); c *= 1. + .035*sin(uT*9.)*sin(uT*3.7); c += (hash(floor(q*vec2(900., 468.)) + floor(uT*18.)) - .5)*.055;
+        vec2 v = q - .5; c *= 1. - dot(v, v)*.55; c = c*uOn + vec3(.028, .03, .045); vec4 t = texture2D(tC, q); c = c*(1. - t.a*uText) + t.rgb*uText; gl_FragColor = vec4(c, 1.); }` })); screen.frustumCulled = false; screen.renderOrder = 1; scene.add(screen); }
+  // ما يُكتب على الشاشة: العنوان ثم كلمات الموشح
+  const tc = document.createElement('canvas'); tc.width = 1536; tc.height = 798; const x = tc.getContext('2d'), tt = new THREE.CanvasTexture(tc); tt.premultiplyAlpha = true; tt.generateMipmaps = false; tt.minFilter = THREE.LinearFilter; F.tC.value = tt; let shown = null;
+  function write(key, draw){ if (shown === key) return; shown = key; x.clearRect(0, 0, 1536, 798); x.direction = 'rtl'; x.textAlign = 'center'; x.shadowColor = 'rgba(0,0,0,.95)'; x.shadowBlur = 22; draw?.(); tt.needsUpdate = true; }
+  const text = (s, y, font, col) => { x.font = font; x.fillStyle = col; for (let i = 0; i < 3; i++) x.fillText(s, 768, y); };
+
+  const audio = new Audio(); audio.preload = 'auto'; let film = null, state = 'idle', held = 0, yaw = 0, pitch = 0, gy = 0, gp = 0, tints = [], ready = null, on = 0, seen = false;
+  const say = s => { state = s; onState?.(s, { left: Math.max(1, Math.ceil(3 - held)), p: held / 3, looking: Math.abs(yaw) < .26 }); };
+  const load = () => ready ||= Promise.all([stage.tries('cinema/room-lamp.webp'), stage.tries('cinema/room-screen.webp')]).then(([a, b]) => { U.tL.value = a; U.tS.value = b; }).catch(e => { ready = null; throw e; });
+  // لون الضوء المنعكس على القاعة يتبع لقطة الفيلم
+  function average(img){ const c = document.createElement('canvas'); c.width = 48; c.height = 36; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 48, 36); const d = g.getImageData(0, 0, 48, 36).data; return ([px, py, w]) => { let r = [0, 0, 0], n = 0; const h = w * IA / A; for (let j = 0; j < 36; j++) for (let i = 0; i < 48; i++) if (Math.abs(i / 48 - px) < w / 2 && Math.abs(j / 36 - py) < h / 2){ const k = (j * 48 + i) * 4; for (let m = 0; m < 3; m++) r[m] += Math.pow(d[k + m] / 255, 2.2); n++; } return r.map(v => v / Math.max(1, n)); }; }
+  const fit = s => { const w = s[2], h = w * IA / A; return [clamp(s[0], w / 2, 1 - w / 2), clamp(s[1], h / 2, 1 - h / 2), w]; };
+  // يُستدعى داخل الضغطة نفسها حتى يسمح المتصفح بالصوت لاحقًا
+  function unlock(f){ film = f; if (audio.dataset.f !== f.audio){ audio.dataset.f = f.audio; audio.src = new URL(f.audio + base.search, base).href; } audio.muted = true; audio.play().then(() => { if (state !== 'play') { audio.pause(); audio.currentTime = 0; } audio.muted = false; useBlob(f); }).catch(() => { audio.muted = false; useBlob(f); }); }
+  // الصوت كاملًا في الذاكرة: يبدأ فورًا ويقفز إلى أي موضع بلا انتظار
+  const blobs = {}, fetchAudio = f => blobs[f.audio] ||= fetch(new URL(f.audio + base.search, base)).then(r => { if (!r.ok) throw r.status; return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => { delete blobs[f.audio]; return null; });
+  const useBlob = f => fetchAudio(f).then(u => { if (u && film === f && audio.src !== u && state !== 'play' && state !== 'pause'){ audio.src = u; audio.load(); } });
+  async function open(f){ film = f; if (!audio.src) audio.src = new URL(f.audio + base.search, base).href; const [t] = await Promise.all([stage.tries(f.image), load()]); F.tI.value?.dispose(); F.tI.value = t; const av = average(t.image); f.cut ||= f.shots.map(s => s.map(fit)); tints = f.cut.map(s => s.map(av));
+    seen = false; held = on = yaw = pitch = gy = gp = 0; F.uOn.value = 0; U.uLamp.value = 1; write('card', () => { text(f.title, 390, '700 128px "El Messiri"', '#F6E9CC'); text(f.by, 505, '400 62px "Amiri"', '#D9DEEE'); }); say('wait'); stage.cinema(frame); }
+  function start(){ audio.play().then(() => say('play')).catch(() => say('tap')); }
+  function toggle(){ if (state === 'play'){ audio.pause(); say('pause'); } else { if (audio.ended || state === 'end') audio.currentTime = 0; start(); } }
+  function close(){ audio.pause(); audio.currentTime = 0; say('idle'); stage.cinema(null); }
+  audio.onended = () => { say('end'); onEnd?.(); };
+
+  let drag = false, px = 0, py = 0, moved = 0; const live = () => state !== 'idle';
+  canvas.addEventListener('pointerdown', e => { if (!live()) return; drag = true; moved = 0; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => { if (!live() || !drag) return; const k = 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360)) / innerHeight, dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY; moved += Math.abs(dx) + Math.abs(dy); gy = clamp(gy + dx * k, -.72, .72); gp = clamp(gp + dy * k, -.22, .3); });
+  canvas.addEventListener('pointerup', () => { if (!live() || !drag) return; drag = false; if (moved < 8) toggle(); }); canvas.addEventListener('pointercancel', () => drag = false);
+
+  function frame(dt){
+    const W = innerWidth, H = innerHeight, asp = W / H, hh = Math.min(1.75, Math.max(.57, .79 / asp)), t = audio.currentTime, k = reduced ? 1 : 1 - Math.exp(-dt * 7);
+    yaw += (gy - yaw) * k; pitch += (gp - pitch) * k; cam.aspect = asp; cam.fov = Math.atan(hh) * 360 / Math.PI; const mid = .17; cam.setViewOffset(W, H, 0, -mid / hh * H / 2, W, H); cam.rotation.set(pitch, yaw, 0);
+    if (state === 'wait'){ const look = Math.abs(yaw) < .26 && !document.hidden; held = look && seen ? held + Math.min(dt, .1) : 0; if (held >= 3) { say('ready'); start(); } else say('wait'); }
+    const lit = state === 'play' || state === 'pause'; on += ((lit ? 1 : 0) - on) * (1 - Math.exp(-dt * 1.1));
+    const N = film.cut.length, D = 24, i = Math.floor(t / D), p = (t % D) / D, x2 = ss(clamp((t % D - (D - 2.6)) / 2.6)), a = film.cut[i % N], b = film.cut[(i + 1) % N], at = (s, q) => s[0].map((v, m) => lerp(v, s[1][m], q));
+    F.uA.value.fromArray(at(a, (p * D + 2.6) / (D + 2.6))); F.uB.value.fromArray(at(b, clamp((t % D - (D - 2.6)) / (D + 2.6)))); F.uMix.value = x2;
+    const card = lit && t < 7 ? 1 - ss(clamp((t - 4.5) / 2)) : 0; F.uOn.value = on * (1 - card * .85) * (state === 'pause' ? .5 : 1);
+    const ta = tints[i % N], tb = tints[(i + 1) % N], fl = 1 + .05 * Math.sin(T.v * 9) * Math.sin(T.v * 3.7), c = [0, 1, 2].map(m => lerp(lerp(ta[0][m], ta[1][m], p), tb[0][m], x2)); U.uTint.value.fromArray(c); U.uGlow.value = F.uOn.value * fl * 2.6; U.uLamp.value = lerp(1, .1, on);
+    // العنوان والكلمات
+    if (t < 7 || !lit){ if (state !== 'pause'){ write('card', () => { text(film.title, 390, '700 128px "El Messiri"', '#F6E9CC'); text(film.by, 505, '400 62px "Amiri"', '#D9DEEE'); }); F.uText.value = lit ? card : state === 'end' ? 1 : .0; } }
+    else { const l = film.lines.find(l => t >= l[0] && t < l[1]); if (l){ write(l[2], () => { const g = x.createLinearGradient(0, 520, 0, 798); g.addColorStop(0, 'rgba(6,8,20,0)'); g.addColorStop(.7, 'rgba(6,8,20,.72)'); x.shadowBlur = 0; x.fillStyle = g; x.fillRect(0, 520, 1536, 278); x.shadowBlur = 22; text(l[2], 712, '700 74px "Amiri"', '#FFF6E2'); }); F.uText.value = clamp(Math.min((t - l[0]) / .35, (l[1] - t) / .3)); } else F.uText.value = 0; }
+    renderer.render(scene, cam);
+  }
+  return { FILMS, load, begin(){ seen = true; held = 0; }, unlock, open, close, toggle, seek(v){ audio.currentTime = v; if (state === 'end') { say('pause'); } }, get time(){ return audio.currentTime; }, get length(){ return audio.duration || film?.length || 0; }, get state(){ return state; }, audio };
+}

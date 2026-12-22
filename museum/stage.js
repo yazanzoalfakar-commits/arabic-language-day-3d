@@ -181,7 +181,7 @@ export function createStage({ canvas, reduced = false, onSelect, onOpen, onMiss,
   let wheelT = 0; canvas.addEventListener('wheel', e => { if (mode !== 'hall') return; e.preventDefault(); onMove?.(); const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : -e.deltaX, n = performance.now(); if (Math.abs(d) < 8 || n - wheelT < 420) return; wheelT = n; goTo(cur + Math.sign(d)); }, { passive: false });
   addEventListener('resize', layout);
 
-  const clock = new THREE.Clock(); let slow = 0, ft = 0, fn = 0; const colA = new THREE.Color();
+  let show = null; const clock = new THREE.Clock(); let slow = 0, ft = 0, fn = 0; const colA = new THREE.Color();
   function tick(){
     requestAnimationFrame(tick); const raw = clock.getDelta(), dt = Math.min(raw, .1); if (document.hidden) return;
     if (paused && !timers.size) return; T.v += dt;
@@ -190,6 +190,7 @@ export function createStage({ canvas, reduced = false, onSelect, onOpen, onMiss,
     if (!timers.size && raw < .2){ ft += raw; if (++fn === 45){ const f = ft / fn; ft = fn = 0; if (f > 1 / 27 && dpr > 1 && slow < 3){ slow++; dpr = Math.max(1, dpr - .3); renderer.setPixelRatio(dpr); layout(); } } }
     const q = 1 - Math.exp(-dt * 5); mouse.sx += ((reduced ? 0 : mouse.x) - mouse.sx) * q * .6; mouse.sy += ((reduced ? 0 : mouse.y) - mouse.sy) * q * .6;
     if (mode === 'gate'){ if (!entering) G.uC.value.set(view0.x + mouse.sx * .012, view0.y - mouse.sy * .008); renderer.render(gate, flat); return; }
+    if (mode === 'cine'){ show?.(dt); return; }
     if (mode !== 'hall') return;
     if (dragging) yaw += (goal - yaw) * (1 - Math.exp(-dt * 22)); else yaw += (goal - yaw) * (reduced ? 1 : 1 - Math.exp(-dt * 4.6));
     open += (openTo - open) * (reduced ? 1 : 1 - Math.exp(-dt * 4.2)); if (Math.abs(open - openTo) < .0004) open = openTo;
@@ -200,5 +201,6 @@ export function createStage({ canvas, reduced = false, onSelect, onOpen, onMiss,
   layout(); tick();
   return { loadGate, rise, enter, openHall, reveal, want, photo, goTo, layout, tween, ease, file: (k, n) => url(name(k, n)),
     setPad(p){ Object.assign(pad, p); layout(); }, setOpen(v){ openTo = v ? 1 : 0; }, fade(v, ms = 400){ const a = U.uFade.value; return tween(ms, t => U.uFade.value = lerp(a, v, t)); },
+    cinema(fn){ show = fn; mode = fn ? 'cine' : 'hall'; canvas.style.cursor = 'grab'; if (!fn) layout(); }, tries,
     leaveGate(){ mode = 'hall'; entering = false; }, get mode(){ return mode; }, get current(){ return cur; }, get count(){ return N; }, set paused(v){ paused = v; }, get paused(){ return paused; }, _: { U, G, cam, F, F1, hall, renderer, T, look, get yaw(){ return yaw; } } };
 }

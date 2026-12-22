@@ -86,6 +86,24 @@ body.reading .stagebar,body.page .stagebar{opacity:0;visibility:hidden;transform
 #explore{min-height:54px;padding:0 32px 2px;border-radius:999px;background:var(--moon);color:var(--night);font-family:var(--disp);font-weight:700;font-size:19px;transition:transform .16s ease} #explore:active{transform:scale(.97)}
 @media (hover:hover){ .arrow:hover{background:#fff;color:var(--night)} #explore:hover,#enter:hover:not(:disabled){background:#fff} }
 
+/* ───────── سينما الضاد ───────── */
+.cine-go{position:fixed;z-index:16;left:50%;bottom:86px;transform:translateX(-50%);display:none;align-items:center;gap:10px;min-height:48px;padding:0 22px 1px 26px;border-radius:999px;background:rgba(11,16,48,.86);color:#fff;font-weight:600;font-size:16px;white-space:nowrap;transition:background .2s ease}
+.cine-go svg{width:23px;height:23px;color:var(--lamp)} @media (hover:hover){ .cine-go:hover{background:#1c2768} }
+body.in[data-hall="artifacts"]:not(.reading):not(.page):not(.cinema):not(.menu) .cine-go{display:flex;animation:fadeIn .6s ease both}
+@keyframes fadeIn{from{opacity:0}}
+body.cinema .top,body.cinema .stagebar{display:none}
+#cine{position:fixed;inset:0;z-index:18;display:none;pointer-events:none;color:#fff} body.cinema #cine{display:block} #cine>*{position:absolute} #cine button,#cine input{pointer-events:auto}
+.cine-back{top:max(18px,env(safe-area-inset-top));right:var(--pad);min-height:48px;padding:0 24px 1px;border-radius:999px;background:rgba(11,16,48,.8);font-weight:600} @media (hover:hover){ .cine-back:hover{background:#1c2768} }
+#cine-ring{left:50%;top:44%;width:112px;height:112px;margin:-56px;border-radius:50%;display:none;place-items:center;font-family:var(--disp);font-weight:700;font-size:46px;background:radial-gradient(circle,rgba(7,10,32,.92) 60%,transparent 61.5%),conic-gradient(var(--lamp) var(--p,0%),rgba(255,255,255,.22) 0)}
+#cine[data-state="wait"]:not(.away) #cine-ring{display:grid}
+#cine-hint{left:16px;right:16px;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 74px);text-align:center;font-size:18px;font-weight:500;text-shadow:0 1px 10px #000,0 0 4px #000}
+.cine-bar{left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(720px,calc(100vw - 36px));display:flex;align-items:center;gap:16px;direction:ltr;transition:opacity .4s ease} .cine-bar .arrow{flex:none;background:rgba(11,16,48,.7)}
+#cine[data-state="play"] .cine-bar{opacity:.55} #cine .cine-bar:hover,#cine .cine-bar:focus-within{opacity:1}
+.c-stop{display:none} #cine[data-state="play"] .c-stop{display:block} #cine[data-state="play"] .c-play{display:none}
+#cine-time{font-size:15px;font-weight:500;min-width:92px;text-align:center;text-shadow:0 1px 8px #000}
+#cine-seek{flex:1;min-width:0;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer} #cine-seek::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:linear-gradient(90deg,var(--lamp) var(--v,0%),rgba(255,255,255,.32) 0)} #cine-seek::-moz-range-track{height:5px;border-radius:9px;background:linear-gradient(90deg,var(--lamp) var(--v,0%),rgba(255,255,255,.32) 0)} #cine-seek::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6.5px;border-radius:50%;background:#fff} #cine-seek::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff}
+@media (max-width:899px){ .cine-go{bottom:auto;top:78px;min-height:44px;font-size:15px} }
+
 /* ───────── لوح القراءة: بجانب اللوحة لا فوقها ───────── */
 #panel{position:fixed;inset:0 0 0 auto;z-index:45;width:min(600px,46vw);background:var(--moon);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;padding:44px clamp(28px,3.4vw,60px) 56px;transform:translateX(102%);visibility:hidden;transition:transform .5s cubic-bezier(.5,0,.75,0),visibility 0s .5s;scrollbar-width:thin;scrollbar-color:#B7BFD8 transparent}
 #panel.open{transform:none;visibility:visible;transition:transform .75s var(--ease)}
