@@ -14,9 +14,9 @@
 <meta property="og:description" content="اللغة العربية والتنوع الثقافي: الاحتفاء بالحوار والتفاهم">
 <meta property="og:image" content="https://yazanzoalfakar-commits.github.io/arabic-language-day-3d/museum/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<script>if(!location.hash){const l=document.createElement("link");l.rel="preload";l.as="image";l.crossOrigin="";l.href="museum/gate-sky.webp?v=20261223-2";document.head.append(l)}</script>
-<link rel="stylesheet" href="museum/pages.css?v=20261223-2">
-<link rel="stylesheet" href="museum/style.css?v=20261223-2">
+<script>if(!location.hash){const l=document.createElement("link");l.rel="preload";l.as="image";l.crossOrigin="";l.href="museum/gate-sky.webp?v=20261223-3";document.head.append(l)}</script>
+<link rel="stylesheet" href="museum/pages.css?v=20261223-3">
+<link rel="stylesheet" href="museum/style.css?v=20261223-3">
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }
 </script>
@@ -150,8 +150,8 @@
 </aside>
 
 <script type="module">
-import { createStage } from './museum/stage.js?v=20261223-2';
-import { createCinema, FILMS } from './museum/cinema.js?v=20261223-2';
+import { createStage } from './museum/stage.js?v=20261223-3';
+import { createCinema, FILMS } from './museum/cinema.js?v=20261223-3';
 
 /* ───────────── المؤثرات الصوتية: تسجيلات حقيقية (ملكية عامة) من ويكيميديا كومنز ─────────────
    صوت الزر: File:Dipswitch on off.ogg */
@@ -1270,7 +1270,7 @@ function stopGame(){ if (gameNow){ gameNow.stop(); gameNow = null; } gamesList.h
 function showHub(){
   stopGame();
   gameBody.innerHTML = `<p class="ghub-lead">العب وتعلّم: ألعاب قصيرة عن العربية وحروفها وشعرائها.</p>
-    <div class="ghub">${GAMES.map(x=>`<button class="ghub-card" data-g="${x.key}"><span class="ghub-pic" aria-hidden="true"><img src="museum/game-${x.key}.webp?v=20261223-2" alt="" width="900" height="640" loading="lazy"></span>
+    <div class="ghub">${GAMES.map(x=>`<button class="ghub-card" data-g="${x.key}"><span class="ghub-pic" aria-hidden="true"><img src="museum/game-${x.key}.webp?v=20261223-3" alt="" width="900" height="640" loading="lazy"></span>
       <span><h3>${x.title}</h3><p>${x.desc}</p><span class="ghub-meta">${(x.meta||[]).map(m=>`<span>${m}</span>`).join('')}</span><span class="go">ابدأ اللعب ←</span></span></button>`).join('')}</div>`;
   gameBody.querySelectorAll('.ghub-card').forEach(b=>b.onclick=()=>playGame(b.dataset.g));
 }
@@ -1432,10 +1432,10 @@ document.querySelectorAll('.sec').forEach(b=>b.addEventListener('click',()=>swit
 
 /* ───────────── سينما الضاد: عروض لآثار من هذه القاعة ───────────── */
 let cineOpen = false; const cineUI = $('cine'), clockAr = s => toAr(Math.floor(s/60)) + ':' + toAr(String(Math.floor(s%60)).padStart(2,'0'));
-const cinema = createCinema({ stage, canvas: $('scene'), base: new URL('./museum/cinema.js?v=20261223-2', location.href), reduced, onState: (s, d) => {
+const cinema = createCinema({ stage, canvas: $('scene'), base: new URL('./museum/cinema.js?v=20261223-3', location.href), reduced, onState: (s, d) => {
   cineUI.dataset.state = s; $('cine-play').setAttribute('aria-label', s === 'play' ? 'إيقاف' : 'تشغيل');
   if (s === 'wait'){ cineUI.classList.toggle('away', !d.looking); $('cine-ring').style.setProperty('--p', (d.p*100).toFixed(1) + '%'); $('cine-ring').firstElementChild.textContent = toAr(d.left); }
-  const h = { wait: d.looking ? (innerHeight > innerWidth * 1.3 ? 'انظر إلى الشاشة، وأدر الجوال لتكبر' : 'انظر إلى الشاشة، سيبدأ العرض') : 'اسحب لترجع إلى الشاشة', tap: 'اضغط على الشاشة ليبدأ العرض', pause: 'العرض متوقف. اضغط على الشاشة لتكمل', end: 'انتهى العرض. اضغط على الشاشة لتشاهده مرة أخرى' }[s] || '';
+  const h = { wait: d.looking ? (innerHeight > innerWidth * 1.3 ? 'انظر إلى الشاشة، وأدر الجوال لتكبر' : 'انظر إلى الشاشة، سيبدأ العرض') : 'اسحب لترجع إلى الشاشة', load: 'يتجهز العرض…', tap: 'اضغط على الشاشة ليبدأ العرض', pause: 'العرض متوقف. اضغط على الشاشة لتكمل', end: 'انتهى العرض. اضغط على الشاشة لتشاهده مرة أخرى' }[s] || '';
   if ($('cine-hint').textContent !== h) $('cine-hint').textContent = h; } });
 function listFilms(key){
   $('cine-films').innerHTML = Object.entries(FILMS).filter(([k]) => k !== key).map(([k, f]) => `<button data-k="${k}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><span>انتقل إلى ${f.title}</span></button>`).join('');

@@ -20,12 +20,12 @@ export function createCinema({ stage, canvas, base, reduced, onState, onEnd }){
     fragmentShader: `precision highp float; varying vec3 P; uniform sampler2D tL, tS; uniform float uLamp, uGlow, uT; uniform vec3 uTint; ${CODE} void main(){ vec3 d = normalize(P); vec2 a = degrees(vec2(atan(d.x, -d.z), asin(d.y))); vec2 u = vec2((a.x + 82.)/164., (a.y + 40.)/96.); vec2 e = smoothstep(vec2(-.01), vec2(.05), u)*smoothstep(vec2(1.01), vec2(.95), u); u = clamp(u, .001, .999);
       vec3 c = dec(texture2D(tL, u))*uLamp*1.7 + dec(texture2D(tS, u))*uTint*uGlow; vec3 o = pow(film(c*1.35), vec3(1./2.2))*e.x*e.y; gl_FragColor = vec4(o + (hash(gl_FragCoord.xy + fract(uT)) - .5)/255., 1.); }` })); room.frustumCulled = false; scene.add(room);
   // الشاشة المنحنية، بنفس مقاسها في بلندر
-  const F = { tI: { value: null }, tC: { value: null }, uA: { value: new THREE.Vector3(.5, .5, 1) }, uB: { value: new THREE.Vector3(.5, .5, 1) }, uMix: { value: 0 }, uOn: { value: 0 }, uText: { value: 0 }, uFilm: { value: 0 }, uT: T };
+  const F = { tI: { value: null }, tC: { value: null }, uA: { value: new THREE.Vector3(.5, .5, 1) }, uB: { value: new THREE.Vector3(.5, .5, 1) }, uMix: { value: 0 }, uOn: { value: 0 }, uText: { value: 0 }, uFilm: { value: 0 }, tJ: { value: null }, uJ: { value: 1 }, uT: T };
   { const g = new THREE.PlaneGeometry(1, 1, 64, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++){ const t = p.getX(i) * 2 * (34 * Math.PI / 180); p.setXYZ(i, 15 * Math.sin(t), p.getY(i) > 0 ? 11 - EYE : 1.75 - EYE, -(-1 + 15 * Math.cos(t) + .4)); }
     var screen = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: F, depthTest: false, side: THREE.DoubleSide, vertexShader: 'varying vec2 q; void main(){ q = uv; gl_Position = projectionMatrix*viewMatrix*modelMatrix*vec4(position, 1.); }',
-      fragmentShader: `precision highp float; varying vec2 q; uniform sampler2D tI, tC; uniform vec3 uA, uB; uniform float uMix, uOn, uText, uFilm, uT; ${CODE} const float K = ${(IA / A).toFixed(4)};
+      fragmentShader: `precision highp float; varying vec2 q; uniform sampler2D tI, tJ, tC; uniform float uJ; uniform vec3 uA, uB; uniform float uMix, uOn, uText, uFilm, uT; ${CODE} const float K = ${(IA / A).toFixed(4)};
       vec3 pic(vec3 s){ vec2 u = vec2(s.x + (q.x - .5)*s.z, 1. - s.y + (q.y - .5)*s.z*K); return texture2D(tI, u).rgb; }
-      vec3 reel(){ return texture2D(tI, vec2(.004 + q.x*.992, .004 + q.y*min(uFilm/${A.toFixed(4)}, .992))).rgb; }   // يملأ الشاشة، والقص من أعلى الصورة فقط كي تبقى الكلمات
+      vec3 reel(){ vec2 u = vec2(.004 + q.x*.992, .004 + q.y*min(uFilm/${A.toFixed(4)}, .992)); return mix(texture2D(tJ, u).rgb, texture2D(tI, u).rgb, uJ); }   // تذوب كل صورة في التي بعدها فتنساب الحركة، والفيلم يملأ الشاشة، والقص من أعلى الصورة فقط كي تبقى الكلمات
       void main(){ vec3 c = uFilm > 0. ? reel() : mix(pic(uA), pic(uB), uMix); float l = dot(c, vec3(.3, .55, .15)); c = mix(vec3(l), c, 1.06); c *= 1. + .035*sin(uT*9.)*sin(uT*3.7); c += (hash(floor(q*vec2(900., 468.)) + floor(uT*18.)) - .5)*.055;
         vec2 v = q - .5; c *= 1. - dot(v, v)*.55; c = c*uOn + vec3(.028, .03, .045); vec4 t = texture2D(tC, q); c = c*(1. - t.a*uText) + t.rgb*uText; gl_FragColor = vec4(c, 1.); }` })); screen.frustumCulled = false; screen.renderOrder = 1; scene.add(screen); }
   // ما يُكتب على الشاشة: العنوان ثم كلمات الموشح
@@ -36,8 +36,8 @@ export function createCinema({ stage, canvas, base, reduced, onState, onEnd }){
   const card = () => { text(film.title, 390, '700 128px "El Messiri"', '#F6E9CC'); text(film.by, 505, '400 62px "Amiri"', '#D9DEEE'); };
   // لكل عرض مشغّله: صوت فقط أو فيديو
   const players = {}; let audio = new Audio();
-  function player(f){ const k = f.video || f.audio; if (players[k]) return players[k]; const m = document.createElement(f.video ? 'video' : 'audio'); m.preload = 'auto'; if (f.video){ m.playsInline = true; m.setAttribute('playsinline', ''); m.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1'; document.body.append(m); }
-    m.onended = () => { if (m === audio){ say('end'); onEnd?.(); } }; m.src = new URL(k + base.search, base).href; return players[k] = m; }
+  function player(f){ const k = f.video || f.audio; if (players[k]) return players[k]; const m = document.createElement(f.video ? 'video' : 'audio'); m.preload = 'auto'; if (f.video){ m.playsInline = true; m.setAttribute('playsinline', ''); m.width = 960; m.height = 550; m.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1'; document.body.append(m); }
+    m.onended = () => { if (m === audio){ say('end'); onEnd?.(); } }; m.addEventListener('waiting', () => { if (m === audio && state === 'play' && !m.seeking) hold(); }); m.src = new URL(k + base.search, base).href; return players[k] = m; }
   const probe = document.createElement('canvas'); probe.width = 16; probe.height = 9; const pg = probe.getContext('2d', { willReadFrequently: true }); let glow = [0, 0, 0], probeT = 0;
   function sampleVideo(){ if (audio.readyState < 2) return; pg.drawImage(audio, 0, 0, 16, 9); const d = pg.getImageData(0, 0, 16, 9).data, r = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let m = 0; m < 3; m++) r[m] += Math.pow(d[i + m] / 255, 2.2) / 144; glow = r; }
   let film = null, state = 'idle', held = 0, yaw = 0, pitch = 0, gy = 0, gp = 0, tints = [], ready = null, on = 0, seen = false;
@@ -48,18 +48,26 @@ export function createCinema({ stage, canvas, base, reduced, onState, onEnd }){
   const fit = s => { const w = s[2], h = w * IA / A; return [clamp(s[0], w / 2, 1 - w / 2), clamp(s[1], h / 2, 1 - h / 2), w]; };
   // يُستدعى داخل الضغطة نفسها حتى يسمح المتصفح بالصوت لاحقًا
   function unlock(f){ const m = player(f); m.muted = true; m.play().then(() => { if (m !== audio || state !== 'play'){ m.pause(); m.currentTime = 0; } m.muted = false; useBlob(f, m); }).catch(() => { m.muted = false; useBlob(f, m); }); }
-  // الصوت كاملًا في الذاكرة فيقفز إلى أي موضع بلا انتظار. أما الفيديو فكبير، ويُجلب شيئًا فشيئًا أثناء العرض
+  // للتجربة على الجهاز فقط: الخادم المحلي لا يدعم القفز داخل الملف
   const blobs = {}, fetchAudio = f => blobs[f.video || f.audio] ||= fetch(new URL((f.video || f.audio) + base.search, base)).then(r => { if (!r.ok) throw r.status; return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => { delete blobs[f.video || f.audio]; return null; });
-  const useBlob = (f, m) => f.video && location.hostname !== 'localhost' ? null : fetchAudio(f).then(u => { if (u && m.src !== u && !(m === audio && (state === 'play' || state === 'pause' || state === 'ready'))){ m.src = u; m.load(); } });
+  const useBlob = (f, m) => location.hostname !== 'localhost' ? null : fetchAudio(f).then(u => { if (u && m.src !== u && !(m === audio && (state === 'play' || state === 'pause' || state === 'ready'))){ m.src = u; m.load(); } });
   async function open(f){ audio.pause(); audio = player(f); film = f; F.uFilm.value = f.ratio || 0;
-    if (f.video){ await load(); F.tI.value?.dispose(); const t = new THREE.VideoTexture(audio); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; F.tI.value = t; glow = [0, 0, 0]; }
+    if (f.video){ await load(); F.tI.value?.dispose(); reelTex.forEach(t => t?.dispose()); reelTex = [0, 1].map(() => { const t = new THREE.Texture(audio); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; }); F.tI.value = F.tJ.value = null; glow = [0, 0, 0]; watch(audio); }
     else { const [t] = await Promise.all([stage.tries(f.image), load()]); F.tI.value?.dispose(); F.tI.value = t; const av = average(t.image); f.cut ||= f.shots.map(s => s.map(fit)); tints = f.cut.map(s => s.map(av)); }
     seen = false; held = on = yaw = pitch = gy = gp = 0; F.uOn.value = 0; U.uLamp.value = 1; write('card' + f.title, card); say('wait'); stage.cinema(frame); }
-  function start(){ audio.play().then(() => say('play')).catch(() => say('tap')); }
-  function toggle(){ if (state === 'play'){ audio.pause(); say('pause'); } else { if (audio.ended || state === 'end') audio.currentTime = 0; start(); } }
+  // صورتان من الفيديو: الحالية والسابقة، تُحدَّثان مع كل صورة جديدة فقط
+  let reelTex = [], turn = 0, frameAt = 0, gap = .083, watching = 0;
+  function watch(m){ const id = ++watching; let last = 0; const got = () => { if (id !== watching || state === 'idle') return; turn ^= 1; const t = reelTex[turn]; t.needsUpdate = true; F.tI.value = t; F.tJ.value = reelTex[turn ^ 1].version ? reelTex[turn ^ 1] : t; const n = performance.now() / 1000; gap = clamp(n - frameAt, .03, .1); frameAt = n; };
+    if (m.requestVideoFrameCallback){ const f = () => { if (id !== watching) return; got(); m.requestVideoFrameCallback(f); }; m.requestVideoFrameCallback(f); } else { const f = () => { if (id !== watching) return; if (m.readyState > 1 && Math.abs(m.currentTime - last) > .08){ last = m.currentTime; got(); } setTimeout(f, 40); }; f(); } }
+  // إن بطؤ الإنترنت يتوقف العرض لحظة حتى يتجمع منه ما يكفي، بدل أن يتقطع
+  let since = 0; const ahead = () => { const b = audio.buffered, t = audio.currentTime; for (let i = 0; i < b.length; i++) if (t >= b.start(i) - .3 && t <= b.end(i) + .1) return b.end(i) >= audio.duration - .5 ? 99 : b.end(i) - t; return 0; };
+  function hold(){ since = 0; audio.pause(); say('load'); }
+  function start(){ if (audio.readyState < 3 || ahead() < 5) return hold(); go(); }
+  function go(){ audio.play().then(() => say('play')).catch(() => say('tap')); }
+  function toggle(){ if (state === 'play' || state === 'load'){ audio.pause(); say('pause'); } else { if (audio.ended || state === 'end') audio.currentTime = 0; start(); } }
   function close(){ audio.pause(); audio.currentTime = 0; say('idle'); stage.cinema(null); }
 
-  let drag = false, px = 0, py = 0, moved = 0; const live = () => state !== 'idle';
+  let jump = 0, drag = false, px = 0, py = 0, moved = 0; const live = () => state !== 'idle';
   canvas.addEventListener('pointerdown', e => { if (!live()) return; drag = true; moved = 0; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => { if (!live() || !drag) return; const k = 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360)) / innerHeight, dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY; moved += Math.abs(dx) + Math.abs(dy); gy = clamp(gy + dx * k, -.72, .72); gp = clamp(gp + dy * k, -.22, .3); });
   canvas.addEventListener('pointerup', () => { if (!live() || !drag) return; drag = false; if (moved < 8) toggle(); }); canvas.addEventListener('pointercancel', () => drag = false);
@@ -68,10 +76,11 @@ export function createCinema({ stage, canvas, base, reduced, onState, onEnd }){
     const W = innerWidth, H = innerHeight, asp = W / H, hh = Math.min(1.75, Math.max(.57, .79 / asp)), t = audio.currentTime, k = reduced ? 1 : 1 - Math.exp(-dt * 7);
     yaw += (gy - yaw) * k; pitch += (gp - pitch) * k; cam.aspect = asp; cam.fov = Math.atan(hh) * 360 / Math.PI; const mid = .17; cam.setViewOffset(W, H, 0, -mid / hh * H / 2, W, H); cam.rotation.set(pitch, yaw, 0);
     if (state === 'wait'){ const look = Math.abs(yaw) < .26 && !document.hidden; held = look && seen ? held + Math.min(dt, .1) : 0; if (held >= 3) { say('ready'); start(); } else say('wait'); }
-    const lit = state === 'play' || state === 'pause'; on += ((lit ? 1 : 0) - on) * (1 - Math.exp(-dt * 1.1));
+    if (state === 'load'){ since += dt; const need = Math.min(9, 5 + since * .2); if (audio.readyState > 2 && (ahead() >= need || (audio.readyState === 4 && since > 6))) go(); }
+    const lit = state === 'play' || state === 'pause' || (state === 'load' && audio.currentTime > .2); on += ((lit ? 1 : 0) - on) * (1 - Math.exp(-dt * 1.1));
     if (film.video){
-      if (state === 'play' && (probeT += dt) > .12){ probeT = 0; sampleVideo(); } const v = U.uTint.value, z = 1 - Math.exp(-dt * 6); v.x += (glow[0] - v.x) * z; v.y += (glow[1] - v.y) * z; v.z += (glow[2] - v.z) * z;
-      F.uOn.value = on * (state === 'pause' ? .5 : 1); U.uGlow.value = F.uOn.value * 2.6; U.uLamp.value = lerp(1, .1, on); F.uText.value = state === 'end' ? 1 : 0; if (state === 'end') write('card' + film.title, card); renderer.render(scene, cam); return;
+      if (state === 'play' && (probeT += dt) > .4){ probeT = 0; sampleVideo(); } const v = U.uTint.value, z = 1 - Math.exp(-dt * 3); v.x += (glow[0] - v.x) * z; v.y += (glow[1] - v.y) * z; v.z += (glow[2] - v.z) * z;
+      F.uJ.value = clamp((performance.now() / 1000 - frameAt) / gap); F.uOn.value = on * (state === 'pause' ? .5 : 1); U.uGlow.value = F.uOn.value * 2.6; U.uLamp.value = lerp(1, .1, on); F.uText.value = state === 'end' ? 1 : 0; if (state === 'end') write('card' + film.title, card); renderer.render(scene, cam); return;
     }
     const N = film.cut.length, D = 24, i = Math.floor(t / D), p = (t % D) / D, x2 = ss(clamp((t % D - (D - 2.6)) / 2.6)), a = film.cut[i % N], b = film.cut[(i + 1) % N], at = (s, q) => s[0].map((v, m) => lerp(v, s[1][m], q));
     F.uA.value.fromArray(at(a, (p * D + 2.6) / (D + 2.6))); F.uB.value.fromArray(at(b, clamp((t % D - (D - 2.6)) / (D + 2.6)))); F.uMix.value = x2;
@@ -82,5 +91,5 @@ export function createCinema({ stage, canvas, base, reduced, onState, onEnd }){
     else { const l = film.lines.find(l => t >= l[0] && t < l[1]); if (l){ write(l[2], () => { const g = x.createLinearGradient(0, 520, 0, 798); g.addColorStop(0, 'rgba(6,8,20,0)'); g.addColorStop(.7, 'rgba(6,8,20,.72)'); x.shadowBlur = 0; x.fillStyle = g; x.fillRect(0, 520, 1536, 278); x.shadowBlur = 22; text(l[2], 712, '700 74px "Amiri"', '#FFF6E2'); }); F.uText.value = clamp(Math.min((t - l[0]) / .35, (l[1] - t) / .3)); } else F.uText.value = 0; }
     renderer.render(scene, cam);
   }
-  return { FILMS, load, begin(){ seen = true; held = 0; }, unlock, open, close, toggle, seek(v){ audio.currentTime = v; if (state === 'end') { say('pause'); } }, get time(){ return audio.currentTime; }, get length(){ return audio.duration || film?.length || 0; }, get state(){ return state; }, get film(){ return film; }, stop(){ audio.pause(); } };
+  return { FILMS, load, begin(){ seen = true; held = 0; }, unlock, open, close, toggle, seek(v){ audio.currentTime = v; if (state === 'play') { clearTimeout(jump); jump = setTimeout(() => { if (state === 'play' && ahead() < 1) hold(); }, 500); } if (state === 'end') { say('pause'); } }, get time(){ return audio.currentTime; }, get length(){ return audio.duration || film?.length || 0; }, get state(){ return state; }, get film(){ return film; }, stop(){ audio.pause(); } };
 }
