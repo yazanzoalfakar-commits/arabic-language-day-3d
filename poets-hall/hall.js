@@ -35,10 +35,10 @@ scene.add(new THREE.HemisphereLight('#ffdcae', '#2a1604', .1));
 
 let panelsOn = true;
 const stations = POETS.map((p, i) => {                 // ركن لكل شاعر: مجسّمه ولوحاته وموضع كلامه
-  const g = new THREE.Group(), st = { p, i, g, yaw: -i * STEP, figure: null, warm: 0, env: null, url: p.audio, t: 0, done: false, opened: 0, near: false, w: 0, face: 0, step: 0, amp: 0 }; g.rotation.y = st.yaw; scene.add(g);
-  st.body = new THREE.Group(); st.body.position.z = FAR; g.add(st.body);       // يحمل المجسّم ويمشي به
+  const g = new THREE.Group(), st = { p, i, g, yaw: -i * STEP, figure: null, warm: 0, env: null, url: p.audio, t: 0, done: false, opened: 0, near: false, w: 0 }; g.rotation.y = st.yaw; scene.add(g);
+  st.body = new THREE.Group(); st.body.position.z = FAR; g.add(st.body);       // يحمل المجسّم ويقرّبه ويبعده
   st.touch = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 1.76, 12)); st.touch.position.y = .88; st.touch.visible = false; st.touch.userData.poet = st; st.body.add(st.touch);
-  st.wins = [0, 1, 2].map(k => { const w = new Win(k, { reduced, playing: () => playing && room === i, shown: () => panelsOn }); w.st = st; g.add(w.mesh); return w; }); return st;
+  st.wins = [0, 1, 2].map(k => { const w = new Win(k, { reduced, playing: () => playing && room === i, shown: () => panelsOn && here(st) }); w.st = st; w.vis = 0; g.add(w.mesh); return w; }); return st;
 });
 const cur = () => stations[room], allWins = stations.flatMap(s => s.wins);
 function label(text, w, font, color, W = 1024, H = 128){
@@ -125,15 +125,13 @@ function select(i){                                     // ينتقل الكلا
   room = i; setAudio(cur()); cur().g.add(sub3d, pill); paintPlay(); paintSides(); markWin(); if (want && cur().near && !cur().done) play();
 }
 function come(st){                                      // ضغطة تقرّبه فيتكلم، وضغطة ترجعه مكانه فيسكت
-  if (st !== cur()) select(st.i); if (st.near){ st.near = false; audio.pause(); } else play();
+  if (zoomed) unzoom(); if (st !== cur()) select(st.i); if (st.near){ st.near = false; audio.pause(); } else play();
 }
-function walk(s, dt){
-  const to = s.near ? 1 : 0, z0 = s.body.position.z; s.w = reduced ? to : to ? Math.min(1, s.w + dt / 3.1) : Math.max(0, s.w - dt / 3.7);
-  const z = FAR + (FZ - FAR) * s.w * s.w * (3 - 2 * s.w), moved = reduced ? 0 : Math.abs(z - z0), back = !s.near && s.w > .1 && !reduced;
-  s.face += ((back ? Math.PI : 0) - s.face) * (1 - Math.exp(-dt * 4.5)); s.step += moved / .55 * Math.PI; s.amp += (clamp(moved / Math.max(dt, .001) / 1.1) - s.amp) * (1 - Math.exp(-dt * 8));
-  s.body.position.set(Math.sin(s.step) * .012 * s.amp, Math.abs(Math.sin(s.step)) * .02 * s.amp, z); s.body.rotation.set(0, s.face + Math.sin(s.step) * .03 * s.amp, Math.sin(s.step) * .014 * s.amp);
+function slide(s, dt){                                  // ينسحب نحو الزائر أو إلى مكانه بخط مستقيم، بلا مشي ولا التفات
+  s.w = reduced ? +s.near : clamp(s.w + (s.near ? dt : -dt) / 1.2); s.body.position.z = FAR + (FZ - FAR) * s.w * s.w * (3 - 2 * s.w);
 }
-function paintHint(){ const s = cur(), on = !s.near && s.w === 0 && !!s.figure; if ($('hint').hidden === on) $('hint').hidden = !on; if (on && $('hint').dataset.i !== s.p.key){ $('hint').dataset.i = s.p.key; $('hint').textContent = `اضغط على ${s.p.short.replace('امرؤ', 'امرئ')} ليقترب منك`; } }
+const here = s => s.near && s.w > .97;                  // وصل عند الزائر، فتظهر لوحاته
+function paintHint(){ document.body.classList.toggle('far', !cur().near); const s = cur(), on = !s.near && s.w === 0 && !!s.figure; if ($('hint').hidden === on) $('hint').hidden = !on; if (on && $('hint').dataset.i !== s.p.key){ $('hint').dataset.i = s.p.key; $('hint').textContent = `اضغط على ${s.p.short.replace('امرؤ', 'امرئ')} ليقترب منك`; } }
 function face(i){ settle(); zoomed = null; turn = { y: yaw + wrapPi(stations[i].yaw - yaw), p: 0 }; if (stations[i].figure) select(i); markWin(); }
 function paintSides(){ for (const [id, st] of [['to-right', stations[room + 1]], ['to-left', stations[room - 1]]]){ const b = $(id); b.hidden = !st; if (st){ b.querySelector('span').textContent = st.p.short; b.onclick = () => face(st.i); } } }
 async function leave(){ if (busy) return; busy = true; audio.pause(); veilTo = 1; await pause(900); await renderer.xr.getSession()?.end().catch(() => {}); location.href = '../#poets'; }
@@ -150,7 +148,7 @@ function paintGyro(){ $('gyro').setAttribute('aria-pressed', gyro.on && gyro.rea
 $('gyro').onclick = async () => { if (!gyro.ready){ const r = await gyro.start(); if (r === 'denied') $('gyro').hidden = true; setTimeout(paintGyro, 400); return; } settle(); gyro.toggle(!gyro.on); if (!gyro.on) face(room); paintGyro(); };
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), O = new THREE.Vector3(), D = new THREE.Vector3(), mat = new THREE.Matrix4();
 function target(){
-  const h = ray.intersectObjects([...(panelsOn ? allWins.map(w => w.mesh) : []), ...doors, ...stations.filter(s => s.figure).map(s => s.touch), ...(pill.visible ? [pill] : [])], false)[0]; if (!h) return null;
+  const h = ray.intersectObjects([...(panelsOn ? allWins.filter(w => here(w.st)).map(w => w.mesh) : []), ...doors, ...stations.filter(s => s.figure).map(s => s.touch), ...(pill.visible ? [pill] : [])], false)[0]; if (!h) return null;
   if (h.object.userData.poet) return { poet: h.object.userData.poet, id: 'p' + h.object.userData.poet.p.key, dist: h.distance };
   if (h.object === pill) return { act: 'show', id: 'show', dist: h.distance };
   if (h.object.userData.door) return { door: h.object.userData.door, id: 'd' + h.object.userData.door, dist: h.distance };
@@ -240,7 +238,7 @@ function frame(){
   let Y = yaw + gyro.yaw; if (xr){ D.set(0, 0, -1).transformDirection(renderer.xr.getCamera().matrixWorld); Y = Math.atan2(-D.x, -D.z); }
   const off = s => Math.abs(wrapPi(Y - s.yaw)), n = stations.reduce((a, b) => off(b) < off(a) - (a === near ? .03 : 0) ? b : a, near || stations[0]), gap = off(n);
   const glowTo = (1 - THREE.MathUtils.smoothstep(gap, .62, .78)) * (hover?.poet === n ? 1.3 : 1);   // يزداد ضوؤه إذا مرّ المؤشر عليه
-  if (n !== near){ near = n; lampPivot.rotation.y = n.yaw; glow = 0; } for (const s of stations) walk(s, dt); lamps.position.z = n.body.position.z - FZ; paintHint(); glow += (glowTo - glow) * (1 - Math.exp(-dt * 7)); for (const l of lamps.children) if (l.isLight) l.intensity = l.userData.power * glow;
+  if (n !== near){ near = n; lampPivot.rotation.y = n.yaw; glow = 0; } for (const s of stations) slide(s, dt); lamps.position.z = n.body.position.z - FZ; paintHint(); glow += (glowTo - glow) * (1 - Math.exp(-dt * 7)); for (const l of lamps.children) if (l.isLight) l.intensity = l.userData.power * glow;
   if (zoomed && !turn && !xr && Math.abs(wrapPi(Y - zoomed.st.yaw - Math.atan2(-zoomed.mesh.position.x, -zoomed.mesh.position.z))) > .5){ zoomed = null; markWin(); }   // التفت بعيدًا عن اللوحة المقرّبة
   if (entered && !busy && !zoomed && !turn && n.i !== room && n.figure && gap < .5){ stay += dt; if (stay > .4) select(n.i); } else stay = 0;
   for (const s of stations) s.call.visible = xr && !s.near && s.w === 0 && !!s.figure;
