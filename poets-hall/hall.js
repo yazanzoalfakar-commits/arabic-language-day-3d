@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { POETS } from './poets.js';
 import { Win, loadImages, ACT, GOLD, PALE, wrap, put, arch } from './panels.js';
 import { createGyro } from './gyro.js';
+import { createPlace } from './place.js?v=20261222-17';
 
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -10,14 +11,14 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = t => 1 - 
 const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a)), STEP = Math.PI * 2 / Math.max(4, POETS.length), WALL = 2.6;   // القاعة مكعب: كل شاعر على يمين الذي قبله، وله جدار كامل فلا تتداخل اللوحات
 const canvas = $('scene');
 
-/* ───── المشهد: سواد تام ولا يظهر إلا الشاعر والنوافذ ───── */
+/* ───── المشهد: ساحة عربية في الصحراء (place.js)، وفيها الشعراء والنوافذ ───── */
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 const coarse = matchMedia('(pointer: coarse)').matches; let ratio = Math.min(devicePixelRatio, coarse ? 1.75 : 1.5); renderer.setPixelRatio(ratio); renderer.setClearColor(0x000000, 1);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor');
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(56, 1, .05, 40);
+const camera = new THREE.PerspectiveCamera(56, 1, .05, 260);
 const EYE = 1.42, FZ = -1.9, FAR = -5.6;                           // ارتفاع نظر الزائر، وموقف الشاعر قريبًا وبعيدًا
 const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
 camera.position.y = EYE; camera.rotation.order = 'YXZ';
@@ -31,7 +32,8 @@ spot('#ffe0b6', 40, [1.5, 2.75, FZ + 2.3], [0, 1.35, FZ], .5, true);
 spot('#ffb863', 30, [-1.9, 2.5, FZ - 1.3], [0, 1.4, FZ], .55);
 spot('#ffab55', 17, [1.8, 2.1, FZ - 1.5], [0, 1.3, FZ], .55);
 spot('#ffdcb4', 5, [-1.3, 1.3, FZ + 2.2], [0, 1.4, FZ], .55);
-scene.add(new THREE.HemisphereLight('#ffdcae', '#2a1604', .1));
+{ const sky = new THREE.HemisphereLight('#b3a8d8', '#d08a4c', 1.5), sun = new THREE.DirectionalLight('#ff9a52', 1.5); sun.position.set(7, 3, -7); scene.add(sky, sun); }            // ضوء الغروب على الشعراء كلهم، ويزيد عليه ضوء من ينظر إليه الزائر
+let court = null;
 
 let panelsOn = true;
 const stations = POETS.map((p, i) => {                 // ركن لكل شاعر: مجسّمه ولوحاته وموضع كلامه
@@ -40,11 +42,6 @@ const stations = POETS.map((p, i) => {                 // ركن لكل شاعر
   st.touch = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 1.76, 12)); st.touch.position.y = .88; st.touch.visible = false; st.touch.userData.poet = st; st.body.add(st.touch);
   st.wins = [0, 1, 2].map(k => { const w = new Win(k, { reduced, playing: () => playing && room === i, shown: () => panelsOn && here(st) }); w.st = st; w.vis = 0; g.add(w.mesh); return w; }); return st;
 });
-// إطار ذهبي رفيع حول جدار كل شاعر يظهر معه. وإذا اقترب الأربعة اكتمل المكعب حول الزائر
-for (const s of stations){
-  const m = new THREE.MeshBasicMaterial({ color: '#d9b061', transparent: true, opacity: 0, toneMapped: false }), H = 3.12, S = WALL + .03; s.edge = new THREE.Group(); s.edge.visible = false; s.g.add(s.edge);
-  for (const [w, h, x, y] of [[S * 2, .018, 0, 0], [S * 2, .018, 0, H], [.018, H, -S, H / 2], [.018, H, S, H / 2]]){ const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, .018), m); b.position.set(x, y + .01, -S); s.edge.add(b); }
-}
 const cur = () => stations[room], allWins = stations.flatMap(s => s.wins);
 function label(text, w, font, color, W = 1024, H = 128){
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
@@ -144,14 +141,14 @@ function select(i){                                     // ينتقل الكلا
   room = i; setAudio(cur()); cur().g.add(sub3d, pill); paintPlay(); paintSides(); markWin(); if (want && cur().near && !cur().done) play();
 }
 function come(st){                                      // ضغطة تقرّبه فيتكلم، وضغطة ترجعه مكانه فيسكت
-  if (zoomed) unzoom(); if (st !== cur()) select(st.i); if (st.near){ st.near = false; audio.pause(); } else play();
+  if (zoomed) unzoom(); if (st !== cur()) select(st.i); if (st.near){ st.near = false; audio.pause(); } else play(); if (!renderer.xr.isPresenting) face(st.i);
 }
 function slide(s, dt){                                  // ينسحب نحو الزائر أو إلى مكانه بخط مستقيم، بلا مشي ولا التفات
-  s.w = reduced ? +s.near : clamp(s.w + (s.near ? dt : -dt) / 1.2); s.body.position.z = FAR + (FZ - FAR) * s.w * s.w * (3 - 2 * s.w); s.edge.visible = s.w > 0; s.edge.children[0].material.opacity = s.w * s.w * .75;
+  s.w = reduced ? +s.near : clamp(s.w + (s.near ? dt : -dt) / 1.2); s.body.position.z = FAR + (FZ - FAR) * s.w * s.w * (3 - 2 * s.w);
 }
 const here = s => s.near && s.w > .97;                  // وصل عند الزائر، فتظهر لوحاته
 function paintHint(){ document.body.classList.toggle('far', !cur().near); const s = cur(), on = !s.near && s.w === 0 && !!s.figure; if ($('hint').hidden === on) $('hint').hidden = !on; if (on && $('hint').dataset.i !== s.p.key){ $('hint').dataset.i = s.p.key; $('hint').textContent = `اضغط على ${s.p.to || s.p.short} ليقترب منك`; } }
-function face(i){ settle(); zoomed = null; turn = { y: yaw + wrapPi(stations[i].yaw - yaw), p: 0 }; if (stations[i].figure) select(i); markWin(); }
+function face(i){ settle(); zoomed = null; turn = { y: yaw + wrapPi(stations[i].yaw - yaw), p: stations[i].near ? 0 : UP }; if (stations[i].figure) select(i); markWin(); }
 function paintSides(){ for (const [id, st] of [['to-right', stations[room + 1]], ['to-left', stations[room - 1]]]){ const b = $(id); b.hidden = !st; if (st){ b.querySelector('span').textContent = st.p.short; b.onclick = () => face(st.i); } } }
 async function leave(){ if (busy) return; busy = true; audio.pause(); veilTo = 1; await pause(900); await renderer.xr.getSession()?.end().catch(() => {}); location.href = '../#poets'; }
 function act(a, w){
@@ -159,7 +156,8 @@ function act(a, w){
   if (a === 'open') w.setOpen(true); else if (a === 'zoom') zoomed === w ? unzoom() : focusWin(w); else if (a === 'hide') showPanels(false); else if (a === 'show') showPanels(true); else if (a === 'play') play(); else if (a === 'stop') stop();
 }
 /* ───── النظر بالسحب والضغط ───── */
-let yaw = 0, pitch = 0, vy = 0, turn = null, drag = null;
+const UP = .075;                                         // وهو بعيد: نظرة أعلى قليلًا ليظهر اسمه على البوابة
+let yaw = 0, pitch = UP, vy = 0, turn = null, drag = null;
 // حركة الجهاز تُضاف إلى السحب. settle تثبّت الاتجاه الحالي وتبدأ القياس منه
 const gyro = createGyro(() => { $('gyro').hidden = false; });
 function settle(){ yaw += gyro.yaw; pitch += gyro.pitch; gyro.zero(); }
@@ -256,8 +254,8 @@ function frame(){
   // من أمام الزائر الآن؟ عليه تقع الإضاءة، وإذا ثبت النظر عليه بدأ الكلام
   let Y = yaw + gyro.yaw; if (xr){ D.set(0, 0, -1).transformDirection(renderer.xr.getCamera().matrixWorld); Y = Math.atan2(-D.x, -D.z); }
   const off = s => Math.abs(wrapPi(Y - s.yaw)), n = stations.reduce((a, b) => off(b) < off(a) - (a === near ? .03 : 0) ? b : a, near || stations[0]), gap = off(n);
-  const glowTo = (1 - THREE.MathUtils.smoothstep(gap, Math.min(.62, STEP * .465), Math.min(.78, STEP * .54))) * (hover?.poet === n ? 1.3 : 1);   // يزداد ضوؤه إذا مرّ المؤشر عليه
-  let fresh = false; if (n !== near){ near = n; lampPivot.rotation.y = n.yaw; glow = 0; fresh = true; } for (const s of stations) slide(s, dt); lamps.position.z = n.body.position.z - FZ; paintHint(); glow += (glowTo - glow) * (1 - Math.exp(-dt * 7)); for (const l of lamps.children) if (l.isLight) l.intensity = l.userData.power * glow;
+  const glowTo = (1 - .75 * THREE.MathUtils.smoothstep(gap, Math.min(.62, STEP * .465), Math.min(.78, STEP * .54))) * (hover?.poet === n ? 1.3 : 1);   // يزداد ضوؤه إذا مرّ المؤشر عليه
+  let fresh = false; if (n !== near){ near = n; lampPivot.rotation.y = n.yaw; glow = .25; fresh = true; } for (const s of stations) slide(s, dt); lamps.position.z = n.body.position.z - FZ; paintHint(); glow += (glowTo - glow) * (1 - Math.exp(-dt * 7)); for (const l of lamps.children) if (l.isLight) l.intensity = l.userData.power * glow;
   if (zoomed && !turn && !xr && Math.abs(wrapPi(Y - zoomed.st.yaw - Math.atan2(-zoomed.mesh.position.x, -zoomed.mesh.position.z))) > .5){ zoomed = null; markWin(); }   // التفت بعيدًا عن اللوحة المقرّبة
   if (entered && !busy && !zoomed && !turn && n.i !== room && n.figure && gap < .5){ stay += dt; if (stay > .4) select(n.i); } else stay = 0;
   for (const s of stations) s.call.visible = xr && !s.near && s.w === 0 && !!s.figure;
@@ -269,7 +267,8 @@ function frame(){
   const moving = stations.some(s => s.w > 0 && s.w < 1); if (entered && !busy) drawPanels(moving);
   // الظل يُرسم كل ثلاثة إطارات تخفيفًا على الجوال والنظارة، لكن موضعه يتبع الشاعر في كل إطار وإلا ظهرت عليه خطوط سوداء وهو يتحرك
   tickN++; const redraw = fresh || n.warm > 0 || tickN % (xr || light || slow ? 3 : 1) === 0; renderer.shadowMap.needsUpdate = redraw; if (!redraw){ lampPivot.updateMatrixWorld(true); caster.shadow.updateMatrices(caster); }
-  if (entered && !xr && !slow){ if (dt < .12) avg += (dt - avg) * .03; if (tickN > 90 && avg > 1 / 45 && !moving){ if (ratio > 1){ ratio = Math.max(1, ratio - .25); renderer.setPixelRatio(ratio); } else { slow = true; stations.forEach(s => s.figure?.lite?.()); } tickN = 0; avg = 1 / 60; } }   // جهاز بطيء: تخف الدقة درجة درجة، لا دفعة واحدة
+  if (entered && !xr && !slow){ if (dt < .12) avg += (dt - avg) * .03; if (tickN > 90 && avg > 1 / 45 && !moving){ if (ratio > 1){ ratio = Math.max(1, ratio - .25); renderer.setPixelRatio(ratio); } else { slow = true; court?.lite(); stations.forEach(s => s.figure?.lite?.()); } tickN = 0; avg = 1 / 60; } }   // جهاز بطيء: تخف الدقة درجة درجة، لا دفعة واحدة
+  court?.update(dt, stations, glow, n, Y);
   renderer.render(scene, camera);
 }
 (async () => {
@@ -277,10 +276,10 @@ function frame(){
     await Promise.race([Promise.all(['700 60px "Reem Kufi"', '600 60px "Reem Kufi"', '400 40px Amiri', '700 100px Amiri'].map(f => document.fonts.load(f, 'ضاد'))), pause(4000)]);
     for (const s of stations){ s.note = label('صورة تخيلية', .62, '400 84px Amiri', '#e8cf9b', 512, 128); s.note.position.set(0, .5, .62); s.note.visible = false; s.body.add(s.note); s.call = label('انظر إليّ لأقترب منك', 1.7, '700 84px Amiri', '#ffe3a0', 900, 140); s.call.position.set(0, 1.95, 0); s.call.visible = false; s.body.add(s.call); }
     sub3d = label('', 1.7, '400 58px Amiri', '#fff3d6', 1300, 260); sub3d.position.set(0, .82, -1.62); sub3d.lookAt(0, 1.5, 0); sub3d.visible = false; sub3d.renderOrder = 5;
-    room = Math.max(0, POETS.findIndex(p => '#' + p.key === location.hash)); yaw = cur().yaw; cur().g.add(sub3d, pill); layout(); paintDoors(); paintSides(); paintPlay(); setAudio(cur()); await loadStation(cur(), k => { $('go').textContent = `جارٍ تجهيز القاعة… ${Math.round(k * 100).toLocaleString('ar-EG')}٪`; });
-    cur().wins.forEach(w => { w.draw(w.st.p); paint(w, false); }); looping = true; renderer.setAnimationLoop(frame);
+    room = Math.max(0, POETS.findIndex(p => '#' + p.key === location.hash)); yaw = cur().yaw; cur().g.add(sub3d, pill); layout(); paintDoors(); paintSides(); paintPlay(); setAudio(cur()); const ground = createPlace({ scene, renderer, light, reduced }).then(p => { court = p; p.root.visible = true; }).catch(e => console.warn('place', e)); await loadStation(cur(), k => { $('go').textContent = `جارٍ تجهيز القاعة… ${Math.round(k * 100).toLocaleString('ar-EG')}٪`; });
+    await ground; await renderer.compileAsync(scene, camera); cur().wins.forEach(w => { w.draw(w.st.p); paint(w, false); }); looping = true; renderer.setAnimationLoop(frame);
     for (const b of [$('go'), $('go-vr')]) if (b) b.disabled = false; $('go').textContent = 'ادخل القاعة'; $('go').focus({ preventScroll: true });
     for (const s of stations) if (!s.figure) await loadStation(s).catch(e => console.warn('figure', e));      // بقية الشعراء بعد ظهور زر الدخول
   } catch (e){ console.error(e); $('go').hidden = true; $('err').hidden = false; $('err').textContent = 'تعذّر تجهيز القاعة. تأكد من اتصالك بالإنترنت ثم أعد تحميل الصفحة.'; }
 })();
-if (location.hostname === 'localhost') window.hall = { stations, audio, scene, camera, renderer, get wins(){ return cur().wins; }, get room(){ return room; }, get figure(){ return cur().figure; }, look: (y, p) => { yaw = y; pitch = p; turn = null; } };
+if (location.hostname === 'localhost') window.hall = { stations, get place(){ return court; }, audio, scene, camera, renderer, get wins(){ return cur().wins; }, get room(){ return room; }, get figure(){ return cur().figure; }, look: (y, p) => { yaw = y; pitch = p; turn = null; } };

@@ -143,7 +143,7 @@ export class Win {
   }
   update(dt, t, p){
     const k = 1 - Math.exp(-dt * 6); this.k += ((this.open ? 1 : 0) - this.k) * k; this.vis += ((this.ctx.shown() ? 1 : 0) - this.vis) * k;
-    this.mesh.visible = this.vis > .01; this.mesh.scale.setScalar(this.base * (.92 + .08 * this.k)); this.mesh.material.opacity = (.62 + .38 * this.k) * this.vis; this.strip.material.opacity = Math.min(1, this.mesh.material.opacity * 1.2); if (!this.mesh.visible) return;
+    this.mesh.visible = this.vis > .01; this.mesh.scale.setScalar(this.base * (.92 + .08 * this.k)); this.mesh.material.opacity = (.93 + .07 * this.k) * this.vis; this.strip.material.opacity = Math.min(1, this.mesh.material.opacity * 1.2); if (!this.mesh.visible) return;
     if (this.verse){ if (this.open && this.rev < 1) this.rev = Math.min(1, this.rev + dt / 6); this.verse.m.visible = this.open && this.rev > 0; this.verse.u.rev.value = this.rev; this.verse.u.alpha.value = this.mesh.material.opacity; }
   }
 }
