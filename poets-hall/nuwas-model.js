@@ -1,8 +1,8 @@
 // مجسّم تخيّلي لأبي نواس: وجه بشوش وخصلتان تتمايلان، بقلنسوة عباسية وقباء زمردي مطرّز، وبيده قلم قصب وكتاب
 // الوحدة: سنتيمتر، والوجه نحو ‎+z، ويمينه نحو ‎-x
 import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
-import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-13';
-import { gauss, EYE, MOUTH, eyeRing, MORPHS, earSDF, trunk, makeArm, openHand, handSDF, handColor, canvasTex, speckle, threads, cloth, envTex, pores, detail, cyl, sculptAll, surfZ, ringAt, creep, rigArm, makeEyes, animate, loadBaked, morphFrom, shapeLids } from './mutanabbi-model.js?v=20261222-13';
+import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-14';
+import { gauss, EYE, MOUTH, eyeRing, MORPHS, earSDF, trunk, makeArm, openHand, handSDF, handColor, canvasTex, speckle, threads, cloth, envTex, pores, detail, cyl, sculptAll, surfZ, ringAt, creep, rigArm, makeEyes, animate, loadBaked, morphFrom, shapeLids } from './mutanabbi-model.js?v=20261222-14';
 
 /* ═════════════ الرأس: وجه ممتلئ مبتسم ═════════════ */
 const HEAD = [0, 157, 2.5], smile = ax => .5 * smooth(.9, 2.9, ax);   // ارتفاع زاويتي الفم
@@ -140,7 +140,7 @@ function cover(g, w, h){                                // جلد الكتاب: 
 
 /* ═════════════ التجميع ═════════════ */
 export async function buildNuwas(progress = () => {}, { light = false } = {}){
-  const B = await loadBaked('nuwas'), G3 = B || await sculptAll(progress, 'nuwas', SHAPES, ORDER, light ? 1.2 : 1), rest = () => new Promise(r => setTimeout(r, 0));
+  const B = await loadBaked('nuwas', light), G3 = B || await sculptAll(progress, 'nuwas', SHAPES, ORDER, light ? 1.2 : 1), rest = () => new Promise(r => setTimeout(r, 0));
   const root = new THREE.Group(); root.scale.setScalar(.0097);
   const add = (parent, g, m, shadow = true) => { const o = new THREE.Mesh(g, m); o.castShadow = shadow; o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
   const R = rng(811), env = envTex(), V = (...a) => new THREE.Vector3(...a), std = o => new THREE.MeshStandardMaterial(o), DS = THREE.DoubleSide;

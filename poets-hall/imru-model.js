@@ -1,8 +1,8 @@
 // مجسّم تخيّلي لامرئ القيس: فارس شاب من نجد، بشعر طويل وعمامة لها ذؤابة وعباءة مخططة وسيف في غمده
 // الوحدة: سنتيمتر، والوجه نحو ‎+z، ويمينه نحو ‎-x
 import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
-import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-13';
-import { gauss, EYE, MOUTH, eyeRing, MORPHS, trunk, makeArm, openHand, gripHand, GRIP, handSDF, handColor, canvasTex, speckle, threads, cloth, envTex, pores, detail, cyl, sculptAll, surfZ, ringAt, creep, rigArm, makeEyes, animate, loadBaked, morphFrom, shapeLids } from './mutanabbi-model.js?v=20261222-13';
+import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-14';
+import { gauss, EYE, MOUTH, eyeRing, MORPHS, trunk, makeArm, openHand, gripHand, GRIP, handSDF, handColor, canvasTex, speckle, threads, cloth, envTex, pores, detail, cyl, sculptAll, surfZ, ringAt, creep, rigArm, makeEyes, animate, loadBaked, morphFrom, shapeLids } from './mutanabbi-model.js?v=20261222-14';
 
 /* ═════════════ الرأس: وجه أصغر سنًا وأنحف ═════════════ */
 const HEAD = [0, 157, 2.5];
@@ -126,7 +126,7 @@ const STRIPES = `float q = fract(atan(vDP.x, vDP.z) * 4.1380 + dH * .04), calm =
 
 /* ═════════════ التجميع ═════════════ */
 export async function buildImru(progress = () => {}, { light = false } = {}){
-  const B = await loadBaked('imru'), G3 = B || await sculptAll(progress, 'imru', SHAPES, ORDER, light ? 1.2 : 1), rest = () => new Promise(r => setTimeout(r, 0));   // استراحات كي لا تتجمد القاعة
+  const B = await loadBaked('imru', light), G3 = B || await sculptAll(progress, 'imru', SHAPES, ORDER, light ? 1.2 : 1), rest = () => new Promise(r => setTimeout(r, 0));   // استراحات كي لا تتجمد القاعة
   const root = new THREE.Group(); root.scale.setScalar(.0098);
   const add = (parent, g, m, shadow = true) => { const o = new THREE.Mesh(g, m); o.castShadow = shadow; o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
   const R = rng(517), env = envTex(), V = (...a) => new THREE.Vector3(...a), std = o => new THREE.MeshStandardMaterial(o);

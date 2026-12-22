@@ -12,7 +12,7 @@ const canvas = $('scene');
 
 /* ───── المشهد: سواد تام ولا يظهر إلا الشاعر والنوافذ ───── */
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0x000000, 1);
+const coarse = matchMedia('(pointer: coarse)').matches; let ratio = Math.min(devicePixelRatio, coarse ? 1.75 : 1.5); renderer.setPixelRatio(ratio); renderer.setClearColor(0x000000, 1);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor');
@@ -23,9 +23,9 @@ const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
 camera.position.y = EYE; camera.rotation.order = 'YXZ';
 
 const lampPivot = new THREE.Group(), lamps = new THREE.Group(); lampPivot.add(lamps); scene.add(lampPivot);         // إضاءة واحدة تنتقل إلى الشاعر الذي ينظر إليه الزائر
-function spot(color, power, pos, at, angle, shadow){
+let caster; function spot(color, power, pos, at, angle, shadow){
   const l = new THREE.SpotLight(color, power, 0, angle, .85, 2); l.position.set(...pos); l.target.position.set(...at); l.userData.power = power; lamps.add(l, l.target);
-  if (shadow){ l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.camera.near = .6; l.shadow.camera.far = 6; l.shadow.bias = -.0006; l.shadow.normalBias = .006; l.shadow.radius = 4; }
+  if (shadow){ l.castShadow = true; l.shadow.mapSize.setScalar(coarse ? 1024 : 2048); l.shadow.camera.near = .6; l.shadow.camera.far = 6; l.shadow.bias = -.0006; l.shadow.normalBias = .006; l.shadow.radius = coarse ? 2 : 4; caster = l; }
 }
 spot('#ffe0b6', 40, [1.5, 2.75, FZ + 2.3], [0, 1.35, FZ], .5, true);
 spot('#ffb863', 30, [-1.9, 2.5, FZ - 1.3], [0, 1.4, FZ], .55);
@@ -66,7 +66,7 @@ function makeDoor(side){
 const exitDoor = makeDoor(-1), doors = [exitDoor];
 function paintDoors(){ exitDoor.userData.paint('العودة إلى', 'المتحف', !!hover?.door); }
 /* ───── ترتيب النوافذ حسب الشاشة ───── */
-const light = matchMedia('(pointer: coarse)').matches; let portrait = false, slow = false, baseFov = 56, zoomFov = 56, zoomed = null;
+const light = coarse; let portrait = false, slow = false, baseFov = 56, zoomFov = 56, zoomed = null;
 function layout(){
   if (renderer.xr.isPresenting) return;
   const W = innerWidth, H = innerHeight; renderer.setSize(W, H); camera.aspect = W / H; portrait = W / H < .95;
@@ -115,10 +115,24 @@ const veil = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), new THREE.Mesh
 let veilTo = 1;
 const pause = ms => new Promise(r => setTimeout(r, ms));
 async function loadStation(st, progress){
-  loadImages(st.p, () => st.wins.forEach(w => w.dirty = true)).catch(e => console.warn('images', e));
+  loadImages(st.p, () => st.wins.forEach(w => w.dirty = true)).catch(e => console.warn('images', e)).finally(() => { st.pics = true; });
   analyse(st).then(e => { st.env = e; }).catch(e => console.warn('audio', e));
-  const build = await st.p.model(), f = await build(progress, { light }); st.body.add(f.root); st.figure = f; st.warm = 2; if (light || slow || renderer.xr.isPresenting) f.lite?.();
+  const build = await st.p.model(), f = await build(progress, { light }); if (light || slow || renderer.xr.isPresenting) f.lite?.();
+  // يُجهَّز قبل ظهوره وعلى دفعات: يُرسل إلى كرت الشاشة قطعة قطعة وهو مصغّر لا يُرى، فلا تتجمد القاعة
+  const parts = []; f.root.traverse(o => { if (o.isMesh && o.visible){ parts.push(o); o.visible = false; } }); st.body.scale.setScalar(1e-4); st.body.add(f.root);
+  await renderer.compileAsync(scene, camera);
+  for (let i = 0; i < parts.length; i++){ parts[i].visible = true; if (parts[i].geometry.attributes.position.count > 4000 || i % 12 === 11) await shown(); } await shown();
+  st.body.scale.setScalar(1); st.figure = f; st.warm = 2;
 }
+let looping = false;
+function shown(){ if (looping && !document.hidden) return new Promise(r => { const id = setTimeout(r, 250); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(id); r(); })); }); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); return pause(0); }
+// لوحة واحدة فقط تُرسم في كل إطار، وتُجهَّز قبل ظهورها
+function drawPanels(moving){
+  for (const w of allWins) if (w.dirty && !w.stale()) w.draw(w.st.p);   // تغيّر زر فقط: خفيف
+  const ready = w => w.stale() && w.mesh.visible ? 4 : moving ? 0 : w.stale(false) ? 2 : w.stale(true) && w.st.pics ? 1 : 0, score = w => ready(w) && ready(w) + (w.st === cur()) * 1.5; let best = null, top = 0; for (const w of allWins){ const k = score(w); if (k > top){ top = k; best = w; } }
+  if (best) paint(best, best.stale() && best.mesh.visible ? best.open : !best.stale(false));
+}
+function paint(w, o){ w.draw(w.st.p, o); for (const t of [w.faces[+o].tex, w.stex, w.vtex]) if (t) renderer.initTexture(t); }
 function setAudio(st){ audio.src = st.url; capI = -2; if (st.t) audio.addEventListener('loadedmetadata', () => { if (cur() === st) audio.currentTime = st.t; }, { once: true }); }
 function select(i){                                     // ينتقل الكلام إلى الشاعر الذي أمام الزائر، ويحفظ موضع الآخر
   if (i === room) return; const old = cur(); old.t = old.done ? 0 : audio.currentTime; audio.pause(); playing = false; old.wins.forEach(w => w.dirty = true);
@@ -238,7 +252,7 @@ function frame(){
   let Y = yaw + gyro.yaw; if (xr){ D.set(0, 0, -1).transformDirection(renderer.xr.getCamera().matrixWorld); Y = Math.atan2(-D.x, -D.z); }
   const off = s => Math.abs(wrapPi(Y - s.yaw)), n = stations.reduce((a, b) => off(b) < off(a) - (a === near ? .03 : 0) ? b : a, near || stations[0]), gap = off(n);
   const glowTo = (1 - THREE.MathUtils.smoothstep(gap, .62, .78)) * (hover?.poet === n ? 1.3 : 1);   // يزداد ضوؤه إذا مرّ المؤشر عليه
-  if (n !== near){ near = n; lampPivot.rotation.y = n.yaw; glow = 0; } for (const s of stations) slide(s, dt); lamps.position.z = n.body.position.z - FZ; paintHint(); glow += (glowTo - glow) * (1 - Math.exp(-dt * 7)); for (const l of lamps.children) if (l.isLight) l.intensity = l.userData.power * glow;
+  let fresh = false; if (n !== near){ near = n; lampPivot.rotation.y = n.yaw; glow = 0; fresh = true; } for (const s of stations) slide(s, dt); lamps.position.z = n.body.position.z - FZ; paintHint(); glow += (glowTo - glow) * (1 - Math.exp(-dt * 7)); for (const l of lamps.children) if (l.isLight) l.intensity = l.userData.power * glow;
   if (zoomed && !turn && !xr && Math.abs(wrapPi(Y - zoomed.st.yaw - Math.atan2(-zoomed.mesh.position.x, -zoomed.mesh.position.z))) > .5){ zoomed = null; markWin(); }   // التفت بعيدًا عن اللوحة المقرّبة
   if (entered && !busy && !zoomed && !turn && n.i !== room && n.figure && gap < .5){ stay += dt; if (stay > .4) select(n.i); } else stay = 0;
   for (const s of stations) s.call.visible = xr && !s.near && s.w === 0 && !!s.figure;
@@ -247,8 +261,10 @@ function frame(){
   for (const s of stations) if (s.figure){ s.figure.root.visible = off(s) < side || s.warm > 0; if (s.warm) s.warm--; if (s.figure.root.visible) s.figure.update(t, dt, s === cur() ? sample() : QUIET, viewer, reduced); }
   if (entered && !busy) gazeStep(dt, xr);
   allWins.forEach(w => { w.update(dt, t, w.st.p); if (!xr){ const m = w.mesh, to = zoomed === w ? Math.atan2(-m.position.x, -m.position.z) : w.rot0; m.rotation.y += (to - m.rotation.y) * (1 - Math.exp(-dt * 4)); } });
-  renderer.shadowMap.needsUpdate = tickN++ % (xr || light || slow ? 3 : 1) === 0;   // تخفيف الحمل على النظارة والجوال
-  if (entered && !xr && !slow){ avg += (dt - avg) * .02; if (tickN > 150 && avg > 1 / 38){ slow = true; stations.forEach(s => s.figure?.lite?.()); renderer.setPixelRatio(1); layout(); } }   // جهاز بطيء: دقة أخف
+  const moving = stations.some(s => s.w > 0 && s.w < 1); if (entered && !busy) drawPanels(moving);
+  // الظل يُرسم كل ثلاثة إطارات تخفيفًا على الجوال والنظارة، لكن موضعه يتبع الشاعر في كل إطار وإلا ظهرت عليه خطوط سوداء وهو يتحرك
+  tickN++; const redraw = fresh || n.warm > 0 || tickN % (xr || light || slow ? 3 : 1) === 0; renderer.shadowMap.needsUpdate = redraw; if (!redraw){ lampPivot.updateMatrixWorld(true); caster.shadow.updateMatrices(caster); }
+  if (entered && !xr && !slow){ if (dt < .12) avg += (dt - avg) * .03; if (tickN > 90 && avg > 1 / 45 && !moving){ if (ratio > 1){ ratio = Math.max(1, ratio - .25); renderer.setPixelRatio(ratio); } else { slow = true; stations.forEach(s => s.figure?.lite?.()); } tickN = 0; avg = 1 / 60; } }   // جهاز بطيء: تخف الدقة درجة درجة، لا دفعة واحدة
   renderer.render(scene, camera);
 }
 (async () => {
@@ -257,9 +273,9 @@ function frame(){
     for (const s of stations){ s.note = label('صورة تخيلية', .62, '400 84px Amiri', '#e8cf9b', 512, 128); s.note.position.set(0, .5, .62); s.note.visible = false; s.body.add(s.note); s.call = label('انظر إليّ لأقترب منك', 1.7, '700 84px Amiri', '#ffe3a0', 900, 140); s.call.position.set(0, 1.95, 0); s.call.visible = false; s.body.add(s.call); }
     sub3d = label('', 1.7, '400 58px Amiri', '#fff3d6', 1300, 260); sub3d.position.set(0, .82, -1.62); sub3d.lookAt(0, 1.5, 0); sub3d.visible = false; sub3d.renderOrder = 5;
     room = Math.max(0, POETS.findIndex(p => '#' + p.key === location.hash)); yaw = cur().yaw; cur().g.add(sub3d, pill); layout(); paintDoors(); paintSides(); paintPlay(); setAudio(cur()); await loadStation(cur(), k => { $('go').textContent = `جارٍ تجهيز القاعة… ${Math.round(k * 100).toLocaleString('ar-EG')}٪`; });
-    renderer.compile(scene, camera); renderer.setAnimationLoop(frame);
+    cur().wins.forEach(w => { w.draw(w.st.p); paint(w, false); }); looping = true; renderer.setAnimationLoop(frame);
     for (const b of [$('go'), $('go-vr')]) if (b) b.disabled = false; $('go').textContent = 'ادخل القاعة'; $('go').focus({ preventScroll: true });
-    for (const s of stations) if (!s.figure) await loadStation(s).then(() => renderer.compileAsync(scene, camera)).catch(e => console.warn('figure', e));      // بقية الشعراء بعد ظهور زر الدخول
+    for (const s of stations) if (!s.figure) await loadStation(s).catch(e => console.warn('figure', e));      // بقية الشعراء بعد ظهور زر الدخول
   } catch (e){ console.error(e); $('go').hidden = true; $('err').hidden = false; $('err').textContent = 'تعذّر تجهيز القاعة. تأكد من اتصالك بالإنترنت ثم أعد تحميل الصفحة.'; }
 })();
 if (location.hostname === 'localhost') window.hall = { stations, audio, scene, camera, renderer, get wins(){ return cur().wins; }, get room(){ return room; }, get figure(){ return cur().figure; }, look: (y, p) => { yaw = y; pitch = p; turn = null; } };

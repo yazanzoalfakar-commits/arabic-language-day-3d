@@ -1,6 +1,6 @@
 // مجسّم تخيّلي للمتنبي بعمامة وعباءة من العصر العباسي. الوحدة: سنتيمتر، والوجه نحو ‎+z، ويمينه نحو ‎-x
 import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
-import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, box, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-13';
+import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, box, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-14';
 
 export const gauss = (a, b = 0) => Math.exp(-(a * a + b * b));
 
@@ -355,9 +355,9 @@ export function animate({ root, body, head, morph, eyes, right, left, R, ph = 0,
 /* ═════════════ المجسّم المحسّن في بلندر ═════════════ */
 // ملفات ‎*-body.bin.gz: وصف JSON ثم مصفوفات مضغوطة. وإن تعذّر تحميله نُحت المجسّم بالكود كما كان
 const TYPES = { '<u2': Uint16Array, '<u4': Uint32Array, '<i1': Int8Array, '<u1': Uint8Array };
-export async function loadBaked(name){
+export async function loadBaked(name, lite){                 // lite: نسخة أخف للجوال والآيباد والنظارة
   try {
-    const r = await fetch(new URL(`./${name}-body.bin.gz` + new URL(import.meta.url).search, import.meta.url)); if (!r.ok) return null;
+    const r = await fetch(new URL(`./${name}-${lite ? 'lite' : 'body'}.bin.gz` + new URL(import.meta.url).search, import.meta.url)); if (!r.ok) return null;
     let buf = await r.arrayBuffer(); const h = new Uint8Array(buf, 0, 2);
     if (h[0] === 0x1f && h[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     const n = new DataView(buf).getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), out = {};
@@ -369,7 +369,7 @@ export async function loadBaked(name){
       if (m.uv) g.setAttribute('uv', new THREE.BufferAttribute(unpack(m.uv), 2));
       if (m.groups){ g.addGroup(0, m.groups[0], 0); g.addGroup(m.groups[0], m.groups[1], 1); }
       if (m.base) g.userData.base = new THREE.BufferAttribute(unpack(m.base), 3);          // المواضع قبل التعديل: منها تُحسب حركة الفم
-      out[name] = g;
+      out[name] = g; await new Promise(r => setTimeout(r, 0));          // استراحة كي لا تتجمد القاعة
     }
     return out;
   } catch (e){ console.warn('baked', e); return null; }
@@ -386,8 +386,8 @@ export function shapeLids(eyes, tone = [.185, .078, .038]){                     
 }
 
 /* ═════════════ التجميع ═════════════ */
-export async function buildMutanabbi(progress = () => {}){
-  const B = await loadBaked('mutanabbi'), G3 = B || await sculptAll(progress);
+export async function buildMutanabbi(progress = () => {}, { light = false } = {}){
+  const B = await loadBaked('mutanabbi', light), G3 = B || await sculptAll(progress), rest = () => new Promise(r => setTimeout(r, 0));   // استراحات كي لا تتجمد القاعة
   const root = new THREE.Group(); root.scale.setScalar(.0097);
   const add = (parent, g, m, shadow = true) => { const o = new THREE.Mesh(g, m); o.castShadow = shadow; o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
   const R = rng(303), env = envTex(), V = (...a) => new THREE.Vector3(...a);
@@ -415,19 +415,25 @@ export async function buildMutanabbi(progress = () => {}){
   for (const s of [-1, 1]) add(body, B ? (s < 0 ? B.trimR : B.trimL) : sheet(130, 6, (i, j) => {     // شريط مطرز على حافة العباءة
     const y = lerp(3.2, 139.4, i / 130), x = s * (gap(y) + [.05, .05, .3, 1, 1.7, 2.4, 2.75][j]), z = mz(x, y); return [x, y, z + [-1.5, -.25, .16, .2, .2, .16, -.05][j]];
   }, { ru: 13, vs: [0, 0, .1, .36, .62, .9, 1] }), M.braid);
+  await rest();
   add(body, sheet(90, 6, (i, j) => {                     // حاشية ياقة العباءة حول العنق
     const a = lerp(.33, Math.PI * 2 - .33, i / 90); if (j === 0) return ringAt(mantleBody, a, 145.6, .62, -1.1);
     return creep(mantleBody, ringAt(mantleBody, a, 145.2, .62, 0), [Math.sin(a), 0, Math.cos(a)], [0, 0, .25, .95, 1.65, 2.35, 2.7][j], [0, 0, .16, .2, .2, .16, -.05][j]);
   }, { ru: 5, vs: [0, 0, .1, .36, .62, .9, 1] }), M.braid);
+  await rest();
   add(body, sheet(72, 4, (i, j) => { const y = [144.4, 145.2, 146, 146.7, 146.5][j], p = ringAt((x, yy, z) => trunk(x, yy, z, 0, 0, 0), i / 72 * Math.PI * 2, y - .15, .3, [.12, .2, .2, .05, -.7][j]); return p; }, { closed: true, ru: 6 }), M.braid);
   // الحزام وطرفه المتدلي
   const rz = (x, y) => surfZ(robeSDF, x, y);
+  await rest();
   add(body, sheet(44, 26, (i, j) => { const x = lerp(-8.6, 8.6, i / 44), v = j / 26, y = lerp(95.6, 105, v) + x * .03, b = Math.sin(v * Math.PI); return [x, y, rz(x, y) + .1 + .95 * Math.pow(b, .4) + .16 * Math.sin(v * 24 + x * .35 + Math.sin(x * .5)) * b]; }, { ru: 2 }), M.sash);
   const kz = rz(1.4, 100) + .55; add(body, sheet(30, 20, (i, j) => { const u = i / 30 * 2 - 1, v = j / 20 * 2 - 1, e = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u), 3))) * Math.sqrt(Math.max(0, 1 - v * v * v * v)); return [1.4 + u * 1.75 * (1 - .18 * v * v), 100 + v * 2.5 + u * .4, kz + 1.25 * e + .13 * Math.sin(u * 9 + v * 2.5) * e]; }), M.sash);
+  await rest();
   for (const [x0, len, w, sw, baked] of [[.4, 27, 1.9, -.05, B?.tailA], [2.5, 22, 1.7, .05, B?.tailB]]) add(body, baked || sheet(12, 40, (i, j) => { const v = j / 40, u = i / 12 * 2 - 1, y = 99.2 - v * len, x = x0 + v * len * sw + u * w * (.55 + .5 * v); return [x, y, rz(x, y) + .75 + Math.sin(u * 5 + v * 2) * .28 * (1 - v * .3) + (1 - v) * .7]; }, { ru: 1, rv: 3 }), M.sash);
+  await rest();
   for (const s of [-1, 1]) add(body, geometry(sculpt((x, y, z) => { let d = ellipsoid(x, y, z, 0, 3, 0, 4.6, 4.2, 9); d = smin(d, capsule(x, y, z, 0, 2, 5, 0, 2.3, 9.4, 2.9, 1.7), 3); return smax(d, .1 - y, .4); }, [-6, -1, -10], [6, 9, 15], .7)), M.leather).position.set(s * 8.2, 0, 13.5);
 
   /* الذراعان */
+  await rest();
   const kit = { add, root, body, mantle: M.mantle, braid: M.braid, shirt: M.robe, skin: M.skin }, right = rigArm(kit, armR, G3.armR, G3.handR), left = rigArm(kit, armL, G3.armL, G3.handL, h => {        // لفافة الشعر في قبضته
     const s = new THREE.Group(); s.position.set(1.5, GRIP.y, GRIP.z); s.rotation.z = Math.PI / 2; h.add(s);
     add(s, sheet(90, 1, (i, j) => { const a = i / 90 * Math.PI * 6, r = 1.92 - i / 90 * .75; return [Math.cos(a) * r, (j - .5) * 25, Math.sin(a) * r]; }, { ru: 3 }), Object.assign(M.paper.clone(), { side: THREE.DoubleSide }));
@@ -436,6 +442,7 @@ export async function buildMutanabbi(progress = () => {}){
 
   /* الرأس */
   const head = new THREE.Group(); head.position.set(...HEAD); root.add(head);
+  await rest();
   const morph = []; morph.push(add(head, B ? morphFrom(G3.head, G3.head.userData.base) : addMorphs(G3.head, MORPHS), M.face));
   const cA = new THREE.Color('#0f0a07'), cB = new THREE.Color('#35281e'), gray = new THREE.Color('#77706a');
   const bg = G3.beard;
@@ -448,15 +455,19 @@ export async function buildMutanabbi(progress = () => {}){
     d.addScaledVector(n, mus ? .22 : nape ? .16 : .3).add(V(R() - .5, R() - .5, R() - .5).multiplyScalar(nape ? .25 : .38));
     roots.push({ p: p.addScaledVector(n, -.14), n, d, len: mus ? .6 + R() * .5 : side ? .45 + R() * .5 : nape ? .9 + R() * .8 : .9 + R() * 1.25, w: .022 + R() * .03, tw: R(), c: cA.clone().lerp(cB, R()).lerp(gray, R() < .12 ? .65 : 0) });
   }
+  await rest();
   morph.push(add(head, addMorphs(bg, MORPHS), M.beard));
   if (!B) for (let i = 0; i < 620; i++){                        // الحاجبان
     const s = i % 2 ? 1 : -1, u = R(), x = lerp(1.05, 5.15, u), y = 2.3 + Math.sin(u * 2.5) * .6 - u * .4 + (R() - .5) * lerp(.85, .28, u), z = surfZ(skull, x, y); if (z < 2) continue;
     roots.unshift({ p: V(s * x, y, z - .05), n: V(s * u * .5, .2, .85), d: V(s, .55 - u * .85, .12 - u * .45), len: .4 + R() * .4, w: .03, tw: R(), c: cA });
   }
+  await rest();
   const strands = add(head, addMorphs(B ? B.strands : hair(roots, -.7), MORPHS), M.hair, false); morph.push(strands);
   const lite = () => strands.geometry.setDrawRange(0, 24 * (B ? 850 + 5200 : 620 + 4600));   // للجوال والنظارة: نصف الشعر، والفرق لا يكاد يُرى
+  await rest();
   progress(.95); add(head, G3.turban, M.linen);
   add(head, new THREE.SphereGeometry(1, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2).scale(5.5, 5.9, 6.4).translate(0, 11, -1.5), M.cap);
+  await rest();
   const eyes = makeEyes({ add, R, env, poreT, hairM: M.hair }, head, cA); if (B){ shapeLids(eyes); M.hair.roughness = .62; M.hair.color.set('#b8b4b2'); M.linen.side = THREE.DoubleSide; }
   progress(1);
 
