@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>قاعة الشعراء — متحف الضاد</title>
+<meta name="description" content="قاعة الشعراء في متحف الضاد: قف أمام المتنبي واسمعه يعرّف بنفسه، على الحاسوب والجوال ونظارة الواقع الافتراضي.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Reem+Kufi:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--gold:#e2b65c;--pale:#f6e6c0;--dim:#b79a63}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;color:var(--pale);overflow:hidden;font-family:"Amiri",serif}
+  button,a{font-family:"Reem Kufi",sans-serif}
+  #scene{position:fixed;inset:0;display:block;touch-action:none;cursor:grab;outline:none}
+  #scene.drag{cursor:grabbing} #scene.hit{cursor:pointer}
+  :focus-visible{outline:2px solid var(--pale);outline-offset:3px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 20px;border-radius:999px;border:1px solid rgba(226,182,92,.55);
+    background:rgba(16,11,3,.82);color:var(--pale);font-weight:600;font-size:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background .2s,border-color .2s}
+  .btn:hover{background:rgba(66,46,14,.9);border-color:var(--gold)}
+  .btn.main{background:var(--gold);color:#1d1304;border-color:var(--gold)} .btn.main:hover{background:#f0c976}
+  .btn[hidden]{display:none}
+  .btn[aria-pressed="true"]{border-color:var(--gold);background:rgba(98,68,18,.9)}
+  .btn svg{width:18px;height:18px;flex:none}
+
+  #back{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:5}
+  #vr{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));z-index:5}
+  #hud{position:fixed;inset-inline:0;bottom:0;z-index:4;padding:0 14px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
+  #hud>*{pointer-events:auto}
+  #cap{pointer-events:none;max-width:min(880px,94vw);text-align:center;text-wrap:balance;font-size:clamp(21px,2.5vw,31px);line-height:1.75;color:#fff3d6;background:rgba(0,0,0,.72);border-radius:14px;padding:2px 20px 6px}
+  #note{pointer-events:none;font-size:18px;line-height:1.4;color:#e8cf9b;text-shadow:0 0 6px #000,0 0 6px #000}
+  .bar{gap:8px 20px}
+  #cap:empty{visibility:hidden}
+  .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+  body.intro #hud,body.intro #back,body.intro #vr{visibility:hidden}
+
+  #intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;overflow:auto;padding:24px;background:#000;transition:opacity .9s,visibility 0s .9s}
+  body:not(.intro) #intro{opacity:0;visibility:hidden}
+  .in{width:min(560px,100%);text-align:center}
+  h1{font-family:"Reem Kufi";font-weight:700;font-size:clamp(44px,10vw,76px);line-height:1.25;color:var(--gold)}
+  .lead{font-size:clamp(20px,3vw,24px);line-height:1.7;margin:4px 0 26px}
+  .how{list-style:none;text-align:right;display:grid;gap:14px;margin:0 auto 30px;width:fit-content;max-width:100%}
+  .how li{display:flex;gap:14px;align-items:center;font-size:20px;line-height:1.55}
+  .how svg{width:30px;height:30px;flex:none;color:var(--gold)}
+  .in .row{gap:12px} .in .btn{min-height:52px;font-size:18px;padding:10px 30px}
+  #go:disabled{opacity:.75;cursor:progress}
+  .quiet{display:inline-block;margin-top:20px;color:var(--dim);font-size:16px;padding:8px}
+  #err{margin-top:16px;font-size:18px;color:#ffb59a}
+  @media (max-width:560px){ .btn{padding:8px 14px;font-size:15px;min-height:44px} .how li{font-size:18px} #hud{gap:10px} }
+  @media (max-height:480px){ #hud{gap:6px} #cap{font-size:19px;line-height:1.5} h1{font-size:40px} .lead{margin-bottom:12px} .how{margin-bottom:16px;gap:6px} }
+  @media (prefers-reduced-motion:reduce){ *{transition-duration:.01ms!important} }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body class="intro">
+<canvas id="scene" tabindex="0" aria-label="غرفة ثلاثية الأبعاد فيها مجسّم تخيّلي للشاعر وثلاث نوافذ"></canvas>
+
+<a class="btn" id="back" href="../#poets">العودة إلى المتحف</a>
+<button class="btn" id="vr" hidden>ادخل بالنظارة</button>
+
+<div id="hud">
+  <p id="note">صورة تخيلية</p>
+  <p id="cap" aria-live="off"></p>
+  <div class="row bar">
+  <div class="row" role="group" aria-label="نوافذ الشاعر">
+    <button class="btn" data-win="0" aria-pressed="false">الاسم والعصر</button>
+    <button class="btn" data-win="1" aria-pressed="false">نبذة عنه</button>
+    <button class="btn" data-win="2" aria-pressed="false">من شعره</button>
+  </div>
+  <div class="row" role="group" aria-label="التحكم">
+    <button class="btn" id="prev" hidden>الغرفة السابقة</button>
+    <button class="btn main" id="play"></button>
+    <button class="btn" id="next" hidden>الغرفة التالية</button>
+  </div>
+  </div>
+</div>
+
+<main id="intro">
+  <div class="in">
+    <h1>قاعة الشعراء</h1>
+    <p class="lead">قف أمام الشاعر واسمعه يعرّف بنفسه</p>
+    <ul class="how">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg><span>اسحب الشاشة لتنظر حولك، وفي النظارة حرّك رأسك.</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11c0-4 4-6 7-8 3 2 7 4 7 8v10z"/><path d="M12 3v18M5 13h14"/></svg><span>انظر إلى النافذة لحظة، أو اضغط عليها، فتُفتح.</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>ارفع الصوت، فالشاعر سيتحدث إليك.</span></li>
+    </ul>
+    <div class="row"><button class="btn main" id="go" disabled>جارٍ تجهيز القاعة…</button></div>
+    <p id="err" role="alert" hidden></p>
+    <a class="quiet" href="../#poets">العودة إلى المتحف</a>
+  </div>
+</main>
+<script type="module" src="hall.js"></script>
+</body>
+</html>
