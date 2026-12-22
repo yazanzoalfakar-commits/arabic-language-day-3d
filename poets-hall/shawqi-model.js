@@ -1,8 +1,8 @@
 // مجسّم تخيّلي لأحمد شوقي: وجه الشيخوخة كما في صورته، ببدلة داكنة وببيونة، وبيده ديوانه «الشوقيات». نُحت كله في بلندر
 // الوحدة: سنتيمتر، والوجه نحو ‎+z، ويمينه نحو ‎-x
 import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
-import { lerp, smooth, rng, addMorphs } from './sculpt.js?v=20261222-17';
-import { MORPHS, makeArm, canvasTex, speckle, threads, envTex, pores, detail, makeEyes, animate, loadBaked, morphFrom, shapeLids } from './mutanabbi-model.js?v=20261222-17';
+import { lerp, smooth, rng, addMorphs } from './sculpt.js?v=20261222-18';
+import { MORPHS, makeArm, canvasTex, speckle, threads, envTex, pores, detail, makeEyes, animate, loadBaked, morphFrom, shapeLids } from './mutanabbi-model.js?v=20261222-18';
 
 const HEAD = [0, 157, 2.5], BROWS = 1150, MOUSTACHE = 4000;
 const armR = makeArm(-1, [-24.2, 108.5, 1], [.1, .3, .95], [.62, .75, -.1]);

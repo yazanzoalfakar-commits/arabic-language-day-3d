@@ -2,7 +2,7 @@
 // الثابت منها أشكال خفيفة عليها صورة مرسومة من موضع عين الزائر، والمتحرك (القافلة والنخيل والفوانيس...) مجسّمات حقيقية
 import * as THREE from 'three';
 
-const EYE = new THREE.Vector3(0, 1.42, 0), V = '?v=20261222-17', TAU = Math.PI * 2;
+const EYE = new THREE.Vector3(0, 1.42, 0), V = '?v=20261222-18', TAU = Math.PI * 2;
 const COURT = [-90, 32], LAND = [-12, 28];              // حدود كل صورة بالدرجات فوق الأفق وتحته
 const FIRE = new THREE.Vector3(4.1, .1, -4.1), BOOK = new THREE.Vector3(4.1, .5, 4.1), DAD = new THREE.Vector3(-4.2, 2.1, -4.2);
 

@@ -1,6 +1,6 @@
 // مجسّم تخيّلي للمتنبي بعمامة وعباءة من العصر العباسي. الوحدة: سنتيمتر، والوجه نحو ‎+z، ويمينه نحو ‎-x
 import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
-import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, box, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-17';
+import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, box, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261222-18';
 
 export const gauss = (a, b = 0) => Math.exp(-(a * a + b * b));
 

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { POETS } from './poets.js';
 import { Win, loadImages, ACT, GOLD, PALE, wrap, put, arch } from './panels.js';
 import { createGyro } from './gyro.js';
-import { createPlace } from './place.js?v=20261222-17';
+import { createPlace } from './place.js?v=20261222-18';
 
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;

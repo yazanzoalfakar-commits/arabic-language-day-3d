@@ -29,7 +29,7 @@
   #vr{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));z-index:5}
   #hud{position:fixed;inset-inline:0;bottom:0;z-index:4;padding:0 14px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
   #hud>*{pointer-events:auto}
-  #cap{pointer-events:none;max-width:min(880px,94vw);text-align:center;text-wrap:balance;font-size:clamp(21px,2.5vw,31px);line-height:1.75;color:#fff3d6;background:rgba(0,0,0,.72);border-radius:14px;padding:2px 20px 6px}
+  #cap{pointer-events:none;max-width:min(880px,94vw);text-align:center;text-wrap:balance;font-size:clamp(21px,2.5vw,31px);line-height:1.75;color:#fff3d6;background:linear-gradient(90deg,transparent,rgba(14,8,3,.58) 16%,rgba(14,8,3,.58) 84%,transparent);text-shadow:0 0 5px #000,0 1px 3px #000;padding:2px 56px 6px}
   #note{pointer-events:none;font-size:18px;line-height:1.4;color:#e8cf9b;text-shadow:0 0 6px #000,0 0 6px #000}
   .bar{gap:8px 20px}
   #cap:empty{visibility:hidden}
@@ -62,14 +62,14 @@
 <!-- غيّر رقم v في كل نشر، هنا وفي سطور import أعلى ملفات المجسّمات ‎*-model.js، كي لا يختلط القديم بالجديد -->
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/",
-  "./poets.js": "./poets.js?v=20261222-17",
-  "./panels.js": "./panels.js?v=20261222-17",
-  "./gyro.js": "./gyro.js?v=20261222-17",
-  "./imru-model.js": "./imru-model.js?v=20261222-17",
-  "./shawqi-model.js": "./shawqi-model.js?v=20261222-17",
-  "./nuwas-model.js": "./nuwas-model.js?v=20261222-17",
-  "./mutanabbi-model.js": "./mutanabbi-model.js?v=20261222-17",
-  "./sculpt.js": "./sculpt.js?v=20261222-17" } }
+  "./poets.js": "./poets.js?v=20261222-18",
+  "./panels.js": "./panels.js?v=20261222-18",
+  "./gyro.js": "./gyro.js?v=20261222-18",
+  "./imru-model.js": "./imru-model.js?v=20261222-18",
+  "./shawqi-model.js": "./shawqi-model.js?v=20261222-18",
+  "./nuwas-model.js": "./nuwas-model.js?v=20261222-18",
+  "./mutanabbi-model.js": "./mutanabbi-model.js?v=20261222-18",
+  "./sculpt.js": "./sculpt.js?v=20261222-18" } }
 </script>
 </head>
 <body class="intro">
@@ -114,6 +114,6 @@
     <details id="src"><summary>مصادر الصور</summary><ul></ul></details>
   </div>
 </main>
-<script type="module" src="hall.js?v=20261222-17"></script>
+<script type="module" src="hall.js?v=20261222-18"></script>
 </body>
 </html>
