@@ -94,6 +94,8 @@ body.in[data-hall="artifacts"]:not(.reading):not(.page):not(.cinema):not(.menu) 
 body.cinema .top,body.cinema .stagebar{display:none}
 #cine{position:fixed;inset:0;z-index:18;display:none;pointer-events:none;color:#fff} body.cinema #cine{display:block} #cine>*{position:absolute} #cine button,#cine input{pointer-events:auto}
 .cine-back{top:max(18px,env(safe-area-inset-top));right:var(--pad);min-height:48px;padding:0 24px 1px;border-radius:999px;background:rgba(11,16,48,.8);font-weight:600} @media (hover:hover){ .cine-back:hover{background:#1c2768} }
+#cine-films{top:max(18px,env(safe-area-inset-top));left:var(--pad);display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#cine-films button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 24px 1px 26px;border-radius:999px;background:var(--moon);color:var(--night);font-weight:600;white-space:nowrap;transition:transform .16s ease,background .2s ease} #cine-films svg{width:18px;height:18px} #cine-films button:active{transform:scale(.97)} @media (hover:hover){ #cine-films button:hover{background:#fff} }
 #cine-ring{left:50%;top:44%;width:112px;height:112px;margin:-56px;border-radius:50%;display:none;place-items:center;font-family:var(--disp);font-weight:700;font-size:46px;background:radial-gradient(circle,rgba(7,10,32,.92) 60%,transparent 61.5%),conic-gradient(var(--lamp) var(--p,0%),rgba(255,255,255,.22) 0)}
 #cine[data-state="wait"]:not(.away) #cine-ring{display:grid}
 #cine-hint{left:16px;right:16px;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 74px);text-align:center;font-size:18px;font-weight:500;text-shadow:0 1px 10px #000,0 0 4px #000}
@@ -102,6 +104,7 @@ body.cinema .top,body.cinema .stagebar{display:none}
 .c-stop{display:none} #cine[data-state="play"] .c-stop{display:block} #cine[data-state="play"] .c-play{display:none}
 #cine-time{font-size:15px;font-weight:500;min-width:92px;text-align:center;text-shadow:0 1px 8px #000}
 #cine-seek{flex:1;min-width:0;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer} #cine-seek::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:linear-gradient(90deg,var(--lamp) var(--v,0%),rgba(255,255,255,.32) 0)} #cine-seek::-moz-range-track{height:5px;border-radius:9px;background:linear-gradient(90deg,var(--lamp) var(--v,0%),rgba(255,255,255,.32) 0)} #cine-seek::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6.5px;border-radius:50%;background:#fff} #cine-seek::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff}
+@media (max-width:520px){ #cine-films{left:auto;right:var(--pad);top:calc(max(18px,env(safe-area-inset-top)) + 58px);align-items:flex-end} }
 @media (max-width:899px){ .cine-go{bottom:auto;top:78px;min-height:44px;font-size:15px} }
 
 /* ───────── لوح القراءة: بجانب اللوحة لا فوقها ───────── */
