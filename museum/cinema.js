@@ -60,11 +60,11 @@ export function createCinema({ stage, canvas, base, box, reduced, onState, onEnd
   // للتجربة على الجهاز فقط: الخادم المحلي لا يدعم القفز داخل الملف
   const blobs = {}, fetchAudio = f => blobs[f.video || f.audio] ||= fetch(new URL((f.video || f.audio) + base.search, base)).then(r => { if (!r.ok) throw r.status; return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => { delete blobs[f.video || f.audio]; return null; });
   const useBlob = (f, m) => location.hostname !== 'localhost' ? null : fetchAudio(f).then(u => { if (u && m.src !== u && !(m === audio && (state === 'play' || state === 'pause' || state === 'ready'))){ m.src = u; m.load(); } });
-  async function open(f){ audio.pause(); audio = player(f); film = f; F.uFilm.value = f.ratio || 0;
+  async function open(f){ box.parentElement.style.display = 'none'; audio.pause(); audio = player(f); film = f; F.uFilm.value = f.ratio || 0;
     if (f.youtube){ await load(); audio.currentTime = 0; audio.pause(); }
     else if (f.video){ await load(); F.tI.value?.dispose(); reelTex.forEach(t => t?.dispose()); reelTex = [0, 1].map(() => { const t = new THREE.Texture(audio); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; }); F.tI.value = F.tJ.value = null; glow = [0, 0, 0]; watch(audio); }
     else { const [t] = await Promise.all([stage.tries(f.image), load()]); F.tI.value?.dispose(); F.tI.value = t; const av = average(t.image); f.cut ||= f.shots.map(s => s.map(fit)); tints = f.cut.map(s => s.map(av)); }
-    wake(); grow = 0; seen = false; held = on = yaw = pitch = gy = gp = 0; F.uOn.value = 0; U.uLamp.value = 1; write('card' + f.title, card); say('wait'); stage.cinema(frame); }
+    seen = false; held = on = yaw = pitch = gy = gp = 0; F.uOn.value = 0; U.uLamp.value = 1; write('card' + f.title, card); say('wait'); stage.cinema(frame); }
   // صورتان من الفيديو: الحالية والسابقة، تُحدَّثان مع كل صورة جديدة فقط
   let reelTex = [], turn = 0, frameAt = 0, gap = .083, watching = 0;
   function watch(m){ const id = ++watching; let last = 0; const got = () => { if (id !== watching || state === 'idle') return; turn ^= 1; const t = reelTex[turn]; t.needsUpdate = true; F.tI.value = t; F.tJ.value = reelTex[turn ^ 1].version ? reelTex[turn ^ 1] : t; const n = performance.now() / 1000; gap = clamp(n - frameAt, .03, .1); frameAt = n; };
@@ -75,33 +75,31 @@ export function createCinema({ stage, canvas, base, box, reduced, onState, onEnd
   function start(){ if (audio.readyState < 3 || ahead() < 5) return hold(); go(); }
   function go(){ audio.play().then(() => say('play')).catch(() => say('tap')); }
   function toggle(){ if (state === 'play' || state === 'load'){ audio.pause(); say('pause'); } else { if (audio.ended || state === 'end') audio.currentTime = 0; start(); } }
-  function close(){ grow = 0; wake(); audio.pause(); audio.currentTime = 0; say('idle'); stage.cinema(null); }
+  function close(){ box.parentElement.style.display = 'none'; audio.pause(); audio.currentTime = 0; say('idle'); stage.cinema(null); }
 
   let jump = 0, drag = false, px = 0, py = 0, moved = 0; const live = () => state !== 'idle';
   canvas.addEventListener('pointerdown', e => { if (!live()) return; drag = true; moved = 0; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => { if (!live() || !drag) return; const k = 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360)) / innerHeight, dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY; moved += Math.abs(dx) + Math.abs(dy); gy = clamp(gy + dx * k, -.72, .72); gp = clamp(gp + dy * k, -.22, .3); });
-  canvas.addEventListener('pointerup', e => { if (!live() || !drag) return; drag = false; if (moved < 8){ if (e.pointerType === 'touch' && ui.classList.contains('quiet')) wake(); else { wake(); toggle(); } } }); canvas.addEventListener('pointercancel', () => drag = false);
+  canvas.addEventListener('pointerup', () => { if (!live() || !drag) return; drag = false; if (moved < 8) toggle(); }); canvas.addEventListener('pointercancel', () => drag = false);
 
-  // حين يبدأ مقطع يوتيوب يكبر من شاشة القاعة حتى يملأ الجهاز، وعلى الجوال الواقف يدور بالعرض، وتختفي الأزرار بعد ثلاث ثوانٍ إلى أن يتحرك المؤشر أو تُلمس الشاشة
-  const ui = box.closest('#cine'); let grow = 0, awake = 0, lastT = 0, still = 0; const wake = () => { awake = 3; ui.classList.remove('quiet'); };
-  ['pointermove', 'keydown', 'input'].forEach(n => addEventListener(n, e => { if (live() && e.pointerType !== 'touch') wake(); }));
+  // إطار يوتيوب مستوٍ، فنضعه عند حافتي الشاشة المنحنية ليملأها كلها، ونقصّه بشكل انحنائها كما يُرى من مقعد الزائر، ويتحرك معها حين يلتفت
+  const YD = 15 * Math.cos(34 * Math.PI / 180) - .6, YW = 30 * Math.sin(34 * Math.PI / 180), YY = 6.375 - EYE;
+  { const at = (i, y) => { const t = (i / 24 - .5) * 68 * Math.PI / 180, k = YD / (15 * Math.cos(t) - .6), m = 1280 / YW; return `${(640 + 15 * Math.sin(t) * k * m).toFixed(1)}px ${(360 - ((y - EYE) * k - YY) * m).toFixed(1)}px`; }, n = [...Array(25).keys()]; box.style.clipPath = `polygon(${[...n.map(i => at(i, 11)), ...n.reverse().map(i => at(i, 1.75))].join(',')})`; }
+  let lastT = 0, still = 0;
   function place(W, H, hh, mid){ const show = ['ready', 'play', 'pause', 'tap', 'load'].includes(state); box.parentElement.style.display = show ? 'block' : 'none'; if (!show) return;
-    const f = H / 2 / hh, wrap = box.parentElement, d = 14.3, hgt = 9.05, e = ss(grow), side = W < 600 && H > W * 1.5, s = hgt / 720 * lerp(1, (side ? Math.min(W, H * 9 / 16) : Math.min(H, W * 9 / 16)) / (f * hgt / d), e), r = 1 - e; wrap.style.perspective = f + 'px'; wrap.style.perspectiveOrigin = '50% 50%'; wrap.style.transform = `translateY(${(mid / hh * H / 2 * r).toFixed(1)}px)`; box.style.boxShadow = e ? `0 0 0 6000px rgba(0,0,0,${e.toFixed(3)})` : 'none';
-    box.style.transform = `translate(-50%,-50%) translateZ(${f.toFixed(1)}px) rotateX(${(pitch * r).toFixed(4)}rad) rotateY(${(-yaw * r).toFixed(4)}rad) translate3d(0,${(-(6.375 - EYE) * 100 * r).toFixed(1)}px,${-d * 100}px) rotateZ(${side ? (90 * e).toFixed(2) : 0}deg) scale(${(s * 100).toFixed(4)})`; }
+    const f = H / 2 / hh, wrap = box.parentElement, d = YD, s = YW / 1280; wrap.style.perspective = f + 'px'; wrap.style.perspectiveOrigin = '50% 50%'; wrap.style.transform = `translateY(${(mid / hh * H / 2).toFixed(1)}px)`;
+    box.style.transform = `translate(-50%,-50%) translateZ(${f.toFixed(1)}px) rotateX(${pitch.toFixed(4)}rad) rotateY(${(-yaw).toFixed(4)}rad) translate3d(0,${(-YY * 100).toFixed(1)}px,${-d * 100}px) scale(${(s * 100).toFixed(4)})`; }
   function frame(dt){
     const W = innerWidth, H = innerHeight, asp = W / H, hh = Math.min(1.75, Math.max(.57, .79 / asp)), t = audio.currentTime, k = reduced ? 1 : 1 - Math.exp(-dt * 7);
     yaw += (gy - yaw) * k; pitch += (gp - pitch) * k; cam.aspect = asp; cam.fov = Math.atan(hh) * 360 / Math.PI; const mid = .17; cam.setViewOffset(W, H, 0, -mid / hh * H / 2, W, H); cam.rotation.set(pitch, yaw, 0);
     if (state === 'wait'){ const look = Math.abs(yaw) < .26 && !document.hidden; held = look && seen ? held + Math.min(dt, .1) : 0; if (held >= 3) { say('ready'); start(); } else say('wait'); }
     if (state === 'load'){ since += dt; const need = Math.min(9, 5 + since * .2); if (audio.readyState > 2 && (ahead() >= need || (audio.readyState === 4 && since > 6))) go(); }
     const lit = state === 'play' || state === 'pause' || (state === 'load' && audio.currentTime > .2); on += ((lit ? 1 : 0) - on) * (1 - Math.exp(-dt * 1.1));
-    if (film.youtube){ const t = audio.currentTime;
-      if (state === 'play' && t > .1) grow = reduced ? 1 : Math.min(1, grow + dt / .8); else if (['wait', 'ready', 'end', 'fail'].includes(state)) grow = 0;
-      if (grow === 1) gy = gp = yaw = pitch = 0;
-      // أثناء العرض تمر اللمسات إلينا، وإن وقف المقطع لإعلان أو غيره تعود إلى يوتيوب
-      still = t !== lastT ? 0 : still + dt; lastT = t; const ours = state === 'play' && t > .5 && still < 1.5; box.style.pointerEvents = ours ? 'none' : 'auto';
-      if (ours && grow === 1){ if ((awake -= dt) < 0) ui.classList.add('quiet'); } else wake();
-      place(W, H, hh, mid); if (state === 'play' && t >= film.end - .25){ audio.pause(); say('end'); onEnd?.(); }
-      const fl = .3 + .06 * Math.sin(T.v * .7) + .03 * Math.sin(T.v * 2.3); U.uTint.value.set(fl * 1.12, fl, fl * .95); F.uOn.value = 0; U.uGlow.value = on * (state === 'pause' ? .5 : 1) * 2.2; U.uLamp.value = lerp(1, .1, on); F.uText.value = state === 'end' || state === 'fail' ? 1 : 0; if (F.uText.value) write('card' + film.title, card); if (grow < 1) renderer.render(scene, cam); return; }   // لا نرسم القاعة وهي مغطاة، فيبقى الجهاز كله للمقطع
+    if (film.youtube){ place(W, H, hh, mid); const t = audio.currentTime;
+      // أثناء العرض السحب واللمس لنا مثل بقية العروض، وإن وقف المقطع لإعلان أو غيره عادت اللمسات إلى يوتيوب
+      still = t !== lastT ? 0 : still + dt; lastT = t; box.style.pointerEvents = state === 'play' && t > .5 && still < 1.5 ? 'none' : 'auto';
+      if (state === 'play' && t >= film.end - .25){ audio.pause(); say('end'); onEnd?.(); }
+      const fl = .3 + .06 * Math.sin(T.v * .7) + .03 * Math.sin(T.v * 2.3); U.uTint.value.set(fl * 1.12, fl, fl * .95); F.uOn.value = 0; U.uGlow.value = on * (state === 'pause' ? .5 : 1) * 2.2; U.uLamp.value = lerp(1, .1, on); F.uText.value = state === 'end' || state === 'fail' ? 1 : 0; if (F.uText.value) write('card' + film.title, card); renderer.render(scene, cam); return; }
     if (film.video){
       if (state === 'play' && (probeT += dt) > .4){ probeT = 0; sampleVideo(); } const v = U.uTint.value, z = 1 - Math.exp(-dt * 3); v.x += (glow[0] - v.x) * z; v.y += (glow[1] - v.y) * z; v.z += (glow[2] - v.z) * z;
       F.uJ.value = clamp((performance.now() / 1000 - frameAt) / gap); F.uOn.value = on * (state === 'pause' ? .5 : 1); U.uGlow.value = F.uOn.value * 2.6; U.uLamp.value = lerp(1, .1, on); F.uText.value = state === 'end' ? 1 : 0; if (state === 'end') write('card' + film.title, card); renderer.render(scene, cam); return;
