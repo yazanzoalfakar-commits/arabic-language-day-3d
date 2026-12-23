@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>متحف الضاد: ادخل بالنظارة</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1030'/%3E%3Ctext x='32' y='41' font-size='40' font-weight='700' text-anchor='middle' fill='%23ffb65c' font-family='Tahoma,Arial,sans-serif'%3Eض%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b1030">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=El+Messiri:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="scene" tabindex="0" aria-label="متحف الضاد، مشهد ثلاثي الأبعاد"></canvas>
+
+<main id="start">
+  <h1>متحف الضاد</h1>
+  <p>امشِ في المتحف بنفسك: اصعد الدرج، وادخل من الباب، واقترب من المعروضات.</p>
+  <p class="go"><button id="go-vr" hidden>ادخل بالنظارة</button><button id="go" disabled>جارٍ التجهيز…</button></p>
+  <p id="how"></p>
+  <p id="err" role="alert" hidden></p>
+  <a href="../">العودة إلى الموقع</a>
+</main>
+
+<header id="bar" hidden>
+  <strong id="where"></strong>
+  <button id="home">البهو</button>
+  <button id="sound" aria-pressed="true">الصوت</button>
+  <button id="vr2" hidden>النظارة</button>
+</header>
+<button id="read" hidden></button>
+<div id="stick" hidden aria-hidden="true"><i></i></div>
+
+<section id="sheet" hidden aria-live="polite">
+  <button id="close" aria-label="إغلاق">إغلاق</button>
+  <img id="s-img" alt="">
+  <div id="s-text"></div>
+</section>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>

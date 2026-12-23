@@ -1,0 +1,31 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#0b1030;color:#eef1fa;font:400 1rem/1.7 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+canvas#scene{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+canvas.hit{cursor:pointer}
+button,a{font:inherit;color:inherit}
+button{min-height:48px;padding:0 20px;border:0;border-radius:99px;background:#eef1fa;color:#0b1030;font-weight:600;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid #ffb65c;outline-offset:3px}
+#start{position:fixed;inset:auto 0 0;padding:120px 24px max(28px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#0b1030e6 45%);text-align:center}
+#start h1{margin:0;font:700 clamp(2.4rem,7vw,4.4rem)/1.2 "El Messiri",serif}
+#start p{margin:8px auto;max-width:34em}
+#start .go{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:18px auto}
+#go-vr{background:#ffb65c}
+#how{font-size:.95rem;color:#c9d1ea}
+#err{color:#ffc9b0}
+#bar{position:fixed;inset:max(12px,env(safe-area-inset-top)) 12px auto;display:flex;gap:8px;align-items:center;pointer-events:none}
+#bar strong{margin-inline-end:auto;font:700 1.25rem "El Messiri",serif;text-shadow:0 1px 8px #000a}
+#bar button{pointer-events:auto;min-height:44px;background:#0b1030cc;color:#eef1fa}
+#bar button[aria-pressed=false]{text-decoration:line-through}
+#read{position:fixed;inset:auto auto max(28px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);max-width:calc(100vw - 40px);background:#ffb65c}
+#stick{position:fixed;left:24px;bottom:max(96px,calc(env(safe-area-inset-bottom) + 80px));width:124px;height:124px;border-radius:50%;border:2px solid #eef1fa66;background:#0b103055;touch-action:none}
+#stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#eef1facc}
+#sheet{position:fixed;inset:0 auto 0 0;width:min(440px,100vw);padding:72px 28px 32px;background:#0b1030f2;overflow:auto;overscroll-behavior:contain}
+#sheet img{display:block;max-width:100%;max-height:44vh;margin:0 auto 16px;border-radius:4px}
+#sheet h2{margin:0;font:700 1.8rem/1.35 "El Messiri",serif}
+#sheet .era{color:#ffb65c}
+#sheet .verse{margin:14px 0;font:700 1.35rem/1.9 "Amiri",serif}
+#sheet .verse small{display:block;font:400 1rem/1.7 "IBM Plex Sans Arabic",sans-serif;color:#c9d1ea}
+#close{position:absolute;top:14px;right:20px;min-height:44px}
+@media (max-width:700px){#sheet{inset:auto 0 0;width:auto;height:66vh;border-radius:18px 18px 0 0}}
