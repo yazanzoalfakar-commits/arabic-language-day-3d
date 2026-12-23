@@ -8,12 +8,21 @@ export const FILMS = {
       [239.2,245.1,'وَطَرٌ ما فيهِ من عيبٍ سوى'],[245.1,250.4,'أنّهُ مرَّ كلمحِ البصرِ'],[250.4,255.6,'سدّدَ السهمَ وسمّى ورمى'],[255.6,260.9,'ففؤادي نُهبةُ المفترِسِ'],[261.4,266.5,'والذي أجرى دموعي عَندَما'],[266.5,272.6,'عندما أعرضتَ من غيرِ سببْ'],[272.6,277.3,'ضَعْ على صدري يُمناكَ فما'],[277.3,283,'أجدرَ الماءَ بإطفاءِ اللهبْ']],
     // لقطات داخل اللوحة: [س، ص، عرض الإطار] في البداية ثم النهاية، نسبةً إلى الصورة
     shots: [[[.5,.36,1],[.5,.62,.94]],[[.2,.62,.62],[.36,.66,.68]],[[.72,.72,.62],[.62,.66,.74]],[[.32,.24,.66],[.66,.3,.74]],[[.5,.64,.64],[.5,.58,.96]],[[.84,.62,.64],[.66,.42,.8]]] },
-  // فيلم كامل: كلماته مكتوبة داخله
-  'نونية ابن زيدون': { title: 'نونية ابن زيدون', by: 'إلقاء: أسامة الواعظ', video: 'cinema/nuniyya.mp4', ratio: 960 / 550, length: 539.9 } };
+  // من يوتيوب بمشغّله الرسمي، لأن حقوقه محفوظة لأصحابه: يُعرض من أوله حتى end بالثواني. ولفيديو نملكه: video وratio بدل youtube
+  'نونية ابن زيدون': { title: 'نونية ابن زيدون', by: 'إلقاء: أسامة الواعظ', youtube: 'Y0tWGG-SzCw', end: 240, length: 240 } };
 const A = 17.8 / 9.25, IA = 960 / 712, EYE = 4.25, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ss = t => t * t * (3 - 2 * t);
 const CODE = `vec3 dec(vec4 t){ vec3 x = min(pow(t.rgb, vec3(2.2)), vec3(.985)); return x/(1. - x); } vec3 film(vec3 x){ x = max(x, 0.); return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); } float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }`;
 
-export function createCinema({ stage, canvas, base, reduced, onState, onEnd }){
+// مشغّل يوتيوب بنفس واجهة عنصر الصوت
+let api = null; const loadApi = () => api ||= new Promise((ok, no) => { if (window.YT?.Player) return ok(); const p = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { p?.(); ok(); }; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { api = null; no(new Error('youtube')); }; document.head.append(s); });
+function youtube(f, box, on){
+  let yt = null, st = -1, wait = null; const el = document.createElement('div'); box.replaceChildren(el);
+  const ready = loadApi().then(() => new Promise(ok => { yt = new YT.Player(el, { width: 1280, height: 720, videoId: f.youtube, host: 'https://www.youtube-nocookie.com', playerVars: { end: f.end, playsinline: 1, rel: 0, controls: 0, fs: 0, disablekb: 1, iv_load_policy: 3, cc_load_policy: 0, origin: location.origin }, events: { onReady: () => ok(), onStateChange: e => { st = e.data; if (st === 1){ wait?.(); try { yt.unloadModule('captions'); } catch (_){} } on(st); }, onError: () => on('error') } }); }));
+  return { ready, muted: false, readyState: 4, seeking: false, get duration(){ return f.end; }, get ended(){ return st === 0 || this.currentTime >= f.end - .3; }, get currentTime(){ return yt?.getCurrentTime?.() || 0; }, set currentTime(v){ if (yt?.seekTo && (v || this.currentTime > .5)) yt.seekTo(Math.min(v, f.end - 1), true); }, buffered: { length: 1, start: () => 0, end: () => 1e6 },
+    play(){ return ready.then(() => new Promise((ok, no) => { if (st === 1) return ok(); if (this.ended) yt.seekTo(0, true); const t = setTimeout(() => { wait = null; no(new Error('blocked')); }, 6000); wait = () => { clearTimeout(t); wait = null; ok(); }; yt.playVideo(); })); }, pause(){ if (yt?.pauseVideo && st !== -1 && st !== 5) yt.pauseVideo(); } };
+}
+
+export function createCinema({ stage, canvas, base, box, reduced, onState, onEnd }){
   const { renderer, T } = stage._, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .05, 60); cam.rotation.order = 'YXZ';
   const U = { tL: { value: null }, tS: { value: null }, uLamp: { value: 1 }, uGlow: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uT: T };
   const room = new THREE.Mesh(new THREE.SphereGeometry(40, 48, 32), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 P; void main(){ P = position; gl_Position = projectionMatrix*viewMatrix*modelMatrix*vec4(position, 1.); }',
@@ -36,7 +45,7 @@ export function createCinema({ stage, canvas, base, reduced, onState, onEnd }){
   const card = () => { text(film.title, 390, '700 128px "El Messiri"', '#F6E9CC'); text(film.by, 505, '400 62px "Amiri"', '#D9DEEE'); };
   // لكل عرض مشغّله: صوت فقط أو فيديو
   const players = {}; let audio = new Audio();
-  function player(f){ const k = f.video || f.audio; if (players[k]) return players[k]; const m = document.createElement(f.video ? 'video' : 'audio'); m.preload = 'auto'; if (f.video){ m.playsInline = true; m.setAttribute('playsinline', ''); m.width = 960; m.height = 550; m.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1'; document.body.append(m); }
+  function player(f){ if (f.youtube) return players[f.youtube] ||= youtube(f, box, s => { if (audio !== players[f.youtube]) return; if (s === 1 && state !== 'play'){ if (state === 'wait' || state === 'idle') audio.pause(); else say('play'); } else if (s === 2 && state === 'play') say('pause'); else if (s === 0 && state === 'play'){ say('end'); onEnd?.(); } else if (s === 'error') say('fail'); }); const k = f.video || f.audio; if (players[k]) return players[k]; const m = document.createElement(f.video ? 'video' : 'audio'); m.preload = 'auto'; if (f.video){ m.playsInline = true; m.setAttribute('playsinline', ''); m.width = 960; m.height = 550; m.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1'; document.body.append(m); }
     m.onended = () => { if (m === audio){ say('end'); onEnd?.(); } }; m.addEventListener('waiting', () => { if (m === audio && state === 'play' && !m.seeking) hold(); }); m.src = new URL(k + base.search, base).href; return players[k] = m; }
   const probe = document.createElement('canvas'); probe.width = 16; probe.height = 9; const pg = probe.getContext('2d', { willReadFrequently: true }); let glow = [0, 0, 0], probeT = 0;
   function sampleVideo(){ if (audio.readyState < 2) return; pg.drawImage(audio, 0, 0, 16, 9); const d = pg.getImageData(0, 0, 16, 9).data, r = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let m = 0; m < 3; m++) r[m] += Math.pow(d[i + m] / 255, 2.2) / 144; glow = r; }
@@ -47,14 +56,15 @@ export function createCinema({ stage, canvas, base, reduced, onState, onEnd }){
   function average(img){ const c = document.createElement('canvas'); c.width = 48; c.height = 36; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 48, 36); const d = g.getImageData(0, 0, 48, 36).data; return ([px, py, w]) => { let r = [0, 0, 0], n = 0; const h = w * IA / A; for (let j = 0; j < 36; j++) for (let i = 0; i < 48; i++) if (Math.abs(i / 48 - px) < w / 2 && Math.abs(j / 36 - py) < h / 2){ const k = (j * 48 + i) * 4; for (let m = 0; m < 3; m++) r[m] += Math.pow(d[k + m] / 255, 2.2); n++; } return r.map(v => v / Math.max(1, n)); }; }
   const fit = s => { const w = s[2], h = w * IA / A; return [clamp(s[0], w / 2, 1 - w / 2), clamp(s[1], h / 2, 1 - h / 2), w]; };
   // يُستدعى داخل الضغطة نفسها حتى يسمح المتصفح بالصوت لاحقًا
-  function unlock(f){ const m = player(f); m.muted = true; m.play().then(() => { if (m !== audio || state !== 'play'){ m.pause(); m.currentTime = 0; } m.muted = false; useBlob(f, m); }).catch(() => { m.muted = false; useBlob(f, m); }); }
+  function unlock(f){ const m = player(f); if (f.youtube) return; m.muted = true; m.play().then(() => { if (m !== audio || state !== 'play'){ m.pause(); m.currentTime = 0; } m.muted = false; useBlob(f, m); }).catch(() => { m.muted = false; useBlob(f, m); }); }
   // للتجربة على الجهاز فقط: الخادم المحلي لا يدعم القفز داخل الملف
   const blobs = {}, fetchAudio = f => blobs[f.video || f.audio] ||= fetch(new URL((f.video || f.audio) + base.search, base)).then(r => { if (!r.ok) throw r.status; return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => { delete blobs[f.video || f.audio]; return null; });
   const useBlob = (f, m) => location.hostname !== 'localhost' ? null : fetchAudio(f).then(u => { if (u && m.src !== u && !(m === audio && (state === 'play' || state === 'pause' || state === 'ready'))){ m.src = u; m.load(); } });
   async function open(f){ audio.pause(); audio = player(f); film = f; F.uFilm.value = f.ratio || 0;
-    if (f.video){ await load(); F.tI.value?.dispose(); reelTex.forEach(t => t?.dispose()); reelTex = [0, 1].map(() => { const t = new THREE.Texture(audio); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; }); F.tI.value = F.tJ.value = null; glow = [0, 0, 0]; watch(audio); }
+    if (f.youtube){ await load(); audio.currentTime = 0; audio.pause(); }
+    else if (f.video){ await load(); F.tI.value?.dispose(); reelTex.forEach(t => t?.dispose()); reelTex = [0, 1].map(() => { const t = new THREE.Texture(audio); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; }); F.tI.value = F.tJ.value = null; glow = [0, 0, 0]; watch(audio); }
     else { const [t] = await Promise.all([stage.tries(f.image), load()]); F.tI.value?.dispose(); F.tI.value = t; const av = average(t.image); f.cut ||= f.shots.map(s => s.map(fit)); tints = f.cut.map(s => s.map(av)); }
-    seen = false; held = on = yaw = pitch = gy = gp = 0; F.uOn.value = 0; U.uLamp.value = 1; write('card' + f.title, card); say('wait'); stage.cinema(frame); }
+    wake(); grow = 0; seen = false; held = on = yaw = pitch = gy = gp = 0; F.uOn.value = 0; U.uLamp.value = 1; write('card' + f.title, card); say('wait'); stage.cinema(frame); }
   // صورتان من الفيديو: الحالية والسابقة، تُحدَّثان مع كل صورة جديدة فقط
   let reelTex = [], turn = 0, frameAt = 0, gap = .083, watching = 0;
   function watch(m){ const id = ++watching; let last = 0; const got = () => { if (id !== watching || state === 'idle') return; turn ^= 1; const t = reelTex[turn]; t.needsUpdate = true; F.tI.value = t; F.tJ.value = reelTex[turn ^ 1].version ? reelTex[turn ^ 1] : t; const n = performance.now() / 1000; gap = clamp(n - frameAt, .03, .1); frameAt = n; };
@@ -65,19 +75,33 @@ export function createCinema({ stage, canvas, base, reduced, onState, onEnd }){
   function start(){ if (audio.readyState < 3 || ahead() < 5) return hold(); go(); }
   function go(){ audio.play().then(() => say('play')).catch(() => say('tap')); }
   function toggle(){ if (state === 'play' || state === 'load'){ audio.pause(); say('pause'); } else { if (audio.ended || state === 'end') audio.currentTime = 0; start(); } }
-  function close(){ audio.pause(); audio.currentTime = 0; say('idle'); stage.cinema(null); }
+  function close(){ grow = 0; wake(); audio.pause(); audio.currentTime = 0; say('idle'); stage.cinema(null); }
 
   let jump = 0, drag = false, px = 0, py = 0, moved = 0; const live = () => state !== 'idle';
   canvas.addEventListener('pointerdown', e => { if (!live()) return; drag = true; moved = 0; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => { if (!live() || !drag) return; const k = 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360)) / innerHeight, dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY; moved += Math.abs(dx) + Math.abs(dy); gy = clamp(gy + dx * k, -.72, .72); gp = clamp(gp + dy * k, -.22, .3); });
-  canvas.addEventListener('pointerup', () => { if (!live() || !drag) return; drag = false; if (moved < 8) toggle(); }); canvas.addEventListener('pointercancel', () => drag = false);
+  canvas.addEventListener('pointerup', e => { if (!live() || !drag) return; drag = false; if (moved < 8){ if (e.pointerType === 'touch' && ui.classList.contains('quiet')) wake(); else { wake(); toggle(); } } }); canvas.addEventListener('pointercancel', () => drag = false);
 
+  // حين يبدأ مقطع يوتيوب يكبر من شاشة القاعة حتى يملأ الجهاز، وعلى الجوال الواقف يدور بالعرض، وتختفي الأزرار بعد ثلاث ثوانٍ إلى أن يتحرك المؤشر أو تُلمس الشاشة
+  const ui = box.closest('#cine'); let grow = 0, awake = 0, lastT = 0, still = 0; const wake = () => { awake = 3; ui.classList.remove('quiet'); };
+  ['pointermove', 'keydown', 'input'].forEach(n => addEventListener(n, e => { if (live() && e.pointerType !== 'touch') wake(); }));
+  function place(W, H, hh, mid){ const show = ['ready', 'play', 'pause', 'tap', 'load'].includes(state); box.parentElement.style.display = show ? 'block' : 'none'; if (!show) return;
+    const f = H / 2 / hh, wrap = box.parentElement, d = 14.3, hgt = 9.05, e = ss(grow), side = W < 600 && H > W * 1.5, s = hgt / 720 * lerp(1, (side ? Math.min(W, H * 9 / 16) : Math.min(H, W * 9 / 16)) / (f * hgt / d), e), r = 1 - e; wrap.style.perspective = f + 'px'; wrap.style.perspectiveOrigin = '50% 50%'; wrap.style.transform = `translateY(${(mid / hh * H / 2 * r).toFixed(1)}px)`; box.style.boxShadow = e ? `0 0 0 6000px rgba(0,0,0,${e.toFixed(3)})` : 'none';
+    box.style.transform = `translate(-50%,-50%) translateZ(${f.toFixed(1)}px) rotateX(${(pitch * r).toFixed(4)}rad) rotateY(${(-yaw * r).toFixed(4)}rad) translate3d(0,${(-(6.375 - EYE) * 100 * r).toFixed(1)}px,${-d * 100}px) rotateZ(${side ? (90 * e).toFixed(2) : 0}deg) scale(${(s * 100).toFixed(4)})`; }
   function frame(dt){
     const W = innerWidth, H = innerHeight, asp = W / H, hh = Math.min(1.75, Math.max(.57, .79 / asp)), t = audio.currentTime, k = reduced ? 1 : 1 - Math.exp(-dt * 7);
     yaw += (gy - yaw) * k; pitch += (gp - pitch) * k; cam.aspect = asp; cam.fov = Math.atan(hh) * 360 / Math.PI; const mid = .17; cam.setViewOffset(W, H, 0, -mid / hh * H / 2, W, H); cam.rotation.set(pitch, yaw, 0);
     if (state === 'wait'){ const look = Math.abs(yaw) < .26 && !document.hidden; held = look && seen ? held + Math.min(dt, .1) : 0; if (held >= 3) { say('ready'); start(); } else say('wait'); }
     if (state === 'load'){ since += dt; const need = Math.min(9, 5 + since * .2); if (audio.readyState > 2 && (ahead() >= need || (audio.readyState === 4 && since > 6))) go(); }
     const lit = state === 'play' || state === 'pause' || (state === 'load' && audio.currentTime > .2); on += ((lit ? 1 : 0) - on) * (1 - Math.exp(-dt * 1.1));
+    if (film.youtube){ const t = audio.currentTime;
+      if (state === 'play' && t > .1) grow = reduced ? 1 : Math.min(1, grow + dt / .8); else if (['wait', 'ready', 'end', 'fail'].includes(state)) grow = 0;
+      if (grow === 1) gy = gp = yaw = pitch = 0;
+      // أثناء العرض تمر اللمسات إلينا، وإن وقف المقطع لإعلان أو غيره تعود إلى يوتيوب
+      still = t !== lastT ? 0 : still + dt; lastT = t; const ours = state === 'play' && t > .5 && still < 1.5; box.style.pointerEvents = ours ? 'none' : 'auto';
+      if (ours && grow === 1){ if ((awake -= dt) < 0) ui.classList.add('quiet'); } else wake();
+      place(W, H, hh, mid); if (state === 'play' && t >= film.end - .25){ audio.pause(); say('end'); onEnd?.(); }
+      const fl = .3 + .06 * Math.sin(T.v * .7) + .03 * Math.sin(T.v * 2.3); U.uTint.value.set(fl * 1.12, fl, fl * .95); F.uOn.value = 0; U.uGlow.value = on * (state === 'pause' ? .5 : 1) * 2.2; U.uLamp.value = lerp(1, .1, on); F.uText.value = state === 'end' || state === 'fail' ? 1 : 0; if (F.uText.value) write('card' + film.title, card); if (grow < 1) renderer.render(scene, cam); return; }   // لا نرسم القاعة وهي مغطاة، فيبقى الجهاز كله للمقطع
     if (film.video){
       if (state === 'play' && (probeT += dt) > .4){ probeT = 0; sampleVideo(); } const v = U.uTint.value, z = 1 - Math.exp(-dt * 3); v.x += (glow[0] - v.x) * z; v.y += (glow[1] - v.y) * z; v.z += (glow[2] - v.z) * z;
       F.uJ.value = clamp((performance.now() / 1000 - frameAt) / gap); F.uOn.value = on * (state === 'pause' ? .5 : 1); U.uGlow.value = F.uOn.value * 2.6; U.uLamp.value = lerp(1, .1, on); F.uText.value = state === 'end' ? 1 : 0; if (state === 'end') write('card' + film.title, card); renderer.render(scene, cam); return;
