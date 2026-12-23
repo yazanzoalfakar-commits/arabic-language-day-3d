@@ -18,6 +18,7 @@ const UA = navigator.userAgent, apple = 'xr' in navigator && /Macintosh/.test(UA
 const coarse = headset || matchMedia('(pointer: coarse)').matches; let ratio = Math.min(devicePixelRatio, coarse ? 1.75 : 1.5); renderer.setPixelRatio(ratio); renderer.setClearColor(0x000000, 1);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+renderer.debug.checkShaderErrors = false;      // الفحص يوقف الصورة حتى تجهز كل خامة، ولا يفيد الزائر
 renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor');
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(56, 1, .05, 260);
@@ -312,9 +313,15 @@ function frame(){
     for (const s of stations){ s.note = label('صورة تخيلية', .62, '400 84px Amiri', '#e8cf9b', 512, 128); s.note.position.set(0, .5, .62); s.note.visible = false; s.body.add(s.note); s.call = label('انظر إليّ لأقترب منك', 1.7, '700 84px Amiri', '#ffe3a0', 900, 140); s.call.position.set(0, 1.95, 0); s.call.visible = false; s.body.add(s.call); }
     sub3d = label('', 1.7, '400 58px Amiri', '#fff3d6', 1300, 260); sub3d.position.set(0, .82, -1.62); sub3d.lookAt(0, 1.5, 0); sub3d.visible = false; sub3d.renderOrder = 5;
     room = Math.max(0, POETS.findIndex(p => '#' + p.key === location.hash)); yaw = cur().yaw; cur().g.add(sub3d, pill); layout(); paintDoors(); paintSides(); paintPlay(); setAudio(cur()); const ground = createPlace({ scene, renderer, light, sharp: headset, reduced }).then(p => { court = p; p.root.visible = true; }).catch(e => console.warn('place', e)); await loadStation(cur(), k => { $('go').textContent = `جارٍ تجهيز القاعة… ${Math.round(k * 100).toLocaleString('ar-EG')}٪`; });
-    await ground; await renderer.compileAsync(scene, camera); cur().wins.forEach(w => { w.draw(w.st.p); paint(w, false); }); looping = true; renderer.setAnimationLoop(frame);
+    await ground; await renderer.compileAsync(scene, camera); cur().wins.forEach(w => { w.draw(w.st.p); paint(w, false); });
+    // بقية الشعراء ولوحاتهم تُجهَّز قبل الدخول كي لا تتوقف الصورة والزائر في القاعة. وإن كان الإنترنت بطيئًا فُتح الباب بعد ١٠ ثوانٍ وأُكمل الباقي في الخلفية
+    let k = 1; const say = () => { if ($('go').disabled) $('go').textContent = `يتجهز الشعراء… ${k.toLocaleString('ar-EG')} من ${stations.length.toLocaleString('ar-EG')}`; }; say();
+    const rest = (async () => {
+      for (const s of stations) if (!s.figure){ await loadStation(s).catch(e => console.warn('figure', e)); k++; say(); }
+      for (const open of [false, true]) for (const w of allWins){ if (entered) return; if (open) for (let i = 0; i < 30 && !w.st.pics; i++) await pause(100); if (w.stale(open)) paint(w, open); await pause(0); }
+    })().catch(e => console.warn('rest', e));
+    await Promise.race([rest, pause(10000)]); looping = true; renderer.setAnimationLoop(frame);
     for (const b of [$('go'), $('go-vr')]) if (b) b.disabled = false; $('go').textContent = 'ادخل القاعة'; $('go').focus({ preventScroll: true });
-    for (const s of stations) if (!s.figure) await loadStation(s).catch(e => console.warn('figure', e));      // بقية الشعراء بعد ظهور زر الدخول
   } catch (e){ console.error(e); $('go').hidden = true; $('err').hidden = false; $('err').textContent = 'تعذّر تجهيز القاعة. تأكد من اتصالك بالإنترنت ثم أعد تحميل الصفحة.'; }
 })();
 if (location.hostname === 'localhost') window.hall = { stations, get place(){ return court; }, audio, scene, camera, renderer, get wins(){ return cur().wins; }, get room(){ return room; }, get figure(){ return cur().figure; }, look: (y, p) => { yaw = y; pitch = p; turn = null; } };
