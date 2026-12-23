@@ -15,9 +15,9 @@
 <meta property="og:description" content="اللغة العربية والتنوع الثقافي: الاحتفاء بالحوار والتفاهم">
 <meta property="og:image" content="https://yazanzoalfakar-commits.github.io/arabic-language-day-3d/museum/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<script>if(!location.hash){const l=document.createElement("link");l.rel="preload";l.as="image";l.crossOrigin="";l.href="museum/gate-sky.webp?v=20261223-8";document.head.append(l)}</script>
-<link rel="stylesheet" href="museum/pages.css?v=20261223-8">
-<link rel="stylesheet" href="museum/style.css?v=20261223-8">
+<script>if(!location.hash){const l=document.createElement("link");l.rel="preload";l.as="image";l.crossOrigin="";l.href="museum/gate-sky.webp?v=20261224-1";document.head.append(l)}</script>
+<link rel="stylesheet" href="museum/pages.css?v=20261224-1">
+<link rel="stylesheet" href="museum/style.css?v=20261224-1">
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }
 </script>
@@ -152,8 +152,8 @@
 </aside>
 
 <script type="module">
-import { createStage } from './museum/stage.js?v=20261223-8';
-import { createCinema, FILMS } from './museum/cinema.js?v=20261223-8';
+import { createStage } from './museum/stage.js?v=20261224-1';
+import { createCinema, FILMS } from './museum/cinema.js?v=20261224-1';
 
 /* ───────────── المؤثرات الصوتية: تسجيلات حقيقية (ملكية عامة) من ويكيميديا كومنز ─────────────
    صوت الزر: File:Dipswitch on off.ogg */
@@ -1272,7 +1272,7 @@ function stopGame(){ if (gameNow){ gameNow.stop(); gameNow = null; } gamesList.h
 function showHub(){
   stopGame();
   gameBody.innerHTML = `<p class="ghub-lead">العب وتعلّم: ألعاب قصيرة عن العربية وحروفها وشعرائها.</p>
-    <div class="ghub">${GAMES.map(x=>`<button class="ghub-card" data-g="${x.key}"><span class="ghub-pic" aria-hidden="true"><img src="museum/game-${x.key}.webp?v=20261223-8" alt="" width="900" height="640" loading="lazy"></span>
+    <div class="ghub">${GAMES.map(x=>`<button class="ghub-card" data-g="${x.key}"><span class="ghub-pic" aria-hidden="true"><img src="museum/game-${x.key}.webp?v=20261224-1" alt="" width="900" height="640" loading="lazy"></span>
       <span><h3>${x.title}</h3><p>${x.desc}</p><span class="ghub-meta">${(x.meta||[]).map(m=>`<span>${m}</span>`).join('')}</span><span class="go">ابدأ اللعب ←</span></span></button>`).join('')}</div>`;
   gameBody.querySelectorAll('.ghub-card').forEach(b=>b.onclick=()=>playGame(b.dataset.g));
 }
@@ -1434,10 +1434,10 @@ document.querySelectorAll('.sec').forEach(b=>b.addEventListener('click',()=>swit
 
 /* ───────────── سينما الضاد: عروض لآثار من هذه القاعة ───────────── */
 let cineOpen = false; const cineUI = $('cine'), clockAr = s => toAr(Math.floor(s/60)) + ':' + toAr(String(Math.floor(s%60)).padStart(2,'0'));
-const cinema = createCinema({ stage, canvas: $('scene'), box: $('cine-yt-box'), base: new URL('./museum/cinema.js?v=20261223-8', location.href), reduced, onState: (s, d) => {
+const cinema = createCinema({ stage, canvas: $('scene'), box: $('cine-yt-box'), base: new URL('./museum/cinema.js?v=20261224-1', location.href), reduced, onState: (s, d) => {
   cineUI.dataset.state = s; $('cine-play').setAttribute('aria-label', s === 'play' ? 'إيقاف' : 'تشغيل');
   if (s === 'wait'){ cineUI.classList.toggle('away', !d.looking); $('cine-ring').style.setProperty('--p', (d.p*100).toFixed(1) + '%'); $('cine-ring').firstElementChild.textContent = toAr(d.left); }
-  const h = { wait: d.looking ? (innerHeight > innerWidth * 1.3 ? 'انظر إلى الشاشة، وأدر الجوال لتكبر' : 'انظر إلى الشاشة، سيبدأ العرض') : 'اسحب لترجع إلى الشاشة', load: 'يتجهز العرض…', tap: 'اضغط زر التشغيل ليبدأ العرض', fail: 'تعذّر فتح المقطع من يوتيوب. تأكد أن الشبكة لا تحجبه', pause: 'العرض متوقف. اضغط على الشاشة لتكمل', end: 'انتهى العرض. اضغط على الشاشة لتشاهده مرة أخرى' }[s] || '';
+  const h = { wait: d.looking ? (innerHeight > innerWidth * 1.3 ? 'انظر إلى الشاشة، وأدر الجوال لتكبر' : 'انظر إلى الشاشة، سيبدأ العرض') : 'اسحب لترجع إلى الشاشة', load: 'يتجهز العرض…', ready: 'يتجهز العرض…', play: d.silent ? 'اضغط على الشاشة ليشتغل الصوت' : '', tap: 'اضغط زر التشغيل ليبدأ العرض', fail: 'تعذّر فتح المقطع من يوتيوب. تأكد أن الشبكة لا تحجبه', pause: 'العرض متوقف. اضغط على الشاشة لتكمل', end: 'انتهى العرض. اضغط على الشاشة لتشاهده مرة أخرى' }[s] || '';
   if ($('cine-hint').textContent !== h) $('cine-hint').textContent = h; } });
 function listFilms(key){
   $('cine-films').innerHTML = Object.entries(FILMS).filter(([k]) => k !== key).map(([k, f]) => `<button data-k="${k}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><span>انتقل إلى ${f.title}</span></button>`).join('');
@@ -1446,7 +1446,7 @@ function listFilms(key){
 async function openCinema(key){
   if (secBusy) return; const film = FILMS[key]; if (!film) return; if (tour.on) stopTour(); if (panelOpen) closePanel(); setMenu(false);
   secBusy = true; if (cineOpen) cinema.stop(); cinema.unlock(film);
-  try { await irisClose('سينما الضاد', film.title); const i = ITEMS.findIndex(a => a.short === key); if (i >= 0) stage.goTo(i, true); await Promise.all([cinema.open(film), pause(reduced ? 0 : 700)]); listFilms(key); cineOpen = true; document.body.classList.add('cinema'); cineUI.setAttribute('aria-hidden','false'); await irisOpen(); cinema.begin(); $('cine-play').focus({preventScroll:true}); }
+  try { await irisClose('سينما الضاد', film.title); const i = ITEMS.findIndex(a => a.short === key); if (i >= 0) stage.goTo(i, true); await Promise.all([cinema.open(film), pause(reduced ? 0 : 700)]); listFilms(key); cineOpen = true; document.body.classList.add('cinema'); cineUI.setAttribute('aria-hidden','false'); await irisOpen(); cinema.begin(); setTimeout(() => cinema.prepare(), 1500); $('cine-play').focus({preventScroll:true}); }
   catch (e){ console.warn('cinema', e); cinema.close(); await irisOpen(); }
   finally { secBusy = false; }
 }
@@ -1482,7 +1482,7 @@ function fillPanel(i){
   $('p-verse').innerHTML = a.verse + (a.verse.includes('<small>') ? '' : `<small>— ${a.by}</small>`);
   $('p-body').innerHTML = a.body.map(p=>`<p>${p}</p>`).join('');
   const inHall = { 'المتنبي': '', 'امرؤ القيس': '#imru', 'أبو نواس': '#nuwas', 'أحمد شوقي': '#shawqi' }[a.short]; if (inHall !== undefined) $('p-body').insertAdjacentHTML('beforeend', '<p><a class="hall-link" href="poets-hall/' + inHall + '">قف أمامه في قاعة الشعراء واسمعه يتحدث</a></p>');
-  if (FILMS[a.short]){ $('p-body').insertAdjacentHTML('beforeend', '<p><button class="hall-link" id="p-cine">شاهده في سينما الضاد</button></p>'); $('p-cine').onclick = () => openCinema(a.short); }
+  if (FILMS[a.short]){ $('p-body').insertAdjacentHTML('beforeend', '<p><button class="hall-link" id="p-cine">شاهده في سينما الضاد</button></p>'); $('p-cine').onclick = () => openCinema(a.short); cinema.prepare(FILMS[a.short]); }
   $('p-fact').textContent = a.fact;
   panel.scrollTop = 0; panel.classList.remove('turn'); void panel.offsetWidth; panel.classList.add('turn');
 }
