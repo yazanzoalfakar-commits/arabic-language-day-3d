@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-export const V = '?v=9', TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
+export const V = '?v=10', TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 export const NIGHT = '#0b1030', LAMP = '#ffb65c', time = { value: 0 };          // وقت واحد لكل المؤثرات
 export const small = matchMedia('(pointer: coarse)').matches && !/OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
 let renderer = null; export const setRenderer = r => { renderer = r; };
@@ -11,7 +11,7 @@ let renderer = null; export const setRenderer = r => { renderer = r; };
 const files = new Map();
 export function grab(url){ if (!files.has(url)) files.set(url, fetch(url).then(r => { if (!r.ok) throw new Error(`${r.status} ${url}`); return r.arrayBuffer(); }).catch(e => { files.delete(url); throw e; })); return files.get(url); }
 const loader = new GLTFLoader();
-export async function model(name){ const g = await loader.parseAsync((await grab(`assets/${name}.glb${V}`)).slice(0), ''); g.scene.updateMatrixWorld(true); const out = {}; g.scene.traverse(o => { if (o.isMesh){ o.geometry.deleteAttribute('normal'); out[o.name] = o; } }); return out; }
+export async function model(name, { normals = false } = {}){ const g = await loader.parseAsync((await grab(`assets/${name}.glb${V}`)).slice(0), ''); g.scene.updateMatrixWorld(true); const out = {}; g.scene.traverse(o => { if (o.isMesh){ if (!normals) o.geometry.deleteAttribute('normal'); out[o.name] = o; } }); return out; }
 export async function texture(path, { flip = false, srgb = true, mips = true } = {}){
   const b = await grab(path + V), im = await createImageBitmap(new Blob([b]), { imageOrientation: flip ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.generateMipmaps = mips; if (!mips) t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
