@@ -155,9 +155,9 @@
 </aside>
 
 <script type="module">
-import { createStage } from './museum/stage.js?v=20261224-1';
+import { createStage } from './museum/stage.js?v=20261224-2';
 import { createCinema, FILMS } from './museum/cinema.js?v=20261224-1';
-import { ARTIFACTS, SCHOLARS, POETS, SCRIPTS } from './museum/exhibits.js?v=20261224-1';
+import { ARTIFACTS, SCHOLARS, POETS, SCRIPTS } from './museum/exhibits.js?v=20261224-2';
 import { ERAS, ACH, QUIZ, DAD, WORDS, DOTS } from './museum/pages.js?v=20261224-5';
 
 /* ───────────── المؤثرات الصوتية: تسجيلات حقيقية (ملكية عامة) من ويكيميديا كومنز ─────────────
@@ -231,7 +231,7 @@ const stage = createStage({ canvas: $('scene'), reduced,
   onMove: () => { idle = 0; } });
 // الصور محفوظة مع الموقع في museum/photos، وما ليس فيها يُطلب من ويكيميديا كومنز
 let savedPhotos = null;
-const saved = () => savedPhotos ||= fetch('museum/photos/photos.json?v=2').then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { savedPhotos = null; console.warn('saved photos', e); return {}; });
+const saved = () => savedPhotos ||= fetch('museum/photos/photos.json?v=3').then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { savedPhotos = null; console.warn('saved photos', e); return {}; });
 async function loadPhotos(){
   const list = ITEMS, hang = (a, i) => { if (ITEMS === list && a.imgEl) stage.photo(i, a.imgEl); };
   if (list.every(a => a.imgEl)) return;
@@ -954,7 +954,7 @@ const panel = $('panel');
 function fillPanel(i){
   const a = ITEMS[i];
   $('p-era').textContent = a.era; $('p-title').textContent = a.title; $('p-place').textContent = a.place;
-  const im=$('p-img'); im.src=a.photo||''; im.alt=a.title; $('p-credit').href=a.page||'https://commons.wikimedia.org'; $('p-credit').textContent='الصورة كاملة في ويكيميديا كومنز، برخصة حرة'+(a.credit?` (${a.credit})`:'');
+  const im=$('p-img'); im.src=a.photo||''; im.alt=a.title; const own=a.img.startsWith('museum:'), cr=$('p-credit'); if(own && !a.page) cr.removeAttribute('href'); else cr.href=a.page||'https://commons.wikimedia.org'; cr.textContent=own ? 'مصدر الصورة: '+(a.credit||'') : 'الصورة كاملة في ويكيميديا كومنز، برخصة حرة'+(a.credit?` (${a.credit})`:'');
   $('p-verse').innerHTML = a.verse + (a.verse.includes('<small>') ? '' : `<small>— ${a.by}</small>`);
   $('p-body').innerHTML = a.body.map(p=>`<p>${p}</p>`).join('');
   const inHall = { 'المتنبي': '', 'امرؤ القيس': '#imru', 'أبو نواس': '#nuwas', 'أحمد شوقي': '#shawqi' }[a.short]; if (inHall !== undefined) $('p-body').insertAdjacentHTML('beforeend', '<p><a class="hall-link" href="poets-hall/' + inHall + '">قف أمامه في قاعة الشعراء واسمعه يتحدث</a></p>');

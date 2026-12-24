@@ -152,7 +152,7 @@ export class Win {
 }
 export async function loadImages(p, done){              // محفوظة مع الموقع في museum/photos، وما ليس فيها يُطلب من ويكيميديا كومنز
   const all = p.panels.flatMap(s => s.images).filter(i => !i.el); if (!all.length) return; const by = {};
-  const L = await fetch('../museum/photos/photos.json?v=2').then(r => r.json()).catch(() => ({})); for (const i of all){ const q = L['File:' + i.file]; if (q) by['File:' + i.file] = '../museum/photos/' + q.src; }
+  const L = await fetch('../museum/photos/photos.json?v=3').then(r => r.json()).catch(() => ({})); for (const i of all){ const q = L['File:' + i.file]; if (q) by['File:' + i.file] = '../museum/photos/' + q.src; }
   const need = all.filter(i => !by['File:' + i.file]);
   if (need.length){ const j = await (await fetch('https://commons.wikimedia.org/w/api.php?origin=*&format=json&action=query&prop=imageinfo&iiprop=url&iiurlwidth=960&titles=' + encodeURIComponent(need.map(i => 'File:' + i.file).join('|')))).json();
   Object.values(j.query.pages).forEach(q => { if (q.imageinfo) by[q.title] = q.imageinfo[0].thumburl; }); }

@@ -4,7 +4,7 @@
 # لجلسة المحاكاة: npm i iwer ثم أضف مسار iwer.min.js بعد الرابط. المحاكي لا يثبت الأداء ولا الراحة على نظارة حقيقية.
 import sys, json
 MAX_TRI, MAX_CALLS = 300000, 150
-WANT = {'gate': 0, 'lobby': 0, 'artifacts': 20, 'scholars': 13, 'poets': 13, 'scripts': 9, 'eras': 8, 'achievements': 8, 'cinema': 0, 'tent': 0, 'games': 0, 'thanks': 0, 'court': 4}
+WANT = {'gate': 0, 'lobby': 0, 'artifacts': 20, 'scholars': 16, 'poets': 13, 'scripts': 9, 'eras': 8, 'achievements': 8, 'cinema': 0, 'tent': 0, 'games': 0, 'thanks': 0, 'court': 4}
 JS_PLACE = '''async () => {
   const M = museum, P = M.player, pl = M.place, r = { exhibits: pl.pieces ? pl.pieces.items.length : pl.stations ? pl.stations.length : pl.items ? pl.items.length : 0, loaded: pl.pieces ? pl.pieces.items.filter(i => i.loaded).length : null, tri: 0, calls: 0, doors: (pl.doors || []).length, lights: 0, boards: null, crossed: 0, tries: 0, far: 0 };
   M.root.traverse(o => { if (o.isLight && o.visible) r.lights++; });

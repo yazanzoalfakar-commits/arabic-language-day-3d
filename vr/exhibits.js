@@ -4,7 +4,7 @@ import { TAU, canvas, wrap, fit, flat, lerp, clamp } from './kit.js';
 
 /* ───── الصور: نسختها المحفوظة مع الموقع أولًا (museum/photos)، وما ليس فيها يُطلب من ويكيميديا كومنز ───── */
 const asked = new Map(), HERE = '../museum/photos/'; let saved = null;
-const local = () => saved ||= fetch(HERE + 'photos.json?v=2').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { saved = null; console.warn('الصور المحفوظة', e.message); return {}; });
+const local = () => saved ||= fetch(HERE + 'photos.json?v=3').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { saved = null; console.warn('الصور المحفوظة', e.message); return {}; });
 export async function photos(list){
   const L = await local(); for (const a of list) if (a.img && !a.photo){ const q = L[a.img]; if (q){ a.photo = HERE + q.src; a.page = q.page; a.by = q.by; a.lic = q.lic; } else if (!a.img.startsWith('File:')) a.photo = '../' + a.img; }
   const need = list.filter(a => !a.photo && a.img); if (!need.length) return;
@@ -39,6 +39,8 @@ function paint(g, a){
   // مصدر الصورة ظاهر دائمًا
   g.fillStyle = '#d7a04c'; g.fillRect(M, H - foot + 8, w, 2); y = H - foot + 54;
   if (a.of){ g.fillStyle = '#ffb65c'; g.beginPath(); g.roundRect(M, H - 108, 330, 74, 37); g.fill(); g.textAlign = 'center'; g.font = '600 38px "El Messiri"'; g.fillStyle = '#0b1030'; g.fillText('الصفحة التالية', M + 165, H - 58); g.textAlign = 'right'; g.font = `500 32px ${F}`; g.fillStyle = '#c9d1ea'; g.fillText(`${(a.n + 1).toLocaleString('ar-EG')} من ${a.of.toLocaleString('ar-EG')} · الصورة من ويكيميديا كومنز`, R, H - 60); return L.total <= H - foot; }
+  // صورة ليست من كومنز: يُذكر أصلها كما هو
+  if (a.img?.startsWith('museum:')){ put('مصدر الصورة', `500 30px ${F}`, '#c9d1ea'); g.font = `400 28px ${F}`; g.fillStyle = '#9fb0de'; wrap(g, `${a.by} · ${a.lic}`, w).slice(0, 2).forEach((b, i) => g.fillText(b, R, y + 40 + i * 36)); return L.total <= H - foot; }
   put('مصدر الصورة: ويكيميديا كومنز', `500 30px ${F}`, '#c9d1ea');
   g.direction = 'ltr'; g.textAlign = 'left'; const src = source(a); g.font = `400 24px ${F}`; let t = src; const bits = []; while (t && bits.length < 2){ let k = t.length; while (g.measureText(t.slice(0, k)).width > w) k--; bits.push(t.slice(0, k)); t = t.slice(k); } g.fillStyle = '#9fb0de'; bits.forEach((b, i) => g.fillText(b, M, y + 40 + i * 30)); g.direction = 'rtl';
   return L.total <= H - foot;

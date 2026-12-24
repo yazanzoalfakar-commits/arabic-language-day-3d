@@ -1,6 +1,6 @@
 // قاعتا الخط والإنجازات (والكبرى في grand.js): قوس مخبوز يُنسخ حول الدائرة، وأرض مصقولة، ومعروضات، وباب العودة إلى البهو في الوسط
 import * as THREE from 'three';
-import { SCRIPTS } from '../../museum/exhibits.js?v=20261224-1';
+import { SCRIPTS } from '../../museum/exhibits.js?v=20261224-2';
 import { baked, gloss, mirror, sky, glows, dust, TAU, small, canvas, texture } from '../kit.js';
 import { hang } from '../exhibits.js';
 import { exitGate } from '../door.js';

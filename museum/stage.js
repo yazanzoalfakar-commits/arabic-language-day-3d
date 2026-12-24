@@ -8,7 +8,7 @@ const ease = { io: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 // كل قاعة: عدد أقواسها في بلندر، وكم شكلًا مختلفًا منها في الصورة، وأين تُعلّق اللوحة
 export const HALLS = {
   artifacts: { id: 1, bays: 20, kinds: 4, r: 10.62, y: 2.42, w: 1.86, h: 2.5, exp: 1.5, sky: .42, lamp: 1.75, dim: .1, tint: [.62, .78, 1.2],  frame: 0x8a5a2c, plaque: '#F3DDBB', mote: '#FFC98A', water: 0 },
-  scholars:  { id: 2, bays: 13, kinds: 3, r: 10.3,  y: 2.3,  w: 2.2,  h: 2.75, exp: 1.6, sky: .7, lamp: 1.5, dim: .14, tint: [.7, .85, 1.2], frame: 0xc08a3a, plaque: '#2A1808', plate: '#D9AE62', mote: '#FFCB7D', water: 0 },
+  scholars:  { id: 2, bays: 16, kinds: 3, r: 10.3,  y: 2.05, w: 1.96, h: 2.46, exp: 1.6, sky: .7, lamp: 1.5, dim: .14, tint: [.7, .85, 1.2], frame: 0xc08a3a, plaque: '#2A1808', plate: '#D9AE62', mote: '#FFCB7D', water: 0 },
   poets:     { id: 3, bays: 13, kinds: 3, r: 10.36, y: 2.25, w: 1.95, h: 2.6,  exp: 1.3, sky: .42, lamp: 1.6, dim: .12, tint: [.72, .86, 1.25], frame: 0xc9983f, plaque: '#1C2A25', plate: '#EADFC6', mote: '#FFD79A', water: 1 },
   scripts:   { id: 4, bays: 9,  kinds: 3, r: 10.35, y: 2.45, w: 3.1,  h: 2.75, exp: 1.05, sky: .95, lamp: 1.35, dim: .4, tint: [1, 1, 1], frame: 0x111111, plaque: '#14161F', mote: '#111111', water: 1 },
 };
