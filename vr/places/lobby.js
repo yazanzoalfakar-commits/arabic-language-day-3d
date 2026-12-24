@@ -11,7 +11,7 @@ export const DOORS = [
 const at = (i, r) => ({ x: Math.sin(i * STEP) * r, z: -Math.cos(i * STEP) * r, yaw: -i * STEP });
 
 /* ───── دمج الأشكال: نداء رسم واحد لاثني عشر بابًا، وواحد لأربعة وعشرين مصراعًا ───── */
-function merge(list){                                              // [شكل، مصفوفة، صفة لكل نقطة]
+export function merge(list){                                              // [شكل، مصفوفة، صفة لكل نقطة]
   let n = 0, k = 0; for (const [g] of list){ n += g.attributes.position.count; k += g.index.count; }
   const P = new Float32Array(n * 3), U = new Float32Array(n * 2), A = new Float32Array(n * 4), I = new Uint32Array(k), v = new THREE.Vector3(); let a = 0, b = 0;
   for (const [g, m, x] of list){ const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++){ v.fromBufferAttribute(p, i); if (m) v.applyMatrix4(m); v.toArray(P, (a + i) * 3); U[(a + i) * 2] = u.getX(i); U[(a + i) * 2 + 1] = u.getY(i); if (x) A.set(x, (a + i) * 4); } const q = g.index.array; for (let i = 0; i < q.length; i++) I[b + i] = q[i] + a; a += p.count; b += q.length; }
@@ -52,8 +52,8 @@ function floor(light, girih){
 }
 
 /* ───── معدن ذهبي يعكس البهو المصوَّر حوله، لا صورة جاهزة ───── */
-const METAL = `vec3 lin(vec3 c){ return pow(max(c, 0.), vec3(.4545)); }`;
-function gold(env, { tint = '#ffcf7a', rough = 2, glow = .16, mirror = false } = {}){
+export const METAL = `vec3 lin(vec3 c){ return pow(max(c, 0.), vec3(.4545)); }`;
+export function gold(env, { tint = '#ffcf7a', rough = 2, glow = .16, mirror = false } = {}){
   return new THREE.ShaderMaterial({ side: mirror ? THREE.DoubleSide : THREE.FrontSide, uniforms: { env: { value: env }, c: { value: new THREE.Color(tint) }, b: { value: rough }, gl: { value: glow }, t: time }, vertexShader: `varying vec3 w, n; uniform float t; void main(){ vec4 p = modelMatrix * vec4(position, 1.); ${mirror ? 'p.x += .035 * sin(p.y * 7. + t * 1.7); p.z += .03 * sin(p.y * 9. - t * 1.3);' : ''} w = p.xyz; n = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: `varying vec3 w, n; uniform samplerCube env; uniform vec3 c; uniform float b, gl; ${METAL} void main(){ vec3 N = normalize(n), e = normalize(cameraPosition - w); ${mirror ? 'N.y = -N.y; e.y = -e.y;' : ''} if (dot(N, e) < 0.) N = -N; vec3 r = reflect(-e, N); float f = pow(1. - max(dot(N, e), 0.), 5.); vec3 k = textureLod(env, vec3(-r.x, r.yz), b).rgb * mix(c, vec3(1.), f) * 1.9 + c * (gl + .10 * max(N.y, 0.)); gl_FragColor = vec4(lin(k), 1.); }` });
 }

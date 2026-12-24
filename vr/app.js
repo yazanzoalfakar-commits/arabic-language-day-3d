@@ -5,6 +5,7 @@ import { createPlayer } from './player.js';
 import { audio } from './sound.js';
 import { lead, photos } from './exhibits.js';
 import { hallPlace } from './places/hall.js';
+import { grandPlace } from './places/grand.js';
 import { erasPlace } from './places/eras.js';
 import { gatePlace } from './places/gate.js';
 import { lobbyPlace } from './places/lobby.js';
@@ -15,7 +16,7 @@ import { gamesPlace } from './places/games.js';
 import { thanksPlace } from './places/thanks.js';
 
 const $ = id => document.getElementById(id), pause = ms => new Promise(r => setTimeout(r, ms));
-export const PLACES = { gate: gatePlace, lobby: lobbyPlace, cinema: cinemaPlace, tent: tentPlace, court: courtPlace, artifacts: () => hallPlace('artifacts'), scholars: () => hallPlace('scholars'), poets: () => hallPlace('poets'), scripts: () => hallPlace('scripts'), eras: erasPlace, achievements: () => hallPlace('achievements'), games: gamesPlace, thanks: thanksPlace };
+export const PLACES = { gate: gatePlace, lobby: lobbyPlace, cinema: cinemaPlace, tent: tentPlace, court: courtPlace, artifacts: () => grandPlace('artifacts'), scholars: () => grandPlace('scholars'), poets: () => grandPlace('poets'), scripts: () => hallPlace('scripts'), eras: erasPlace, achievements: () => hallPlace('achievements'), games: gamesPlace, thanks: thanksPlace };
 
 
 /* ───── العارض: بلا أنوار ولا ظلال ولا معالجة ألوان، فكل لون مخبوز ───── */

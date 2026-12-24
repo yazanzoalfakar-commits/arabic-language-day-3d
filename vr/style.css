@@ -40,3 +40,4 @@ button:disabled{opacity:.6;cursor:default}
 #hud{position:fixed;inset:auto 0 max(24px,env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;flex-wrap:wrap;pointer-events:none}
 #hud button{pointer-events:auto;background:#eef1fae6}
 #read:has(~#hud:not([hidden])){bottom:calc(max(24px,env(safe-area-inset-bottom)) + 62px)}
+body[data-place=poets] #read{inset-inline:auto;right:24px;left:auto;transform:none}
