@@ -117,7 +117,7 @@ function frame(){
     // المشي نحو الباب يفتحه: لا حاجة إلى زر
     if (entered && !player.frozen){ let d = 9; for (const g of now.doors || []){ const p = g.getWorldPosition(v3), q = Math.hypot(player.head.x - p.x, player.head.z - p.z); if (q < d) d = q; if (doorArmed && q < (g.userData.near || .95)){ doorArmed = 0; travel(g.userData.to); break; } } if (d > 1.35) doorArmed = 1; } } else doorArmed = 0;
   if (++hudN % 12 === 0) hud(!xr && entered && !busy ? now?.hud?.() || [] : []);
-  renderer.render(scene, camera); stats.calls = renderer.info.render.calls; stats.triangles = renderer.info.render.triangles; stats.points = renderer.info.render.points; if (waiting.length){ waiting.forEach(r => r()); waiting = []; }
+  renderer.render(scene, camera); if (!xr && !busy) now?.post?.(renderer); stats.calls = renderer.info.render.calls; stats.triangles = renderer.info.render.triangles; stats.points = renderer.info.render.points; if (waiting.length){ waiting.forEach(r => r()); waiting = []; }
   if (!xr && entered && !busy && dt < .049){ avg += (raw - avg) * .03; if (++n > 120 && avg > 1 / 32 && ratio > 1){ ratio = Math.max(1, ratio - .25); size(); n = 0; avg = 1 / 60; } }
 }
 const v3 = new THREE.Vector3(); export const app = { get place(){ return now; }, get root(){ return root; }, get key(){ return key; }, get busy(){ return busy; }, get menu(){ return menuG; }, get took(){ return api.took; }, player, renderer, scene, camera, travel, stats, audio, enter, startXR, PLACES, THREE };
