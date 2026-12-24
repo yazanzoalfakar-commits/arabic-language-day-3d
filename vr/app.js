@@ -21,7 +21,7 @@ export const PLACES = { gate: gatePlace, lobby: lobbyPlace, cinema: cinemaPlace,
 
 /* ───── العارض: بلا أنوار ولا ظلال ولا معالجة ألوان، فكل لون مخبوز ───── */
 const UA = navigator.userAgent, apple = 'xr' in navigator && /Macintosh/.test(UA) && !/Chrome/.test(UA), headset = apple || /OculusBrowser|Quest|Pico|Wolvic/i.test(UA), touch = !headset && matchMedia('(pointer: coarse)').matches;
-const canvas = $('scene'), renderer = new THREE.WebGLRenderer({ canvas, alpha: !headset, antialias: true, powerPreference: 'high-performance' }); let ratio = Math.min(devicePixelRatio, touch ? 1.75 : 1.5);
+const canvas = $('scene'), renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }); let ratio = Math.min(devicePixelRatio, touch ? 1.75 : 1.5);
 renderer.setPixelRatio(ratio); renderer.setClearColor('#0b1030', 1); renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = false; renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor'); renderer.localClippingEnabled = true; setRenderer(renderer);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(68, 1, .05, 700);
 let menuG = null;
@@ -30,6 +30,8 @@ const player = createPlayer({ renderer, scene, camera, canvas, audio, act, menu,
 /* ───── الانتقال بين الأماكن ───── */
 let now = null, root = null, busy = false, key = '', entered = false, note = null;
 const api = { audio, player, renderer, scene, camera, travel, headset, small, near, read: it => { if (!renderer.xr.isPresenting) sheet(it.a); }, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, get xr(){ return renderer.xr.isPresenting; },
+  // يخرج من النظارة إلى نافذة المتصفح ثم يكمل
+  leaveXR(then){ const s = renderer.xr.getSession(); if (!s) return then(); s.addEventListener('end', () => setTimeout(then, 500), { once: true }); s.end(); },
   // الصور الثقيلة تُرسل إلى كرت الشاشة واحدة واحدة، لا دفعة واحدة
   upload(t){ return (queue = queue.then(async () => { renderer.initTexture(t); await pause(30); })); } };
 let queue = Promise.resolve();
