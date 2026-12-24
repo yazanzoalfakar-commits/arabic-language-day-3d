@@ -1,0 +1,32 @@
+// الشمس كما تراها العين: قرص يبيضّ من شدته، وهالة وأشعة تتلألأ مع الرمش، ووهج يغشى البصر حين تنظر إليها، ثم أثر لونه معاكس يبقى لحظات
+// ظهورها يقيسه كرت الشاشة نفسه (occlusion query): إن غطّتها نخلة أو المبنى اختفى الوهج
+import * as THREE from 'three';
+import { time, clamp } from './kit.js';
+const AT = 'uniform vec3 md; vec4 far(vec2 q, float s){ vec3 r = normalize(cross(md, vec3(0., 1., 0.))), v = cross(r, md); vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(md + (r * q.x + v * q.y) * s, 1.); return p; }';
+export function createSun(dir, { lite = false } = {}){
+  const G = new THREE.Group(), md = { value: dir }, vis = { value: 0 }, gaze = { value: 0 }, daz = { value: 0 }, plane = new THREE.PlaneGeometry(2, 2), P = new THREE.Vector3(), F = new THREE.Vector3(), Q = []; G.name = 'وهج الشمس'; let gl = null, eye = 0, off = false, raw = 1;
+  // خمس نقاط صغيرة على قرص الشمس: كم منها ظاهر؟
+  for (const [x, y] of [[0, 0], [.012, 0], [-.012, 0], [0, .012], [0, -.012]]){ const m = new THREE.Mesh(plane, new THREE.ShaderMaterial({ transparent: true, colorWrite: false, depthWrite: false, uniforms: { md, o: { value: new THREE.Vector2(x, y) } }, vertexShader: `uniform vec2 o; ${AT} void main(){ vec4 p = far(o + position.xy * .003, 1.); p.z = p.w * .999999; gl_Position = p; }`, fragmentShader: 'void main(){ gl_FragColor = vec4(1.); }' })); m.frustumCulled = false; m.renderOrder = 3; m.name = 'مجس'; const s = { q: null, wait: false, on: false, seen: 1 }; m.onBeforeRender = r => { gl = r.getContext(); if (off || s.wait || s.on || eye !== 0 && s.f === eye) return; s.q ||= gl.createQuery(); gl.beginQuery(gl.ANY_SAMPLES_PASSED, s.q); s.on = true; }; m.onAfterRender = () => { if (s.on){ gl.endQuery(gl.ANY_SAMPLES_PASSED); s.on = false; s.wait = true; } }; Q.push(s); G.add(m); }
+  const add = (order, u, v, f, n) => { const m = new THREE.Mesh(plane, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: time, md, vis, gaze, daz, ...u }, vertexShader: v, fragmentShader: f })); m.frustumCulled = false; m.renderOrder = order; m.name = n; G.add(m); return m; };
+  // الهالة والأشعة: مثبتة في السماء، فتتفق عليها العينان
+  const glare = add(874, {}, `varying vec2 u; ${AT} void main(){ u = position.xy; gl_Position = far(position.xy, 1.15); gl_Position.z = 0.; }`, `varying vec2 u; uniform float t, vis, gaze; float h(float n){ return fract(sin(n) * 43758.5453); } float n1(float x){ float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(h(i), h(i + 1.), f); }
+    void main(){ float r = length(u) * 1.15, a = atan(u.y, u.x), e = smoothstep(1.15, .7, r); float tw = t * .35;
+      float sp = pow(abs(cos(a * 3. + .35)), 140.) * 1.0 + pow(abs(cos(a * 3. + 1.05)), 260.) * .55 + pow(abs(cos(a * 5. - .7)), 420.) * .35; sp *= .75 + .25 * sin(t * 1.7 + a * 3.);
+      float cil = pow(n1(a * 26. + 40. + tw) * .6 + n1(a * 61. + 9. - tw * 1.7) * .4, 3.2);                                    // شعيرات دقيقة من رموش العين
+      vec3 c = vec3(1., .93, .78) * (.00055 / (r * r + .00050)) + vec3(1., .76, .42) * (.008 / (r + .05)) + vec3(1., .84, .56) * sp * exp(-r * 3.6) * 1.05 + vec3(1., .78, .46) * cil * exp(-r * 6.5) * .95;
+      float ring = exp(-pow((r - .405) / .016, 2.)); vec3 rb = vec3(exp(-pow((r - .392) / .014, 2.)), exp(-pow((r - .405) / .015, 2.)), exp(-pow((r - .420) / .018, 2.))); c += (vec3(ring) * .3 + rb) * .045;                  // هالة ٢٢ درجة من بلورات الجليد في السحب العالية
+      c += vec3(1., .88, .66) * exp(-r * 3.0) * (.02 + .22 * gaze); gl_FragColor = vec4(c * e * vis * (.78 + .26 * gaze), 1.); }`, 'هالة الشمس');
+  // الحدقة تضيق: يعتم ما حول الشمس قليلًا ويغشاه بياض دافئ
+  const FS = 'varying vec2 u; void main(){ u = position.xy; gl_Position = vec4(position.xy, 0., 1.); }';
+  const pupil = new THREE.Mesh(plane, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { daz }, vertexShader: FS, fragmentShader: 'uniform float daz; void main(){ gl_FragColor = vec4(.10, .06, .03, .30 * daz); }' })); pupil.frustumCulled = false; pupil.renderOrder = 855; pupil.name = 'حدقة'; G.add(pupil);
+  const veil = add(876, {}, FS, 'uniform float daz, gaze, vis; void main(){ gl_FragColor = vec4(vec3(1., .90, .70) * (.05 * daz + .16 * gaze * vis * daz), 1.); }', 'غشاوة');
+  // الأثر الباقي في العين: يتحرك مع النظر لا مع السماء
+  const spot = { value: new THREE.Vector3(0, 0, -1) }, ai = { value: 0 }, ghost = new THREE.Mesh(plane, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { d: spot, k: ai }, vertexShader: 'uniform vec3 d; varying vec2 u; void main(){ u = position.xy; vec4 p = projectionMatrix * vec4(d * 200. + vec3(position.xy * 16., 0.), 1.); gl_Position = p; }', fragmentShader: 'uniform float k; varying vec2 u; void main(){ float r = length(u); vec3 c = mix(vec3(.10, .62, .42), vec3(.55, .16, .60), smoothstep(.2, .9, 1. - k)); gl_FragColor = vec4(c, k * .34 * smoothstep(1., .25, r)); }' })); ghost.frustumCulled = false; ghost.renderOrder = 875; ghost.name = 'أثر في العين'; G.add(ghost);
+  return { G, vis, gaze, daz, dir, screen: new THREE.Vector3(), pause(v){ off = v; G.visible = !v; },
+    update(dt, camera, xr){
+      eye++; if (gl) for (const s of Q) if (s.wait && gl.getQueryParameter(s.q, gl.QUERY_RESULT_AVAILABLE)){ s.seen = gl.getQueryParameter(s.q, gl.QUERY_RESULT) ? 1 : 0; s.wait = false; }
+      camera.getWorldDirection(F); const c = F.dot(dir), sc = this.screen.copy(dir).multiplyScalar(500).add(P.setFromMatrixPosition(camera.matrixWorld)).project(camera), inside = xr ? c > .66 : c > 0 && Math.abs(sc.x) < .97 && Math.abs(sc.y) < .97; if (inside) raw = Q.reduce((a, s) => a + s.seen, 0) / Q.length; this.inside = inside; this.front = c > 0;
+      vis.value += (raw - vis.value) * (1 - Math.exp(-dt * 14)); const g = clamp((c - .90) / .092) * vis.value; gaze.value += (g * g * (3 - 2 * g) - gaze.value) * (1 - Math.exp(-dt * 7)); daz.value += (gaze.value - daz.value) * (1 - Math.exp(-dt * (gaze.value > daz.value ? 1.1 : .55)));
+      if (gaze.value > .5){ spot.value.copy(dir).transformDirection(camera.matrixWorldInverse); ai.value = Math.min(1, ai.value + dt * .7); } else ai.value = Math.max(0, ai.value - dt * .22); ghost.visible = ai.value > .02 && gaze.value < .45; pupil.visible = veil.visible = daz.value > .02; glare.visible = vis.value > .01; },
+    dispose(){ for (const s of Q) if (s.q) gl?.deleteQuery(s.q); } };
+}

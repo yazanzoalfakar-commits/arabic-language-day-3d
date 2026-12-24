@@ -1,7 +1,8 @@
 // سينما الضاد: مقاعد يُجلس عليها، وشاشة منحنية يُعرض عليها الموشح والنونية، ونور الشاشة يصل إلى المقاعد
 import * as THREE from 'three';
+import { exitGate } from '../door.js';
 import { projector, sign, MUWASHAH, NUNIYYA } from '../film.js';
-import { model, texture, grab, portal, glows, dust, V, time, clamp, lerp, ease, canvas, small } from '../kit.js';
+import { model, texture, grab, glows, dust, V, time, clamp, lerp, ease, canvas, small } from '../kit.js';
 
 const A = 17.8 / 9.25, ROWS = [[9, -.35], [7.35, .05], [5.7, .5], [4.05, 1], [2.4, 1.55], [.75, 2.1], [-1.2, 2.5]], Y0 = 2.5, CY = 22;
 // أرض مدرجة مقوّسة: لكل صف ارتفاعه، وبين المقاعد ممران
@@ -24,7 +25,7 @@ export function cinemaPlace(){
       // الشاشة
       const g = m.screen.geometry, p = g.attributes.position, uv = new Float32Array(p.count * 2), t0 = 34 * Math.PI / 180; for (let i = 0; i < p.count; i++){ uv[i * 2] = Math.atan2(p.getX(i), -p.getZ(i) + 1) / t0 / 2 + .5; uv[i * 2 + 1] = (p.getY(i) - 1.75) / 9.25; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       show = projector({ films: [MUWASHAH, NUNIYYA], api, aspect: A, places: [[-4.5, 3, -12], [4.5, 3, -12]], label: t => { button?.userData.write(t, true); picks.forEach(b => b.userData.write(b.userData.film.short, b.userData.film === show.film)); } }); this.show = show; m.screen.material = show.material; m.screen.name = 'الشاشة'; m.screen.userData.act = { kind: 'screen', run: () => this.toggle() }; W.add(m.screen); this.screen = m.screen;
-      const d = portal({ to: 'lobby', title: 'العودة إلى البهو', w: 1.9, h: 2.8, arch: false }); d.position.set(0, 0, 3.36); d.rotation.y = Math.PI; d.userData.near = 1.0; d.userData.plate.position.z = .2; d.userData.plate.position.y += .22; root.add(d); this.doors = [d];
+      const gate = await exitGate({ both: false }), d = gate.userData.door; gate.position.set(0, 0, 3.36); gate.rotation.y = Math.PI; d.userData.near = 1.15; root.add(gate); this.doors = [d];
       // زر التشغيل على حامل أمام المنصة
       button = sign(.62, () => this.toggle(), canvas); button.position.set(.95, 1.02, -.25); button.rotation.set(-.45, 0, 0); button.name = 'زر العرض'; root.add(button); picks = [MUWASHAH, NUNIYYA].map((f, i) => { const b = sign(.5, () => this.pick(f), canvas); b.userData.film = f; b.position.set(-.62 - i * .56, 1.02, -.25); b.rotation.x = -.45; root.add(b); return b; }); const pole = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 1, 8), new THREE.MeshBasicMaterial({ color: '#7a5a28', toneMapped: false })); pole.position.set(.95, .5, -.29); root.add(pole); const p2 = pole.clone(); p2.position.x = -.9; root.add(p2); this.posts = [button, ...picks, pole, p2]; await show.load(MUWASHAH);
       root.add(dust(small ? 40 : 80, 7, 5, { power: .3 })); this.lampGlow = glows([-1, 1].flatMap(s => [0, 1, 2, 3].map(i => [s * 13.5, 3.5 - Y0, -(9 - 4.7 * i), 1.2])), { size: .9, power: .5 }); root.add(this.lampGlow);

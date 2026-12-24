@@ -1,8 +1,8 @@
 // مجلس الألعاب: أربع شاشات، على كل شاشة لعبة، يُختار الجواب بالإشارة أو باللمس. الأسئلة هي أسئلة الموقع نفسها في museum/pages.js
 import * as THREE from 'three';
 import { QUIZ, DAD, WORDS, DOTS } from '../../museum/pages.js?v=20261224-5';
-import { baked, portal, glows, dust, small, wrap, TAU } from '../kit.js';
-import { exitGate } from './hall.js';
+import { baked, glows, dust, small, wrap, TAU } from '../kit.js';
+import { exitGate } from '../door.js';
 
 const N = 8, STEP = TAU / N, R = 7.6, W = 1400, H = 920, ar = n => n.toLocaleString('ar-EG'), mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const right = (o, k) => ({ t: o, ok: k === 0 });
@@ -46,7 +46,7 @@ export function gamesPlace(){
       API = api; const { m, mat } = await baked('hall-7-games', ['bays', 'room', 'center']), M = new THREE.Matrix4(); for (let v = 0; v < 2; v++){ const I = new THREE.InstancedMesh(m['bay' + v].geometry, mat.bays, 4); I.name = 'أقواس' + v; for (let i = 0; i < 4; i++) I.setMatrixAt(i, M.makeRotationY(-(i * 2 + v) * STEP)); I.computeBoundingSphere(); root.add(I); } m.room.material = mat.room; m.center.material = mat.center; root.add(m.room, m.center);
       S = GAMES.map(G => { const s = screen(G, api), a = -G.bay * STEP; s.mesh.position.set(-Math.sin(a) * (R + .06), 1.9, -Math.cos(a) * (R + .06)); s.mesh.rotation.y = a; root.add(s.mesh); return s; }); this.screens = S;
       const L = []; for (let i = 0; i < N; i++){ const a = -i * STEP, add = (x, y, r) => L.push([x * Math.cos(a) - r * Math.sin(a), y, -x * Math.sin(a) - r * Math.cos(a), 1]); if (i % 2) add(0, 3.58, R - 1.5); else for (const s of [-1, 1]) add(s * 2.3, 3.95, R - .5); } root.add(glows(L, { size: .7, power: .42 }), dust(small ? 40 : 90, 6, 4.4, { power: .5, color: '#ffd79a' }));
-      const gate = await exitGate(), d = gate.userData.door; gate.position.set(4.2, 0, 4.2); gate.scale.setScalar(.92); gate.rotation.y = -Math.PI * .75; gate.position.setLength(5.35); root.add(gate); this.doors = [d]; d.userData.near = 1.3;
+      const gate = await exitGate(), d = gate.userData.door; gate.position.set(4.2, 0, 4.2); gate.rotation.y = -Math.PI * .75; gate.position.setLength(5.35); root.add(gate); this.doors = [d]; d.userData.near = 1.3;
     },
     targets(){ return [...this.doorMeshes, ...S.map(s => s.mesh)]; },
     update(dt, t, P){ const h = P.aimed; for (const s of S) s.hover(h?.object === s.mesh ? h.uv : null); },

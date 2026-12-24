@@ -5,7 +5,7 @@ import { POETS } from '../../poets-hall/poets.js';
 import { Win, loadImages, wrap } from '../../poets-hall/panels.js';
 import { createPlace } from '../../poets-hall/place.js?v=20261222-20';
 import { clamp, small, grab, canvas, V } from '../kit.js';
-import { exitGate } from './hall.js';
+import { exitGate } from '../door.js';
 
 const DIR = '../poets-hall/', STEP = Math.PI / 2, FAR = -5.4, FZ = -1.9, REACH = 1.72, WALK = 2.2, wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 // place.js يطلب ملفاته من مجلده: يُوجَّه إليه أثناء التحميل فقط
@@ -40,7 +40,7 @@ export function courtPlace(){
       for (const st of ST){
         const card = new THREE.Mesh(new THREE.PlaneGeometry(.95, .285), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvas(768, 230, g => { g.fillStyle = '#0b1030'; g.fillRect(0, 0, 768, 230); g.strokeStyle = '#d7a04c'; g.lineWidth = 7; g.strokeRect(10, 10, 748, 210); g.fillStyle = '#fff1d6'; g.font = '700 88px "El Messiri"'; g.fillText(st.p.short, 384, 108); g.fillStyle = '#ffc67e'; g.font = '500 42px "IBM Plex Sans Arabic"'; g.fillText('اختره ليقترب منك · مجسّم تخيلي', 384, 182); }) })); card.position.set(-1.02, .62, FAR + 1.0); card.rotation.set(-.4, .16, 0, 'YXZ'); card.userData.act = st.touch.userData.act; st.card = card; const pole = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, .56, 6).translate(-1.02, .28, FAR + .96), new THREE.MeshBasicMaterial({ color: '#7a5a28', toneMapped: false })); st.g.add(card, pole);
         st.bar = [button(.36, .105, () => this.away(st)), button(.36, .105, () => st.el && !st.el.paused ? this.hush(st) : this.speak(st)), button(.36, .105, () => { st.panels = !st.panels; })]; st.bar.forEach((b, i) => { b.position.set((1 - i) * .39, .74, .6); b.rotation.x = -.5; b.visible = false; st.kit.add(b); }); }
-      const gate = await exitGate(), r = 3.5, a = STEP * 2.5, d = gate.userData.door; gate.scale.setScalar(.9); gate.position.set(-Math.sin(a) * r, 0, -Math.cos(a) * r); gate.lookAt(0, 0, 0); gate.traverse(o => { if (o.material) o.material.toneMapped = false; }); d.userData.near = 1.5; root.add(gate); this.doors = [d]; this.stations = ST;
+      const gate = await exitGate(), r = 3.5, a = STEP * 2.5, d = gate.userData.door; gate.position.set(-Math.sin(a) * r, 0, -Math.cos(a) * r); gate.lookAt(0, 0, 0); d.userData.near = 1.5; root.add(gate); this.doors = [d]; this.stations = ST;
     },
     windows(st){ if (st.wins) return; st.wins = [0, 1, 2].map(k => { const w = new Win(k, { reduced: API.reduced, playing: () => !!st.el && !st.el.paused, shown: () => st.near && st.panels && Math.abs(st.z - st.to) < .5 }); w.st = st; w.vis = 0; w.base = k === 2 ? .6 : .66; w.mesh.position.set([1.42, -1.42, 0][k], [1.55, 1.55, 2.42][k], [.12, .12, -.3][k]); w.mesh.rotation.y = [-.5, .5, 0][k]; w.mesh.renderOrder = 4; w.strip.renderOrder = 5; if (w.verse) w.verse.m.renderOrder = 5; w.setOpen(true); st.kit.add(w.mesh); w.mesh.userData.act = { kind: 'panel', run: h => { const a = w.hit(h.uv); if (a === 'play') this.speak(st); else if (a === 'stop') this.hush(st); else if (a === 'hide') st.panels = false; } }; return w; }); loadImages(st.p, () => st.wins?.forEach(w => { w.dirty = true; })).catch(e => console.warn('صور الشاعر', e.message)); },
     // يقف على خط بابه، أمام الزائر بنحو متر وسبعين

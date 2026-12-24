@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { ARTIFACTS, SCHOLARS, POETS } from '../../museum/exhibits.js?v=20261224-1';
 import { baked, grab, V, sky, glows, dust, flame, mirror, canvas, fit, wrap, flat, texture, time, TAU, small, clamp } from '../kit.js';
 import { hang } from '../exhibits.js';
-import { exitGate } from './hall.js';
+import { exitGate } from '../door.js';
 import { gold, merge, METAL } from './lobby.js';
 
 // r: موضع الصورة، y: ارتفاع مركزها، in/out: حدا المشي، door: موضع باب العودة
 export const GRAND = {
-  poets: { file: 'hall-3-poets', list: POETS, title: 'قاعة الشعراء', sub: 'سوق عكاظ وبيت الشعر', N: 13, R: 11.5, kinds: 1, uv: 40, r: 11.42, y: 2.12, w: 1.5, h: 1.72, frame: '#d2a04a', plaque: '#2a1408', plate: '#E8C784', plateS: 1.2, plateY: 3.68, plateZ: -.045, shade: .5, stand: [9.8, 2.1], in: 5.12, out: 9.3, door: 9.6, near: 1.2, start: 7.5, surface: 'stone' },
+  poets: { file: 'hall-3-poets', list: POETS, title: 'قاعة الشعراء', sub: 'سوق عكاظ وبيت الشعر', N: 13, R: 11.5, kinds: 1, uv: 40, r: 11.42, y: 2.12, w: 1.5, h: 1.72, frame: '#d2a04a', plaque: '#2a1408', plate: '#E8C784', plateS: 1.2, plateY: 3.68, plateZ: -.045, shade: .5, stand: [9.8, 2.1], in: 5.12, out: 9.3, door: 7.75, near: 1.1, start: 6.5, surface: 'stone' },
   scholars: { file: 'hall-2-scholars', list: SCHOLARS, title: 'قاعة علماء اللغة', sub: 'بيت الحكمة', N: 13, R: 11.5, kinds: 1, room: true, uv: 26, r: 11.86, y: 2.62, w: 1.9, h: 1.95, frame: '#d2a04a', plaque: '#14204a', plate: '#E6BC68', plateS: 1.25, plateY: 4.22, plateZ: .52, shade: .6, stand: [10.1, 1.6], in: 2.6, out: 9.5, door: 10.0, near: 1.25, start: 7.9, surface: 'marble' },
   artifacts: { file: 'hall-1-artifacts', list: ARTIFACTS, title: 'قاعة آثار اللغة', sub: 'رحلة الحرف من النقش إلى المعجم', N: 20, R: 13.5, kinds: 4, uv: 32, r: 14.0, y: 2.46, w: 1.75, h: 1.55, frame: '#a06c34', plaque: '#2a1408', plate: '#EBCB92', plateS: 1.25, plateY: 4.55, plateZ: .82, shade: .6, stand: [11.7, 1.55], in: 4.2, out: 11.5, door: 12.1, near: 1.3, start: 9.8, surface: 'stone' } };
 

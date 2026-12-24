@@ -1,6 +1,7 @@
 // غرفة الشكر: صحن صغير تحت مئات الفوانيس، والأسماء على أقواسه. النص يُقرأ من صفحة الشكر في index.html نفسها
 import * as THREE from 'three';
-import { baked, gloss, glows, dust, portal, canvas, wrap, fit, flat, small, TAU, V } from '../kit.js';
+import { exitGate } from '../door.js';
+import { baked, gloss, glows, dust, canvas, wrap, fit, flat, small, TAU, V } from '../kit.js';
 
 const N = 6, STEP = TAU / N, R = 6.2, W = 1200, H = 900, F = '"IBM Plex Sans Arabic"';
 async function read(){ const d = new DOMParser().parseFromString(await (await fetch('../index.html' + V)).text(), 'text/html'), q = s => d.querySelector('#thanks ' + s), T = e => (e?.textContent || '').replace(/\s+/g, ' ').trim(); return { title: T(q('.ty-title')), lead: T(q('.ty-lead')), end: T(q('.ty-end')), blocks: [...d.querySelectorAll('#thanks .ty-block')].map(b => ({ h: T(b.querySelector('h3')), names: [...b.querySelectorAll('.ty-sup b, li')].map(T) })) }; }
@@ -19,7 +20,7 @@ export function thanksPlace(){
       hang(4, g => { glow(g); put(g, D.end, 820, '700 66px "El Messiri"', '#ffd08a'); }); 
       const pic = async (url, i, w, h, y, bg) => { const im = await new THREE.TextureLoader().loadAsync(url); im.colorSpace = THREE.SRGBColorSpace; im.anisotropy = 8; const a = -i * STEP, r = R + .33, q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), flat(im, { transparent: true })); q.position.set(-Math.sin(a) * r, y, -Math.cos(a) * r); q.rotation.y = a; q.renderOrder = 3; if (bg){ const b = new THREE.Mesh(new THREE.PlaneGeometry(w + .22, h + .22), new THREE.MeshBasicMaterial({ color: bg, toneMapped: false })); b.position.set(-Math.sin(a) * (r + .015), y, -Math.cos(a) * (r + .015)); b.rotation.y = a; root.add(b); } root.add(q); };
       await Promise.all([pic('../assets/intro-art.webp', 4, 1.75, 1.712, 2.05), ]).catch(e => console.warn('شعار', e.message));
-      const d = portal({ to: 'lobby', title: 'العودة إلى البهو', w: 1.7, h: 2.6 }), a = -3 * STEP; d.position.set(-Math.sin(a) * (R + .3), .36, -Math.cos(a) * (R + .3)); d.rotation.y = a; d.userData.near = 1.55; d.userData.plate.position.set(0, 2.98, .06); root.add(d); this.doors = [d];
+      const a = -3 * STEP, gate = await exitGate({ both: false, scale: .84 }), d = gate.userData.door; gate.position.set(-Math.sin(a) * (R - .72), .02, -Math.cos(a) * (R - .72)); gate.rotation.y = a; d.userData.near = 1.2; root.add(gate); this.doors = [d];
       const L = []; for (let i = 0; i < N; i++){ const b = -i * STEP; for (const s of [-1, 1]){ const x = s * 3.53, r = R - .8; L.push([x * Math.cos(b) - r * Math.sin(b), 3.12, -x * Math.sin(b) - r * Math.cos(b), 1]); } } root.add(glows(L, { size: .6, power: .4 }), dust(small ? 60 : 150, 5, 4.6, { power: .6 }));
     },
     targets(){ return this.doorMeshes; },

@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { baked, grab, V, glows, dust, flame, TAU, small, time, wrap, fit, flat, lerp, clamp, canvas } from '../kit.js';
 import { photos } from '../exhibits.js';
-import { pages, exitGate } from './hall.js';
+import { pages } from './hall.js';
+import { exitGate } from '../door.js';
 import { ERAS } from '../../museum/pages.js?v=20261224-5';
 
 const S = .92, N = 8, R = 10, step = TAU / N, F = '"IBM Plex Sans Arabic"', LIST = pages(ERAS, 'العربية عبر العصور');
@@ -75,7 +76,7 @@ export function erasPlace(){
       });
       root.add(glows(LIST.flatMap((_, v) => { const a = v * step, p = (x, y, r, s) => [(x * Math.cos(a) - r * Math.sin(a)) * S, y * S, (-x * Math.sin(a) - r * Math.cos(a)) * S, s]; return [p(0, 7.3, 9.6, 1.5 * (v + 2) / 10), ...(v ? [] : [p(-.75, .5, 11.4, 1.6)])]; }), { size: 1.5, power: .3, color: '#ffd9a0' }));
       root.add(dust(small ? 90 : 170, 7.6, 6.5, { color: '#ffd79a', power: .6 }));
-      const gate = await exitGate(); gate.position.set(gx, 0, gz); gate.rotation.y = ga; gate.children[0].material.color.set('#7f8fe0'); root.add(gate); this.doors = [gate.userData.door]; this.dynamic = [];
+      const gate = await exitGate(); gate.position.set(gx, 0, gz); gate.rotation.y = ga; root.add(gate); this.doors = [gate.userData.door]; this.dynamic = [];
     },
     // الصور محفوظة مع الموقع. كل عصر يُرسم حين تصل صوره
     async after(api, n = 0){ try { for (const it of items){ if (it.loaded) continue; await photos(it.a.pages); await Promise.all(it.a.pages.map(async p => { if (p.photo && !p.pic) p.pic = await bitmap(p.photo); })); if (dead) return; it.draw(); it.drawPics(); await api.upload(it.text.t); await api.upload(it.pics.t); it.loaded = true; } } catch (e){ console.warn('صور العصور', e.message); if (!dead && n < 4) setTimeout(() => { if (!dead) this.after(api, n + 1); }, 2000 * (n + 1)); } },

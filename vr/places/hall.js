@@ -1,8 +1,9 @@
 // قاعتا الخط والإنجازات (والكبرى في grand.js): قوس مخبوز يُنسخ حول الدائرة، وأرض مصقولة، ومعروضات، وباب العودة إلى البهو في الوسط
 import * as THREE from 'three';
 import { SCRIPTS } from '../../museum/exhibits.js?v=20261224-1';
-import { baked, gloss, mirror, sky, glows, dust, portal, TAU, small, canvas, texture } from '../kit.js';
+import { baked, gloss, mirror, sky, glows, dust, TAU, small, canvas, texture } from '../kit.js';
 import { hang } from '../exhibits.js';
+import { exitGate } from '../door.js';
 import { ACH } from '../../museum/pages.js?v=20261224-5';
 
 // العصور والإنجازات صفحات طويلة: تُعرض على اللوحة صفحة بعد صفحة
@@ -44,12 +45,4 @@ export function hallPlace(key){
       if (key === 'scripts'){ A.hum([174.6, 261.6, 349.2], .009); A.bed({ freq: 700, q: .3, gain: .014 }); A.every(6, 15, o => { for (let i = 0; i < 3; i++) setTimeout(() => A.burst(o, { f: 2600 + i * 500, q: 3, g: .05, d: .2 }), i * 230); }, () => { const a = Math.random() * TAU; return [Math.sin(a) * 7, 1.6, Math.cos(a) * 7]; }); } },
     dispose(){ if (pieces) pieces.dead = true; pieces = null; }
   };
-}
-/* باب العودة: عقد حجري مخبوز بلون فاتح من فوق وداكن من تحت */
-export async function exitGate(){
-  const g = new THREE.Group(), w = 1.5, h = 2.35, sh = new THREE.Shape(), o = .2, r = w / 2, s = h - r * 1.25; sh.moveTo(-r - o, 0); sh.lineTo(-r - o, s + .2); sh.lineTo(-r - o, h + .34); sh.lineTo(r + o, h + .34); sh.lineTo(r + o, 0); sh.lineTo(r, 0); sh.lineTo(r, s); sh.quadraticCurveTo(r, s + r * .75, 0, h); sh.quadraticCurveTo(-r, s + r * .75, -r, s); sh.lineTo(-r, 0); sh.closePath();
-  const geo = new THREE.ExtrudeGeometry(sh, { depth: .34, bevelEnabled: true, bevelSize: .025, bevelThickness: .025, bevelSegments: 2, curveSegments: 14 }).translate(0, 0, -.17), n = geo.attributes.normal, p = geo.attributes.position, C = new Float32Array(p.count * 3), c = new THREE.Color();
-  for (let i = 0; i < p.count; i++){ const x = p.getX(i), y = p.getY(i), inner = Math.max(0, 1 - Math.max(0, Math.abs(x) - r) / .3) * .3, up = n.getY(i), l = .42 + .22 * Math.abs(n.getZ(i)) + .3 * Math.max(0, up) - .12 * Math.max(0, -up) + inner + .1 * (y / 2.6); c.set('#cfa874').multiplyScalar(l); c.toArray(C, i * 3); }
-  geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.deleteAttribute('normal'); geo.deleteAttribute('uv'); const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); m.name = 'عقد'; g.add(m);
-  const d = portal({ to: 'lobby', title: 'العودة إلى البهو', w: 1.5, h: 2.35 }); g.add(d); const pl = d.userData.plate; pl.position.set(0, 2.52, .215); pl.scale.setScalar(.78); const b = new THREE.Mesh(pl.geometry, pl.material); b.scale.copy(pl.scale); b.position.copy(pl.position); b.rotation.y = Math.PI; b.position.z = -.215; d.add(b); g.userData.door = d; return g;
 }

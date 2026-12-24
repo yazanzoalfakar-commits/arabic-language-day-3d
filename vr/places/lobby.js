@@ -1,6 +1,7 @@
 // البهو: اثنا عشر بابًا ينفتح كل منها حين تقترب فترى المكان الذي وراءه، وفي الوسط ضاد ذهبية يدور حولها فلك من الحروف، فوق بركة موجها محسوب بمعادلة الموج
 import * as THREE from 'three';
 import { baked, grab, V, glows, dust, sky, flat, small, texture, time, TAU, clamp, lerp } from '../kit.js';
+import { createSun } from '../sun.js';
 
 const N = 12, STEP = TAU / N, R = 12, NY = R + .95, HY = NY + .085, DW = 2.3, WALK = 11.25, POOL = 2.37, WY = .085, SAD = 3.55;
 // الترتيب من باب الدخول يمينًا. i: رقم القوس. ‏sub تُقرأ في صفحة الاسم فقط، فالاسم محفور فوق الباب
@@ -88,11 +89,11 @@ function pond(env, girih, n){
       acc = Math.min(acc + dt, stepT * 5); while (acc >= stepT){ acc -= stepT; const A = H[cur], B = H[1 - cur], f = 1 - damp * stepT; for (let j = 1; j < n - 1; j++) for (let i = 1, k = j * n + 1; i < n - 1; i++, k++){ if (!inside[k]) continue; const o = A[k], s = (inside[k - 1] ? A[k - 1] : o) + (inside[k + 1] ? A[k + 1] : o) + (inside[k - n] ? A[k - n] : o) + (inside[k + n] ? A[k + n] : o) - 4 * o; B[k] = o + (o - B[k]) * f + k2 * s; } cur = 1 - cur; }
       const A = H[cur]; for (let k = 0; k < A.length; k++) half[k] = THREE.DataUtils.toHalfFloat(A[k]); T.needsUpdate = true; } };
 }
-// عمود ضوء القمر من فتحة القبة إلى البركة
-function shaft(top){ const m = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.3, top, 40, 1, true).translate(0, top / 2, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, uniforms: { t: time, H: { value: top } }, vertexShader: 'varying vec3 w, n; void main(){ vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; n = normal; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: 'varying vec3 w, n; uniform float t, H; void main(){ vec3 e = normalize(cameraPosition - w); vec2 f = normalize(e.xz); float k = pow(abs(dot(f, normalize(w.xz))), 2.2), y = w.y / H, a = atan(w.x, w.z); float s = .75 + .25 * sin(a * 9. + t * .12) * sin(a * 5. - t * .09); gl_FragColor = vec4(vec3(.42, .55, .95) * k * s * (.05 + .16 * y) * smoothstep(0., .12, y), 1.); }' })); m.renderOrder = 6; m.name = 'ضوء القمر'; return m; }
+// عمود ضوء الشمس من فتحة القبة إلى البركة
+function shaft(top){ const m = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.3, top, 40, 1, true).translate(0, top / 2, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, uniforms: { t: time, H: { value: top } }, vertexShader: 'varying vec3 w, n; void main(){ vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; n = normal; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: 'varying vec3 w, n; uniform float t, H; void main(){ vec3 e = normalize(cameraPosition - w); vec2 f = normalize(e.xz); float k = pow(abs(dot(f, normalize(w.xz))), 2.2), y = w.y / H, a = atan(w.x, w.z); float s = .75 + .25 * sin(a * 9. + t * .12) * sin(a * 5. - t * .09); gl_FragColor = vec4(vec3(1., .80, .48) * k * s * (.09 + .30 * y) * smoothstep(0., .12, y), 1.); }' })); m.renderOrder = 6; m.name = 'ضوء الشمس'; return m; }
 
 export function lobbyPlace(){
-  const open = { value: new Float32Array(N) }, vel = new Float32Array(N); let water = null, A = null, B = null, heard = -1, yaw = Math.PI, near = -1, pool = null, env = [];
+  const open = { value: new Float32Array(N) }, vel = new Float32Array(N); let water = null, sun = null, heard = -1, yaw = Math.PI, near = -1, pool = null, env = [];
   return { key: 'lobby', title: 'بهو المتحف', next: ['eras', 'artifacts'], files: ['assets/lobby.glb', 'assets/lobby.json', 'assets/lobby-views.webp', ...['bays', 'doors', 'room', 'center', 'floor'].map(a => `assets/lobby-${a}.webp`)], spawn: { x: 0, z: -9.6, yaw: Math.PI, pitch: .1 }, open,
     // يعود الزائر أمام الباب الذي خرج منه، ووجهه إلى وسط البهو
     arrive(from){ const d = DOORS.find(d => d.to === from); if (!d) return this.spawn; const p = at(d.i, 9.6); return { x: p.x, z: p.z, yaw: p.yaw + Math.PI, pitch: .1 }; },
@@ -100,11 +101,11 @@ export function lobbyPlace(){
     // البركة في الوسط: يُقفز من حولها إلى الجهة الأخرى
     hop: (h, x, z) => Math.hypot(x, z) < WALK && Math.hypot(h.x, h.z) < WALK,
     async build(root, api){
-      const [{ m, mat }, buf, views, girih, moon] = await Promise.all([baked('lobby', ['bays', 'doors', 'room', 'center', 'floor']), grab('assets/lobby.json' + V), texture('assets/lobby-views.webp', { flip: true }), texture('assets/girih.webp', { srgb: false }), texture('../museum/moon.webp', { flip: true })]), J = JSON.parse(new TextDecoder().decode(buf)), solid = [], M = new THREE.Matrix4();
+      const [{ m, mat }, buf, views, girih] = await Promise.all([baked('lobby', ['bays', 'doors', 'room', 'center', 'floor']), grab('assets/lobby.json' + V), texture('assets/lobby-views.webp', { flip: true }), texture('assets/girih.webp', { srgb: false })]), J = JSON.parse(new TextDecoder().decode(buf)), solid = [], M = new THREE.Matrix4();
       const I = new THREE.InstancedMesh(m.bay0.geometry, mat.bays, N); I.name = 'أقواس'; for (let i = 0; i < N; i++) I.setMatrixAt(i, M.makeRotationY(-i * STEP)); I.computeBoundingSphere();
       const doors = new THREE.Mesh(merge(DOORS.map(d => [m['door' + d.i].geometry, new THREE.Matrix4().makeRotationY(-d.i * STEP)])), mat.doors); doors.name = 'أبواب'; const leaves = new THREE.Mesh(merge(DOORS.flatMap(d => [['L', -1], ['R', 1]].map(([k, s]) => [m[`leaf${d.i}${k}`].geometry, null, [s * DW / 2, s, d.i, 0]]))), swing(mat.doors, open)); leaves.name = 'مصاريع'; leaves.frustumCulled = false;
       m.room.material = mat.room; m.center.material = m.rim.material = mat.center; const tn = tunnels(open), wn = windows(views, open); solid.push(I, doors, leaves, m.room, m.center, m.rim, tn, wn); root.add(...solid);
-      const night = sky({ stops: [[0, '#1a2350'], [.5, '#101b52'], [1, '#070d2c']], moon: { dir: new THREE.Vector3(.16, .86, .48).normalize(), size: .085, map: moon }, stars: 1.2 }); root.add(night);
+      const day = sky({ stops: [[0, '#d6e9f5'], [.45, '#8fc1ea'], [1, '#3b83cc']], stars: 0 }); root.add(day);
       // البهو يُصوَّر مرة واحدة من وسطه، وصورته هي ما ينعكس على الذهب والماء
       const shot = (y, size) => { const was = root.visible; root.visible = true; const t = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), c = new THREE.CubeCamera(.1, 400, t); c.position.y = y; c.updateMatrixWorld(); root.updateMatrixWorld(true); c.update(api.renderer, root); root.visible = was; env.push(t); return t.texture; };
       const e = shot(3.2, 256); root.updateMatrixWorld(true);
@@ -113,7 +114,7 @@ export function lobbyPlace(){
       water = pond(shot(1.2, 256), girih, api.small || api.headset ? 96 : 144); this.pond = water; pool = water.mesh; root.add(pool, water.drops); pool.userData.act = { kind: 'button', run: h => { const p = h?.point; if (p){ water.poke(p.x, p.z, -.30, .15); api.audio.tone?.(null, { f: 520 + Math.random() * 300, g: .05, d: .16, bend: 1.6, echo: .8 }); } } };
       this.doors = DOORS.map(d => { const g = new THREE.Group(), p = at(d.i, NY), q = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 3.6).translate(0, 1.8, 0), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); q.name = 'باب'; g.position.set(p.x, 0, p.z); g.rotation.y = p.yaw; g.add(q); g.userData = { door: true, to: d.to, title: d.title, mesh: q, near: 1.95, hot: v => { near = v ? d.i : -1; } }; q.userData = { act: { kind: 'door', to: d.to, title: d.title, group: g }, group: g }; root.add(g); return g; });
       const L = [], a = STEP / 2, r = (R - 1.15) / Math.cos(a) ; for (let i = 0; i < N; i++) L.push([Math.sin((i + .5) * STEP) * r, 4.62, -Math.cos((i + .5) * STEP) * r, 1]); root.add(glows(L, { size: 1.25, power: .42, color: '#ffbe78' }), glows([[0, SAD, 0, 1]], { color: '#ffcf8a', size: 6.5, power: .2 }), shaft(13.6), dust(small ? 70 : 170, 10, 8.5, { power: .55 }));
-      api.camera.updateMatrixWorld();
+      sun = createSun(new THREE.Vector3(.02, .89, .455).normalize()); this.sun = sun; root.add(sun.G); api.camera.updateMatrixWorld();
     },
     targets(){ return [...this.doorMeshes, pool]; },
     update(dt, t, P, api){
@@ -122,9 +123,9 @@ export function lobbyPlace(){
       // الضاد تلتفت إلى الزائر، وحولها فلكها
       const want = Math.atan2(P.head.x, P.head.z); yaw += Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)) * (1 - Math.exp(-dt * 1.4));
       for (const H of this.hearts || []){ H.S.rotation.y = yaw; H.S.position.y = .07 * Math.sin(t * .8); H.rings[0].rotation.set(.35 + .1 * Math.sin(t * .21), t * .16, 0); H.rings[1].rotation.set(-.5, -t * .11, .35 + .12 * Math.sin(t * .17)); H.rings[2].rotation.set(1.25, t * .07, .2); }
-      water?.update(dt, d => api.audio.tone?.(null, { f: 760 + Math.random() * 700, g: .022, d: .12, bend: 1.7, echo: .8 }));
+      sun?.update(dt, api.camera, api.xr); water?.update(dt, d => api.audio.tone?.(null, { f: 760 + Math.random() * 700, g: .022, d: .12, bend: 1.7, echo: .8 }));
     },
     sounds(A){ A.bed({ freq: 230, gain: .025, rate: .06 }); A.hum([110, 164.8, 220], .009); A.bed({ freq: 1500, q: .5, gain: .05, rate: .5, sway: .2, pos: [0, .5, 0], ref: 1.4 }); for (const i of [1, 5, 9]){ const p = at(i + .5, 10); A.crackle([p.x, 4.4, p.z], .04); } },
-    dispose(){ env.forEach(t => t.dispose()); env = []; }
+    dispose(){ sun?.dispose(); sun = null; env.forEach(t => t.dispose()); env = []; }
   };
 }

@@ -116,7 +116,7 @@ function frame(){
   const raw = clock.getDelta(), dt = Math.min(raw, .05), xr = renderer.xr.isPresenting; time.value += dt; setPx(xr ? (renderer.xr.getBaseLayer?.()?.framebufferHeight || renderer.xr.getBaseLayer?.()?.textureHeight || 1800) * .5 : renderer.domElement.height / 2 / Math.tan(camera.fov * Math.PI / 360));
   player.update(dt); if (now && !busy){ now.update?.(dt, time.value, player, api);
     // المشي نحو الباب يفتحه: لا حاجة إلى زر
-    if (entered && !player.frozen){ let d = 9; for (const g of now.doors || []){ const p = g.getWorldPosition(v3), q = Math.hypot(player.head.x - p.x, player.head.z - p.z); if (q < d) d = q; if (doorArmed && q < (g.userData.near || .95)){ doorArmed = 0; travel(g.userData.to); break; } } if (d > 1.35) doorArmed = 1; } } else doorArmed = 0;
+    if (entered && !player.frozen){ let d = 9; for (const g of now.doors || []) g.userData.tick?.(dt, player.head, audio); for (const g of now.doors || []){ const p = g.getWorldPosition(v3), q = Math.hypot(player.head.x - p.x, player.head.z - p.z); if (q < d) d = q; if (doorArmed && q < (g.userData.near || .95)){ doorArmed = 0; travel(g.userData.to); break; } } if (d > 1.35) doorArmed = 1; } } else doorArmed = 0;
   if (++hudN % 12 === 0) hud(!xr && entered && !busy ? now?.hud?.() || [] : []);
   renderer.render(scene, camera);  stats.calls = renderer.info.render.calls; stats.triangles = renderer.info.render.triangles; stats.points = renderer.info.render.points; if (!xr && !busy) now?.post?.(renderer); if (waiting.length){ waiting.forEach(r => r()); waiting = []; }
   if (!xr && entered && !busy && dt < .049){ avg += (raw - avg) * .03; if (++n > 120 && avg > 1 / 32 && ratio > 1){ ratio = Math.max(1, ratio - .25); size(); n = 0; avg = 1 / 60; } }
