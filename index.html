@@ -229,24 +229,27 @@ const stage = createStage({ canvas: $('scene'), reduced,
   onOpen: i => { if (!panelOpen) openPanel(i); },
   onMiss: () => { if (panelOpen) closePanel(); },
   onMove: () => { idle = 0; } });
-// جلب الصور الحقيقية من ويكيميديا كومنز
+// الصور محفوظة مع الموقع في museum/photos، وما ليس فيها يُطلب من ويكيميديا كومنز
+let savedPhotos = null;
+const saved = () => savedPhotos ||= fetch('museum/photos/photos.json?v=2').then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { savedPhotos = null; console.warn('saved photos', e); return {}; });
 async function loadPhotos(){
   const list = ITEMS, hang = (a, i) => { if (ITEMS === list && a.imgEl) stage.photo(i, a.imgEl); };
   if (list.every(a => a.imgEl)) return;
-  const u = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&iiurlwidth=900&titles=' + encodeURIComponent(list.map(a => a.img).join('|'));
-  const j = await (await fetch(u)).json();
-  const norm = {}; (j.query.normalized || []).forEach(n => norm[n.from] = n.to);
-  const pages = Object.values(j.query.pages);
+  const L = await saved(); for (const a of list){ const q = L[a.img]; if (q && !a.photo) Object.assign(a, { photo: 'museum/photos/' + q.src, page: q.page, credit: `${q.by} · ${q.lic}` }); }
+  const need = list.filter(a => !a.photo);
+  if (need.length){
+    const j = await (await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&iiurlwidth=900&titles=' + encodeURIComponent(need.map(a => a.img).join('|')))).json();
+    const norm = {}; (j.query.normalized || []).forEach(n => norm[n.from] = n.to); const pages = Object.values(j.query.pages);
+    for (const a of need){ const info = pages.find(p => p.title === (norm[a.img] || a.img))?.imageinfo?.[0]; if (info){ a.photo = info.thumburl; a.page = info.descriptionurl; } }
+  }
   list.forEach((a, i) => {
-    if (a.imgEl) return;
-    const info = pages.find(p => p.title === (norm[a.img] || a.img))?.imageinfo?.[0]; if (!info) return;
-    a.photo = info.thumburl; a.page = info.descriptionurl;
+    if (a.imgEl || !a.photo) return;
     if (panelOpen && current === i && ITEMS === list) fillPanel(i);
     let tries = 0;
     const load = () => { const img = new Image(); img.crossOrigin = 'anonymous';
       img.onload = () => { a.imgEl = img; hang(a, i); };
       img.onerror = () => { if (++tries < 5) setTimeout(load, 1500 * tries); };
-      img.src = info.thumburl + (tries ? '&retry=' + tries : ''); };
+      img.src = a.photo + (tries ? (a.photo.includes('?') ? '&' : '?') + 'retry=' + tries : ''); };
     load();
   });
 }
@@ -269,7 +272,7 @@ function eraImgs(){
   const titles=[...new Set([...ERAS,...ACH].flatMap(e=>[e.hero,...e.parts.map(p=>p.img).filter(Boolean)]))];
   for(const t of titles) if(!t.startsWith('File:')) eraPhotos[t]={src:t,page:''};
   // الصور محفوظة مع الموقع في museum/photos، وما ليس فيها يُطلب من ويكيميديا كومنز
-  return eraPhotosReq = fetch('museum/photos/photos.json?v=1').then(r=>r.json()).catch(()=>({})).then(L=>{
+  return eraPhotosReq = saved().then(L=>{
       for(const t of titles) if(L[t]) eraPhotos[t]={src:'museum/photos/'+L[t].src,page:L[t].page,by:`${L[t].by} · ${L[t].lic}`};
       const need=titles.filter(t=>!eraPhotos[t]); if(!need.length) return;
       return fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&iiurlwidth=1100&titles='+encodeURIComponent(need.slice(0,45).join('|')))
@@ -951,7 +954,7 @@ const panel = $('panel');
 function fillPanel(i){
   const a = ITEMS[i];
   $('p-era').textContent = a.era; $('p-title').textContent = a.title; $('p-place').textContent = a.place;
-  const im=$('p-img'); im.src=a.photo||''; im.alt=a.title; $('p-credit').href=a.page||'https://commons.wikimedia.org';
+  const im=$('p-img'); im.src=a.photo||''; im.alt=a.title; $('p-credit').href=a.page||'https://commons.wikimedia.org'; $('p-credit').textContent='الصورة كاملة في ويكيميديا كومنز، برخصة حرة'+(a.credit?` (${a.credit})`:'');
   $('p-verse').innerHTML = a.verse + (a.verse.includes('<small>') ? '' : `<small>— ${a.by}</small>`);
   $('p-body').innerHTML = a.body.map(p=>`<p>${p}</p>`).join('');
   const inHall = { 'المتنبي': '', 'امرؤ القيس': '#imru', 'أبو نواس': '#nuwas', 'أحمد شوقي': '#shawqi' }[a.short]; if (inHall !== undefined) $('p-body').insertAdjacentHTML('beforeend', '<p><a class="hall-link" href="poets-hall/' + inHall + '">قف أمامه في قاعة الشعراء واسمعه يتحدث</a></p>');

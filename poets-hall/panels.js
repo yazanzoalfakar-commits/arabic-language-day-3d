@@ -150,9 +150,11 @@ export class Win {
     if (this.verse){ if (this.open && this.rev < 1) this.rev = Math.min(1, this.rev + dt / 6); this.verse.m.visible = this.open && this.rev > 0; this.verse.u.rev.value = this.rev; this.verse.u.alpha.value = this.mesh.material.opacity; }
   }
 }
-export async function loadImages(p, done){              // من ويكيميديا كومنز كبقية صور المتحف
-  const all = p.panels.flatMap(s => s.images).filter(i => !i.el); if (!all.length) return;
-  const j = await (await fetch('https://commons.wikimedia.org/w/api.php?origin=*&format=json&action=query&prop=imageinfo&iiprop=url&iiurlwidth=960&titles=' + encodeURIComponent(all.map(i => 'File:' + i.file).join('|')))).json(), by = {};
-  Object.values(j.query.pages).forEach(q => { if (q.imageinfo) by[q.title] = q.imageinfo[0].thumburl; });
+export async function loadImages(p, done){              // محفوظة مع الموقع في museum/photos، وما ليس فيها يُطلب من ويكيميديا كومنز
+  const all = p.panels.flatMap(s => s.images).filter(i => !i.el); if (!all.length) return; const by = {};
+  const L = await fetch('../museum/photos/photos.json?v=2').then(r => r.json()).catch(() => ({})); for (const i of all){ const q = L['File:' + i.file]; if (q) by['File:' + i.file] = '../museum/photos/' + q.src; }
+  const need = all.filter(i => !by['File:' + i.file]);
+  if (need.length){ const j = await (await fetch('https://commons.wikimedia.org/w/api.php?origin=*&format=json&action=query&prop=imageinfo&iiprop=url&iiurlwidth=960&titles=' + encodeURIComponent(need.map(i => 'File:' + i.file).join('|')))).json();
+  Object.values(j.query.pages).forEach(q => { if (q.imageinfo) by[q.title] = q.imageinfo[0].thumburl; }); }
   await Promise.all(all.map(i => new Promise(res => { const src = by['File:' + i.file]; if (!src) return res(); const e = new Image(); e.crossOrigin = 'anonymous'; e.onload = () => { i.el = e; done(); res(); }; e.onerror = res; e.src = src; })));
 }

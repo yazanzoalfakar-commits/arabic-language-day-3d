@@ -122,7 +122,7 @@
 "File:Liber abbaci magliab f124r.jpg": {
 "src": "265d3a7924.webp",
 "page": "https://commons.wikimedia.org/wiki/File:Liber_abbaci_magliab_f124r.jpg",
-"by": "",
+"by": "ويكيميديا كومنز",
 "lic": "Public domain",
 "w": 654,
 "h": 1000
@@ -130,7 +130,7 @@
 "File:Avicenna canon 1597.jpg": {
 "src": "735f7b7af3.webp",
 "page": "https://commons.wikimedia.org/wiki/File:Avicenna_canon_1597.jpg",
-"by": "",
+"by": "ويكيميديا كومنز",
 "lic": "Public domain",
 "w": 705,
 "h": 1000
@@ -138,7 +138,7 @@
 "File:Liber ad Almansorem - Contenta in hoc volumine. Wellcome L0048293.jpg": {
 "src": "b0facc17dc.webp",
 "page": "https://commons.wikimedia.org/wiki/File:Liber_ad_Almansorem_-_Contenta_in_hoc_volumine._Wellcome_L0048293.jpg",
-"by": "",
+"by": "Wellcome Collection",
 "lic": "CC BY 4.0",
 "w": 749,
 "h": 1000
@@ -146,7 +146,7 @@
 "File:Andalusian astrolabe 420 AH.jpg": {
 "src": "697c836848.webp",
 "page": "https://commons.wikimedia.org/wiki/File:Andalusian_astrolabe_420_AH.jpg",
-"by": "",
+"by": "ويكيميديا كومنز",
 "lic": "CC0",
 "w": 1000,
 "h": 838
@@ -358,5 +358,341 @@
 "lic": "CC BY-SA 4.0",
 "w": 1000,
 "h": 750
+},
+"File:Kalila-wa-Dimna 1.jpg": {
+"src": "28e1b3b4ad.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Kalila-wa-Dimna_1.jpg",
+"by": "ويكيميديا كومنز",
+"lic": "Public domain",
+"w": 765,
+"h": 1000
+},
+"File:فراهيدي.jpg": {
+"src": "7e79307622.webp",
+"page": "https://commons.wikimedia.org/wiki/File:%D9%81%D8%B1%D8%A7%D9%87%D9%8A%D8%AF%D9%8A.jpg",
+"by": "احمد محمود خضير",
+"lic": "CC BY-SA 3.0",
+"w": 678,
+"h": 1000
+},
+"File:Al-Jahiz - pages from Kitaab al Hayawaan 4.jpg": {
+"src": "6e57ee308d.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Al-Jahiz_-_pages_from_Kitaab_al_Hayawaan_4.jpg",
+"by": "Abu Uthman Al-Jaahiz",
+"lic": "Public domain",
+"w": 195,
+"h": 281
+},
+"File:Folio Blue Quran Met 2004.88.jpg": {
+"src": "1a83aacfcb.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Folio_Blue_Quran_Met_2004.88.jpg",
+"by": "Unknown authorUnknown author",
+"lic": "CC BY 2.5",
+"w": 1000,
+"h": 680
+},
+"File:Ibn al-Bawwab - Qur'anic Manuscript.jpg": {
+"src": "24b2f152f0.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Ibn_al-Bawwab_-_Qur%27anic_Manuscript.jpg",
+"by": "Ibn al-Bawwab (d.1022)",
+"lic": "Public domain",
+"w": 600,
+"h": 369
+},
+"File:\"The Elephant Clock\", Folio from a Book of the Knowledge of Ingenious Mechanical Devices by al-Jazari MET ISL151.jpg": {
+"src": "283346ee69.webp",
+"page": "https://commons.wikimedia.org/wiki/File:%22The_Elephant_Clock%22,_Folio_from_a_Book_of_the_Knowledge_of_Ingenious_Mechanical_Devices_by_al-Jazari_MET_ISL151.jpg",
+"by": "al-Jazari",
+"lic": "CC0",
+"w": 678,
+"h": 1000
+},
+"File:Kitab nafh al-tib min ghousn al-Andalous al-ratib wa dzikr waziriha Lisan al-Din ibn al-Khatib, histoire politique et littéraire de l'Espagne, par Ahmad ibn Mohammad al-Makkari al-Maliki al-Maghribi... - btv1b10030873v (011 of 506).jpg": {
+"src": "e7ead921d4.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Kitab_nafh_al-tib_min_ghousn_al-Andalous_al-ratib_wa_dzikr_waziriha_Lisan_al-Din_ibn_al-Khatib,_histoire_politique_et_litt%C3%A9raire_de_l%27Espagne,_par_Ahmad_ibn_Mohammad_al-Makkari_al-Maliki_al-Maghribi..._-_btv1b10030873v_(011_of_506).jpg",
+"by": "Ahmad ibn Mohammad al-Makkari al-Maliki al-Maghribi al-Ashʿari. Auteur du texte",
+"lic": "Public domain",
+"w": 1000,
+"h": 837
+},
+"File:أبو الحسن الكسائي.png": {
+"src": "033fd9cbef.webp",
+"page": "https://commons.wikimedia.org/wiki/File:%D8%A3%D8%A8%D9%88_%D8%A7%D9%84%D8%AD%D8%B3%D9%86_%D8%A7%D9%84%D9%83%D8%B3%D8%A7%D8%A6%D9%8A.png",
+"by": "عبد العزيز علي",
+"lic": "Public domain",
+"w": 1000,
+"h": 1000
+},
+"File:Ibrahim Al-Yazigi.jpg": {
+"src": "7c84c6e176.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Ibrahim_Al-Yazigi.jpg",
+"by": "Unknown authorUnknown author",
+"lic": "Public domain",
+"w": 575,
+"h": 876
+},
+"File:Anastase-Marie al-Karmali portrait.jpg": {
+"src": "5339289a26.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Anastase-Marie_al-Karmali_portrait.jpg",
+"by": "Unknown authorUnknown author",
+"lic": "Public domain",
+"w": 590,
+"h": 1000
+},
+"File:Hafez Ibrahim.JPG": {
+"src": "2eeed6b08b.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Hafez_Ibrahim.JPG",
+"by": "Unknown authorUnknown author",
+"lic": "Public domain",
+"w": 786,
+"h": 876
+},
+"File:Moustafa El Rafey.jpg": {
+"src": "1669608f88.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Moustafa_El_Rafey.jpg",
+"by": "Egosau",
+"lic": "CC BY-SA 3.0",
+"w": 300,
+"h": 280
+},
+"File:Abbas Mahmud al-Aqqad.jpg": {
+"src": "b2337a3964.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Abbas_Mahmud_al-Aqqad.jpg",
+"by": "Unknown authorUnknown author",
+"lic": "Public domain",
+"w": 669,
+"h": 983
+},
+"File:تمثال الشاعر المتنبي.jpg": {
+"src": "7d1ec11764.webp",
+"page": "https://commons.wikimedia.org/wiki/File:%D8%AA%D9%85%D8%AB%D8%A7%D9%84_%D8%A7%D9%84%D8%B4%D8%A7%D8%B9%D8%B1_%D8%A7%D9%84%D9%85%D8%AA%D9%86%D8%A8%D9%8A.jpg",
+"by": "Tpark Kareem",
+"lic": "CC0",
+"w": 750,
+"h": 1000
+},
+"File:Tomb of Imru' al-Qais in Hızırlık, Ankara, Turkey.jpg": {
+"src": "bbf66f34fc.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Tomb_of_Imru%27_al-Qais_in_H%C4%B1z%C4%B1rl%C4%B1k,_Ankara,_Turkey.jpg",
+"by": "Unknown authorUnknown author",
+"lic": "Public domain",
+"w": 634,
+"h": 960
+},
+"File:تمثال أبو نؤاس.JPG": {
+"src": "b9c8c4afd9.webp",
+"page": "https://commons.wikimedia.org/wiki/File:%D8%AA%D9%85%D8%AB%D8%A7%D9%84_%D8%A3%D8%A8%D9%88_%D9%86%D8%A4%D8%A7%D8%B3.JPG",
+"by": "ويكيميديا كومنز",
+"lic": "CC BY 2.5",
+"w": 750,
+"h": 1000
+},
+"File:Abu Tammam stamp, UAR (1961).jpg": {
+"src": "8708687d51.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Abu_Tammam_stamp,_UAR_(1961).jpg",
+"by": "ويكيميديا كومنز",
+"lic": "Public domain",
+"w": 647,
+"h": 1000
+},
+"File:حديقة أبو العلاء المعري.jpg": {
+"src": "a2440a8bb6.webp",
+"page": "https://commons.wikimedia.org/wiki/File:%D8%AD%D8%AF%D9%8A%D9%82%D8%A9_%D8%A3%D8%A8%D9%88_%D8%A7%D9%84%D8%B9%D9%84%D8%A7%D8%A1_%D8%A7%D9%84%D9%85%D8%B9%D8%B1%D9%8A.jpg",
+"by": "Omaralmalki",
+"lic": "CC BY-SA 3.0",
+"w": 1000,
+"h": 659
+},
+"File:Monumento a Ibn Zaydun y la princesa Valada Córdoba.jpg": {
+"src": "5f5a92a8b6.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Monumento_a_Ibn_Zaydun_y_la_princesa_Valada_C%C3%B3rdoba.jpg",
+"by": "Herbert wie",
+"lic": "CC BY-SA 4.0",
+"w": 1000,
+"h": 750
+},
+"File:Ahmed Shawqi portrait.jpg": {
+"src": "55b1a34e38.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Ahmed_Shawqi_portrait.jpg",
+"by": "Unknown authorUnknown author",
+"lic": "Public domain",
+"w": 267,
+"h": 368
+},
+"File:Kahlil Gibran 1913.jpg": {
+"src": "d008aa2566.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Kahlil_Gibran_1913.jpg",
+"by": "Unknown authorUnknown author",
+"lic": "Public domain",
+"w": 274,
+"h": 379
+},
+"File:Elia Abu Madi.jpg": {
+"src": "f1520feeaa.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Elia_Abu_Madi.jpg",
+"by": "poetassigloXXI",
+"lic": "CC BY-SA 4.0",
+"w": 450,
+"h": 603
+},
+"File:Nizar qabbani 01.jpg": {
+"src": "7f7224a1b3.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Nizar_qabbani_01.jpg",
+"by": "Unknown authorUnknown author",
+"lic": "Public domain",
+"w": 313,
+"h": 400
+},
+"File:Mahmoud Darwish- Poet al Palestinei.png": {
+"src": "fd2760b6bf.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Mahmoud_Darwish-_Poet_al_Palestinei.png",
+"by": "Mina.dan80",
+"lic": "CC BY-SA 4.0",
+"w": 363,
+"h": 255
+},
+"File:Naskh script - Qur'anic verses.jpg": {
+"src": "bae133ee2e.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Naskh_script_-_Qur%27anic_verses.jpg",
+"by": "Unknown Calligrapher",
+"lic": "Public domain",
+"w": 644,
+"h": 1000
+},
+"File:Folio of an album in Thuluth script.jpg": {
+"src": "dcb059f2a9.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Folio_of_an_album_in_Thuluth_script.jpg",
+"by": "Alaeddin Tabrizi",
+"lic": "Public domain",
+"w": 1000,
+"h": 617
+},
+"File:Diwani Izzet al Karkuki.jpg": {
+"src": "21c33dfaf4.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Diwani_Izzet_al_Karkuki.jpg",
+"by": "Mehmet Izzet al-Karkuki (1841-1904).",
+"lic": "Public domain",
+"w": 764,
+"h": 436
+},
+"File:خط جرجي زيدان.jpg": {
+"src": "c6db7fff93.webp",
+"page": "https://commons.wikimedia.org/wiki/File:%D8%AE%D8%B7_%D8%AC%D8%B1%D8%AC%D9%8A_%D8%B2%D9%8A%D8%AF%D8%A7%D9%86.jpg",
+"by": "Unknown authorUnknown author",
+"lic": "Public domain",
+"w": 826,
+"h": 1000
+},
+"File:Nastaliq calligraphy, Mir Emad, 11th century AH, Reza Abbasi Museum.jpg": {
+"src": "366a41c44a.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Nastaliq_calligraphy,_Mir_Emad,_11th_century_AH,_Reza_Abbasi_Museum.jpg",
+"by": "Mir Emad Hassani",
+"lic": "Public domain",
+"w": 635,
+"h": 1000
+},
+"File:Folio Quran Maghrebi script Mamma Haidara Library 34119.jpeg": {
+"src": "3eeda358a7.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Folio_Quran_Maghrebi_script_Mamma_Haidara_Library_34119.jpeg",
+"by": "Marie-Lan Nguyen",
+"lic": "Public domain",
+"w": 1000,
+"h": 891
+},
+"File:Sini Calligraphy Great mosque of Hohhot 2015 (cropped).jpg": {
+"src": "abf72b147c.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Sini_Calligraphy_Great_mosque_of_Hohhot_2015_(cropped).jpg",
+"by": "Gary Todd",
+"lic": "CC0",
+"w": 496,
+"h": 388
+},
+"File:Sayf al-Dawla at his court.png": {
+"src": "e1d0bda300.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Sayf_al-Dawla_at_his_court.png",
+"by": "Unknown, 13th-century author",
+"lic": "Public domain",
+"w": 754,
+"h": 610
+},
+"File:Citadel of Aleppo.jpg": {
+"src": "d17898b885.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Citadel_of_Aleppo.jpg",
+"by": "Memorino",
+"lic": "CC BY-SA 3.0",
+"w": 1000,
+"h": 489
+},
+"File:Najd desert landscape, Saudi Arabia (4).jpg": {
+"src": "42a7a807e3.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Najd_desert_landscape,_Saudi_Arabia_(4).jpg",
+"by": "Richard Mortel",
+"lic": "CC BY 2.0",
+"w": 1000,
+"h": 698
+},
+"File:Najd desert landscape, Saudi Arabia (7).jpg": {
+"src": "38c9b7eb65.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Najd_desert_landscape,_Saudi_Arabia_(7).jpg",
+"by": "Richard Mortel",
+"lic": "CC BY 2.0",
+"w": 1000,
+"h": 666
+},
+"File:Old city of Basra 1954.jpg": {
+"src": "518e9936a8.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Old_city_of_Basra_1954.jpg",
+"by": "ويكيميديا كومنز",
+"lic": "Public domain",
+"w": 500,
+"h": 400
+},
+"File:Harun al-Rashid receives envoys from Charlemagne.jpg": {
+"src": "1ea465cde5.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Harun_al-Rashid_receives_envoys_from_Charlemagne.jpg",
+"by": "Julius Köckert",
+"lic": "Public domain",
+"w": 1000,
+"h": 550
+},
+"File:المدرسة المستنصرية في بغداد (3).jpg": {
+"src": "2cba69553e.webp",
+"page": "https://commons.wikimedia.org/wiki/File:%D8%A7%D9%84%D9%85%D8%AF%D8%B1%D8%B3%D8%A9_%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%86%D8%B5%D8%B1%D9%8A%D8%A9_%D9%81%D9%8A_%D8%A8%D8%BA%D8%AF%D8%A7%D8%AF_(3).jpg",
+"by": "Taisir Mahdi",
+"lic": "CC BY-SA 4.0",
+"w": 1000,
+"h": 664
+},
+"File:Flower of Narcissus tazetta at Nagai Park, January 2024 - 1393.jpg": {
+"src": "cc5bc1d9b4.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Flower_of_Narcissus_tazetta_at_Nagai_Park,_January_2024_-_1393.jpg",
+"by": "Laitche",
+"lic": "CC BY-SA 4.0",
+"w": 1000,
+"h": 666
+},
+"File:Ahmed Shawqi, Amīr al-Shu‘arā’.jpg": {
+"src": "db05de1d08.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Ahmed_Shawqi,_Am%C4%ABr_al-Shu%E2%80%98ar%C4%81%E2%80%99.jpg",
+"by": "Unknown authorUnknown author",
+"lic": "Public domain",
+"w": 673,
+"h": 1000
+},
+"File:Ahmed Shawqi, 1921.jpg": {
+"src": "711dbcbc2d.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Ahmed_Shawqi,_1921.jpg",
+"by": "Al-Maktabat al-Arabiyah",
+"lic": "Public domain",
+"w": 523,
+"h": 837
+},
+"File:Shawqi's Poem to Abbas II Helmy.png": {
+"src": "d9830ff57d.webp",
+"page": "https://commons.wikimedia.org/wiki/File:Shawqi%27s_Poem_to_Abbas_II_Helmy.png",
+"by": "Ahmed Shawqi",
+"lic": "Public domain",
+"w": 751,
+"h": 1000
 }
 }

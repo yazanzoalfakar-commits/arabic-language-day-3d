@@ -4,7 +4,7 @@ import { TAU, canvas, wrap, fit, flat, lerp, clamp } from './kit.js';
 
 /* ───── الصور: نسختها المحفوظة مع الموقع أولًا (museum/photos)، وما ليس فيها يُطلب من ويكيميديا كومنز ───── */
 const asked = new Map(), HERE = '../museum/photos/'; let saved = null;
-const local = () => saved ||= fetch(HERE + 'photos.json?v=1').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { saved = null; console.warn('الصور المحفوظة', e.message); return {}; });
+const local = () => saved ||= fetch(HERE + 'photos.json?v=2').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { saved = null; console.warn('الصور المحفوظة', e.message); return {}; });
 export async function photos(list){
   const L = await local(); for (const a of list) if (a.img && !a.photo){ const q = L[a.img]; if (q){ a.photo = HERE + q.src; a.page = q.page; a.by = q.by; a.lic = q.lic; } else if (!a.img.startsWith('File:')) a.photo = '../' + a.img; }
   const need = list.filter(a => !a.photo && a.img); if (!need.length) return;
@@ -19,7 +19,7 @@ async function bitmap(url, tries = 0){ try { const r = await fetch(url + (tries 
 const lines = html => html.split(/<br>|<small>/).map(s => s.replace(/<[^>]+>/g, '').trim()).filter(Boolean);
 // سطر التعريف: للشعراء بيت من شطرين، ولا يُكرر إن كان هو نفسه البيت المكتوب فوقه
 export const lead = a => Array.isArray(a.line) ? (a.verse.includes(a.line[0]) ? '' : a.line.join(' … ')) : a.line || '';
-const source = a => a.page ? decodeURIComponent(a.page.replace(/^https?:\/\//, '')).replace(/_/g, ' ') : 'commons.wikimedia.org · ' + a.img.replace(/^File:/, '');
+const source = a => (a.by ? `${a.by} · ${a.lic} · ` : '') + (a.page ? decodeURIComponent(a.page.replace(/^https?:\/\//, '')).replace(/_/g, ' ') : 'commons.wikimedia.org · ' + a.img.replace(/^File:/, ''));
 
 /* ───── اللوحة ───── */
 export const BOARD = { w: 1.02, h: 1.46, W: 1024, H: 1466 };
