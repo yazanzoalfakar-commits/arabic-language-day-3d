@@ -2,15 +2,15 @@
 // لإضافة فيلم: ضع صوته وصورته، أو الفيديو، في museum/cinema وأضف سطرًا في FILMS، والمفتاح هو الاسم القصير للأثر.
 import * as THREE from 'three';
 export const FILMS = {
-  'موشح جادك الغيث': { title: 'موشح «جادك الغيث»', by: 'لسان الدين بن الخطيب', image: 'cinema/muwashah.webp', audio: 'cinema/muwashah.m4a', length: 308.35,
+  'موشح جادك الغيث': { title: 'موشح «جادك الغيث»', by: 'لسان الدين بن الخطيب', image: 'cinema/muwashah.webp', audio: 'cinema/muwashah.m4a', length: 308.35, youtube: '3ptDqd0c2ts', end: 232,
     lines: [[64.3,70.1,'ما لقلبي كلّما هبَّتْ صَبا'],[70.1,75.4,'عادَهُ عيدٌ من الشوقِ جديدْ'],[75.5,81.7,'كان في اللوحِ له مُكتتَبا'],[81.7,86.4,'قولُهُ: إنّ عذابي لشديدْ'],[86.5,91.6,'لاعجٌ في أضلُعي قد أُضرِما'],[91.6,98.2,'فهي نارٌ في هشيمِ اليَبَسِ'],[98.2,103.8,'لم يَدَعْ في مهجتي إلا ذَما'],[103.8,108.8,'كبقاءِ الصبحِ بعدَ الغَلَسِ'],
       [141,146.6,'يا أُهَيلَ الحيِّ من وادي الغَضا'],[146.6,151.8,'وبقلبي مسكنٌ أنتم بهِ'],[151.8,157.6,'ضاق عن وَجدي بكم رَحبُ الفضا'],[157.6,164,'لا أُبالي شرقَهُ من غربِهِ'],[164.1,169.2,'فأعيدوا عهدَ أُنسٍ قد مضى'],[169.3,174.4,'تُعتِقوا عانيكُمُ من كَربِهِ'],[174.7,178.5,'واتّقوا اللهَ وأحيُوا مُغرَما'],[178.5,185.3,'يتلاشى نَفَسًا في نَفَسِ'],
       [239.2,245.1,'وَطَرٌ ما فيهِ من عيبٍ سوى'],[245.1,250.4,'أنّهُ مرَّ كلمحِ البصرِ'],[250.4,255.6,'سدّدَ السهمَ وسمّى ورمى'],[255.6,260.9,'ففؤادي نُهبةُ المفترِسِ'],[261.4,266.5,'والذي أجرى دموعي عَندَما'],[266.5,272.6,'عندما أعرضتَ من غيرِ سببْ'],[272.6,277.3,'ضَعْ على صدري يُمناكَ فما'],[277.3,283,'أجدرَ الماءَ بإطفاءِ اللهبْ']],
     // لقطات داخل اللوحة: [س، ص، عرض الإطار] في البداية ثم النهاية، نسبةً إلى الصورة
     shots: [[[.5,.36,1],[.5,.62,.94]],[[.2,.62,.62],[.36,.66,.68]],[[.72,.72,.62],[.62,.66,.74]],[[.32,.24,.66],[.66,.3,.74]],[[.5,.64,.64],[.5,.58,.96]],[[.84,.62,.64],[.66,.42,.8]]] },
   // من يوتيوب بمشغّله الرسمي، لأن حقوقه محفوظة لأصحابه: يُعرض من أوله حتى end بالثواني. ولفيديو نملكه: video وratio بدل youtube
-  'نونية ابن زيدون': { title: 'نونية ابن زيدون', by: 'إلقاء: أسامة الواعظ', youtube: 'Y0tWGG-SzCw', end: 240, length: 240 },
-  'المعلقات': { title: 'معلقة عنترة', by: 'إلقاء: مشاري راشد العفاسي', room: 'tent', youtube: 'XfGclerFayk', end: 300, length: 300 } };
+  'نونية ابن زيدون': { title: 'نونية ابن زيدون', by: 'إلقاء: أسامة الواعظ', youtube: '1M3EQAII0sA', end: 360, length: 360 },
+  'المعلقات': { title: 'معلقة عنترة', by: 'إلقاء: مشاري راشد العفاسي', room: 'tent', youtube: 'XfGclerFayk', end: 360, length: 360 } };
 const A = 17.8 / 9.25, IA = 960 / 712, EYE = 4.25, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ss = t => t * t * (3 - 2 * t);
 // لكل قاعة صورتاها من بلندر ومقاس شاشتها فيها: نصف قطر الانحناء ومركزه عن عين الزائر، ونصف زاويتها، وأسفلها وأعلاها، وارتفاع مركز إطار يوتيوب، ثم سعة النظر ورفعه
 const ROOMS = { room: { R: 15, c: -.6, T: 34, z0: 1.75, z1: 11, y: 6.375, fov: .57, up: .17 }, tent: { R: 26, c: 11.84 - 26 * Math.cos(19.1 * Math.PI / 180), T: 19.1, z0: 2, z1: 11.4, y: 2 + 26 * Math.sin(19.1 * Math.PI / 180) * 9 / 16, fov: .7, up: .235 } };
@@ -18,7 +18,7 @@ const CODE = `vec3 dec(vec4 t){ vec3 x = min(pow(t.rgb, vec3(2.2)), vec3(.985));
 
 // مشغّل يوتيوب بنفس واجهة عنصر الصوت
 let api = null; const loadApi = () => api ||= new Promise((ok, no) => { if (window.YT?.Player) return ok(); const p = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { p?.(); ok(); }; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { api = null; no(new Error('youtube')); }; document.head.append(s); });
-function youtube(f, box, on){
+export function youtube(f, box, on){
   let yt = null, st = -1, wait = null, priming = false, trying = false, blocked = false, isReady = false; const pane = document.createElement('div'), el = document.createElement('div'); pane.hidden = true; pane.append(el); box.append(pane);
   const change = e => { st = e.data; if (st === 1){ try { yt.unloadModule('captions'); } catch (_){} if (priming){ priming = false; yt.pauseVideo(); yt.seekTo(0, true); return; } wait?.(); } if (!trying) on(st); };
   const ready = loadApi().then(() => new Promise(ok => { yt = new YT.Player(el, { width: 1280, height: 720, videoId: f.youtube, host: 'https://www.youtube-nocookie.com', playerVars: { end: f.end, playsinline: 1, rel: 0, controls: 0, fs: 0, disablekb: 1, iv_load_policy: 3, cc_load_policy: 0, origin: location.origin }, events: { onReady: () => { isReady = true; ok(); }, onStateChange: change, onAutoplayBlocked: () => { blocked = true; }, onError: () => on('error') } }); }));
@@ -30,6 +30,7 @@ function youtube(f, box, on){
       const id = setInterval(() => { n++; if (!(blocked || n > (st === 3 ? 60 : 14))) return; if (this.silent){ clearInterval(id); wait = null; no(new Error('blocked')); } else { this.silent = true; blocked = false; n = 0; yt.mute(); yt.playVideo(); } }, 250);
       wait = () => { clearInterval(id); wait = null; ok(); if (this.silent) setTimeout(() => this.loud(), 400); }; yt.playVideo(); })); },
     loud(){ if (trying || st !== 1) return; trying = true; yt.unMute(); yt.setVolume(100); setTimeout(() => { if (st === 2){ yt.mute(); yt.playVideo(); this.silent = true; } else this.silent = false; setTimeout(() => { trying = false; on(st); }, 500); }, 500); },
+    mute(v){ if (isReady) v ? yt.mute() : yt.unMute(); }, destroy(){ try { yt?.destroy?.(); } catch (_){} pane.remove(); },
     pause(){ priming = false; if (yt?.pauseVideo && st !== -1 && st !== 5) yt.pauseVideo(); } };
 }
 

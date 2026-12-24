@@ -1,14 +1,16 @@
 // عارض الأفلام داخل النظارة: صور تتحرك وتذوب في بعضها، وصوت، وكلمات في مواعيدها. تستعمله السينما وخيمة عنترة.
 // مقاطع يوتيوب لا تظهر داخل النظارة، فالنونية والمعلقة هنا بصور من بلندر وإلقاء مولَّد آليًا. لاستبدال الإلقاء: ضع ملفًا جديدًا في assets/films وعدّل المواعيد في films.json
 import * as THREE from 'three';
-import { FILMS } from '../museum/cinema.js?v=20261224-1';
+import { FILMS } from '../museum/cinema.js?v=20261225-1';
 import { V, clamp, lerp, ease, grab } from './kit.js';
 
+// tube: ما يُعرض من يوتيوب على شاشة الجوال والكمبيوتر، ومعه لون ضوئه على القاعة
+const TB = (k, by, color) => ({ youtube: FILMS[k].youtube, end: FILMS[k].end, by, color });
 const M = FILMS['موشح جادك الغيث'], pan = (a, b) => [a, b];
-export const MUWASHAH = { key: 'muwashah', title: M.title, by: M.by, short: 'الموشح', images: ['../museum/' + M.image], audio: '../museum/' + M.audio, lines: M.lines, shots: M.shots.map(s => [0, ...s]), D: 24, ratio: 960 / 712 };
-export const NUNIYYA = { key: 'nuniyya', title: 'نونية ابن زيدون', by: 'إلى ولّادة، من قرطبة · إلقاء آلي', short: 'النونية', timed: true, D: 16.6, ratio: 1.6, images: [1, 2, 3, 4, 5, 6].map(i => `assets/films/nuniyya-${i}.webp`), audio: 'assets/films/nuniyya.m4a',
+export const MUWASHAH = { tube: TB('موشح جادك الغيث', 'لسان الدين بن الخطيب', '#8a6236'), key: 'muwashah', title: M.title, by: M.by, short: 'الموشح', images: ['../museum/' + M.image], audio: '../museum/' + M.audio, lines: M.lines, shots: M.shots.map(s => [0, ...s]), D: 24, ratio: 960 / 712 };
+export const NUNIYYA = { tube: TB('نونية ابن زيدون', 'إلى ولّادة، من قرطبة · إلقاء: أسامة الواعظ', '#8d8474'), key: 'nuniyya', title: 'نونية ابن زيدون', by: 'إلى ولّادة، من قرطبة · إلقاء آلي', short: 'النونية', timed: true, D: 16.6, ratio: 1.6, images: [1, 2, 3, 4, 5, 6].map(i => `assets/films/nuniyya-${i}.webp`), audio: 'assets/films/nuniyya.m4a',
   shots: [[0, [.5, .5, 1], [.5, .52, .86]], [1, [.36, .52, .82], [.6, .52, .82]], [2, [.5, .56, .8], [.5, .46, .98]], [3, [.62, .5, .84], [.4, .5, .9]], [4, [.5, .42, .82], [.5, .56, .96]], [5, [.5, .5, .98], [.5, .48, .8]]] };
-export const MUALLAQA = { key: 'antarah', title: 'معلقة عنترة بن شداد', by: 'من شعر الجاهلية · إلقاء آلي', short: 'المعلقة', timed: true, D: 16, ratio: 1.6, images: [1, 2, 3, 4, 5, 6].map(i => `assets/films/antarah-${i}.webp`), audio: 'assets/films/antarah.m4a',
+export const MUALLAQA = { tube: TB('المعلقات', 'إلقاء: مشاري راشد العفاسي', '#7088a0'), key: 'antarah', title: 'معلقة عنترة بن شداد', by: 'من شعر الجاهلية · إلقاء آلي', short: 'المعلقة', timed: true, D: 16, ratio: 1.6, images: [1, 2, 3, 4, 5, 6].map(i => `assets/films/antarah-${i}.webp`), audio: 'assets/films/antarah.m4a',
   shots: [[0, [.5, .5, 1], [.44, .54, .84]], [1, [.4, .5, .84], [.58, .5, .84]], [2, [.5, .54, .82], [.5, .48, .98]], [3, [.5, .4, .84], [.5, .56, .94]], [4, [.62, .5, .84], [.4, .5, .86]], [5, [.5, .5, .98], [.5, .5, .8]]] };
 
 export function projector({ films, api, aspect: A, places, label = () => {} }){
@@ -18,7 +20,7 @@ export function projector({ films, api, aspect: A, places, label = () => {} }){
     fragmentShader: `varying vec2 q; uniform sampler2D tI, tJ, tC; uniform vec3 uA, uB; uniform float K, uMix, uOn, uText, t; float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       vec2 at(vec3 s){ return vec2(s.x + (q.x - .5) * s.z, 1. - s.y + (q.y - .5) * s.z * K); }
       void main(){ vec3 c = mix(texture2D(tI, at(uA)).rgb, texture2D(tJ, at(uB)).rgb, uMix); c *= 1. + .02 * sin(t * 9.) * sin(t * 3.7); c += (hash(floor(q * vec2(900., 468.)) + floor(t * 18.)) - .5) * .03; vec2 v = q - .5; c *= 1. - dot(v, v) * .55; c = c * uOn + vec3(.028, .03, .045); vec4 w = texture2D(tC, q); gl_FragColor = vec4(c * (1. - w.a * uText) + w.rgb * uText, 1.); }` });
-  let film = null, el = null, node = null, on = 0, lit = false, shown = null, cut = null, tints = null, lines = [], pics = [], dead = false, run = 0, sayNow = '', lead = null, an = null, wave = null;
+  let film = null, el = null, node = null, on = 0, lit = false, shown = null, cut = null, tints = null, lines = [], pics = [], dead = false, run = 0, sayNow = '', lead = null, an = null, wave = null, byline = '';
   const audioOut = []; const say = t => { sayNow = t; label(t); };
   const write = (key, draw) => { if (shown === key) return; shown = key; x.clearRect(0, 0, 1536, 798); x.direction = 'rtl'; x.textAlign = 'center'; x.shadowColor = 'rgba(0,0,0,.95)'; x.shadowBlur = 22; draw?.(); tt.needsUpdate = true; };
   const text = (s, y, f, c, max = 1420) => { let px = +f.match(/(\d+)px/)[1]; do x.font = f.replace(/\d+px/, px + 'px'); while (x.measureText(s).width > max && (px -= 2) > 20); x.fillStyle = c; for (let k = 0; k < 3; k++) x.fillText(s, 768, y); };
@@ -33,7 +35,7 @@ export function projector({ films, api, aspect: A, places, label = () => {} }){
   function ensure(){ if (el) return el; el = new Audio(new URL(film.audio + V, location.href)); el.preload = 'auto'; el.onended = () => { lit = false; say('أعد ' + film.short); }; el.onerror = () => { if (!dead && el){ lit = false; say('تعذّر الصوت'); } }; const c = api.audio.ctx; if (c){ const s = c.createMediaElementSource(el); an = c.createAnalyser(); an.fftSize = 512; wave = new Float32Array(512); s.connect(an); node = [s, an, ...places.map(p => { const n = api.audio.at(p, 7, .6); s.connect(n); n.connect(api.audio.out); return n; })]; } return el; }
   function play(){ if (!film) return; const a = ensure(); if (a.ended) a.currentTime = 0; lit = true; a.play().then(() => say('إيقاف مؤقت')).catch(e => { if (e.name !== 'AbortError'){ lit = false; say('شغّل ' + film.short); } }); }
   function pause(){ if (el && !el.paused){ el.pause(); say('أكمل ' + film.short); } }
-  return { material, load, play, pause, get film(){ return film; }, get el(){ return el; }, get lit(){ return lit; }, get label(){ return sayNow; },
+  return { material, load, play, pause, get film(){ return film; }, get el(){ return el; }, get lit(){ return lit; }, get label(){ return sayNow; }, set by(v){ byline = v; },
     toggle(){ el && !el.paused ? pause() : play(); },
     // عدّ الشريط قبل الفيلم: v ثوانٍ باقية، أو null. وlevel قوة الصوت الآن
     leader(v){ lead = v; if (v === null) shown = null; }, level(){ if (!an || el.paused) return 0; an.getFloatTimeDomainData(wave); let s = 0; for (let i = 0; i < 512; i += 2) s += wave[i] * wave[i]; return Math.min(1, Math.sqrt(s / 256) * 4.2); },
@@ -43,7 +45,7 @@ export function projector({ films, api, aspect: A, places, label = () => {} }){
       F.tI.value = pics[a.i].t; F.tJ.value = pics[b.i].t; F.uA.value.fromArray(at(a.s, (p * D + 2.6) / (D + 2.6))); F.uB.value.fromArray(at(b.s, clamp((now % D - (D - 2.6)) / (D + 2.6)))); F.uMix.value = mix; const first = Math.min(7, lines[0][0] - .4), cover = lit && now < first ? 1 - ease(clamp((now - first + 2.4) / 2)) : 0; F.uOn.value = on * (1 - cover * .85);
       if (lead !== null){ const n = Math.max(1, Math.ceil(lead)), k = 1 - (lead - Math.floor(lead)), q = Math.floor(k * 14); write('lead' + n + '|' + q, () => { x.shadowBlur = 0; x.fillStyle = '#d9cfb8'; x.fillRect(0, 0, 1536, 798); x.fillStyle = 'rgba(40,32,24,.32)'; x.beginPath(); x.moveTo(768, 399); x.arc(768, 399, 1000, -Math.PI / 2, -Math.PI / 2 - k * 6.2832, true); x.fill(); x.strokeStyle = '#2a2018'; x.lineWidth = 5; x.beginPath(); x.moveTo(0, 399); x.lineTo(1536, 399); x.moveTo(768, 0); x.lineTo(768, 798); x.stroke(); for (const r of [250, 300]){ x.beginPath(); x.arc(768, 399, r, 0, 7); x.stroke(); } x.fillStyle = '#1c140e'; x.font = '700 330px "El Messiri"'; x.fillText(n.toLocaleString('ar-EG'), 768, 512); x.fillStyle = 'rgba(30,20,10,.5)'; for (let j = 0; j < 16; j++) x.fillRect((q * 97 + j * 211) % 1536, (q * 61 + j * 137) % 798, 3, 3 + (j * 7) % 26); x.shadowBlur = 22; }); F.uText.value = 1; return { on: 0, lit: on, tint: [0, 0, 0] }; }
       const ta = tints[i % N], tb = tints[(i + 1) % N], fl = 1 + .05 * Math.sin(t * 9) * Math.sin(t * 3.7);
-      if (now < first || !lit){ write('card' + film.key, () => { text(film.title, 390, '700 128px "El Messiri"', '#F6E9CC'); text(film.by, 505, '400 62px Amiri', '#D9DEEE'); }); F.uText.value = lit ? cover : 1; }
+      if (now < first || !lit){ write('card' + film.key + byline, () => { text(film.title, 390, '700 128px "El Messiri"', '#F6E9CC'); text(byline || film.by, 505, '400 62px Amiri', '#D9DEEE'); }); F.uText.value = lit ? cover : 1; }
       else { const l = lines.find(l => now >= l[0] && now < l[1]); if (l){ write(l[2], () => { const g = x.createLinearGradient(0, 480, 0, 798); g.addColorStop(0, 'rgba(6,8,20,0)'); g.addColorStop(.7, 'rgba(6,8,20,.76)'); x.shadowBlur = 0; x.fillStyle = g; x.fillRect(0, 480, 1536, 318); x.shadowBlur = 22; text(l[2], 706, '700 84px Amiri', '#FFF6E2'); }); F.uText.value = clamp(Math.min((now - l[0]) / .35, (l[1] - now) / .3)); } else F.uText.value = 0; }
       return { on: F.uOn.value * fl, lit: on, tint: [0, 1, 2].map(m => lerp(lerp(ta[0][m], ta[1][m], p), tb[0][m], mix)) };
     },
