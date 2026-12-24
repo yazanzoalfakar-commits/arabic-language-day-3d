@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <script>if(!location.hash){const l=document.createElement("link");l.rel="preload";l.as="image";l.crossOrigin="";l.href="museum/gate-sky.webp?v=20261224-1";document.head.append(l)}</script>
 <link rel="stylesheet" href="museum/pages.css?v=20261224-1">
-<link rel="stylesheet" href="museum/style.css?v=20261224-1">
+<link rel="stylesheet" href="museum/style.css?v=20261225-1">
 <style>.g-vr{pointer-events:auto;display:inline-flex;align-items:center;min-height:48px;margin:8px 6px 0;padding:0 22px;border:1px solid rgba(238,241,250,.55);border-radius:99px;color:#eef1fa;font:500 1rem "IBM Plex Sans Arabic",sans-serif;text-decoration:none;vertical-align:middle}.g-vr:hover,.g-vr:focus-visible{background:rgba(238,241,250,.14)}</style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }
@@ -78,16 +78,8 @@
 <button id="to-cine" class="cine-go"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5h16a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 4 5zm6 3.8v6.4l5.4-3.2z"/></svg><span>سينما الضاد</span></button>
 
 <section id="cine" aria-label="سينما الضاد" aria-hidden="true">
-  <div id="cine-yt"><div id="cine-yt-box"></div></div>
   <button id="cine-close" class="cine-back">العودة إلى القاعة</button>
   <div id="cine-films" role="group" aria-label="العروض الأخرى"></div>
-  <div id="cine-ring" aria-hidden="true"><span>٣</span></div>
-  <p id="cine-hint" aria-live="polite"></p>
-  <div class="cine-bar">
-    <button id="cine-play" class="arrow" aria-label="تشغيل"><svg class="c-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><svg class="c-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
-    <input id="cine-seek" type="range" min="0" max="1000" value="0" aria-label="موضع العرض" dir="ltr">
-    <span id="cine-time" dir="ltr"></span>
-  </div>
 </section>
 
 <nav class="stagebar" aria-label="التنقل بين الآثار">
@@ -156,7 +148,7 @@
 
 <script type="module">
 import { createStage } from './museum/stage.js?v=20261224-2';
-import { createCinema, FILMS } from './museum/cinema.js?v=20261225-1';
+import { FILMS } from './museum/cinema.js?v=20261225-1';
 import { ARTIFACTS, SCHOLARS, POETS, SCRIPTS } from './museum/exhibits.js?v=20261224-2';
 import { ERAS, ACH, QUIZ, DAD, WORDS, DOTS } from './museum/pages.js?v=20261224-5';
 
@@ -909,30 +901,31 @@ async function doSwitch(key, first=false){
 document.querySelectorAll('.sec').forEach(b=>b.addEventListener('click',()=>switchSection(b.dataset.sec)));
 
 /* ───────────── سينما الضاد: عروض لآثار من هذه القاعة ───────────── */
-let cineOpen = false; const cineUI = $('cine'), clockAr = s => toAr(Math.floor(s/60)) + ':' + toAr(String(Math.floor(s%60)).padStart(2,'0'));
-const cinema = createCinema({ stage, canvas: $('scene'), box: $('cine-yt-box'), base: new URL('./museum/cinema.js?v=20261225-1', location.href), reduced, onState: (s, d) => {
-  cineUI.dataset.state = s; $('cine-play').setAttribute('aria-label', s === 'play' ? 'إيقاف' : 'تشغيل');
-  if (s === 'wait'){ cineUI.classList.toggle('away', !d.looking); $('cine-ring').style.setProperty('--p', (d.p*100).toFixed(1) + '%'); $('cine-ring').firstElementChild.textContent = toAr(d.left); }
-  const h = { wait: d.looking ? (innerHeight > innerWidth * 1.3 ? 'انظر إلى الشاشة، وأدر الجوال لتكبر' : 'انظر إلى الشاشة، سيبدأ العرض') : 'اسحب لترجع إلى الشاشة', load: 'يتجهز العرض…', ready: 'يتجهز العرض…', play: d.silent ? 'اضغط على الشاشة ليشتغل الصوت' : '', tap: 'اضغط زر التشغيل ليبدأ العرض', fail: 'تعذّر فتح المقطع من يوتيوب. تأكد أن الشبكة لا تحجبه', pause: 'العرض متوقف. اضغط على الشاشة لتكمل', end: 'انتهى العرض. اضغط على الشاشة لتشاهده مرة أخرى' }[s] || '';
-  if ($('cine-hint').textContent !== h) $('cine-hint').textContent = h; } });
+// دور السينما نفسها التي في متحف النظارة (vr/)، تُفتح هنا داخل الصفحة
+let cineOpen = false, house = null; const cineUI = $('cine'), HOUSE = { 'موشح جادك الغيث': 'cine-muwashah', 'نونية ابن زيدون': 'cine-nuniyya', 'المعلقات': 'tent' };
+const houseReady = () => new Promise(ok => { const done = () => { removeEventListener('message', f); clearTimeout(t); ok(); }, t = setTimeout(done, 20000), f = e => { if (e.origin === location.origin && e.source === house?.contentWindow && e.data?.museum === 'ready') done(); }; addEventListener('message', f); });
+addEventListener('message', e => { if (e.origin !== location.origin || !house || e.source !== house.contentWindow) return; if (e.data?.museum === 'leave') closeCinema(); if (e.data?.museum === 'ready'){ const k = Object.keys(HOUSE).find(k => HOUSE[k] === e.data.key); listFilms(k); } });
 function listFilms(key){
   $('cine-films').innerHTML = Object.entries(FILMS).filter(([k]) => k !== key).map(([k, f]) => `<button data-k="${k}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><span>انتقل إلى ${f.title}</span></button>`).join('');
   $('cine-films').querySelectorAll('button').forEach(b => b.onclick = () => openCinema(b.dataset.k));
 }
 async function openCinema(key){
   if (secBusy) return; const film = FILMS[key]; if (!film) return; if (tour.on) stopTour(); if (panelOpen) closePanel(); setMenu(false);
-  secBusy = true; if (cineOpen) cinema.stop(); cinema.unlock(film);
-  try { await irisClose('سينما الضاد', film.title); const i = ITEMS.findIndex(a => a.short === key); if (i >= 0) stage.goTo(i, true); await Promise.all([cinema.open(film), pause(reduced ? 0 : 700)]); listFilms(key); cineOpen = true; document.body.classList.add('cinema'); cineUI.setAttribute('aria-hidden','false'); await irisOpen(); cinema.begin(); setTimeout(() => cinema.prepare(), 1500); $('cine-play').focus({preventScroll:true}); }
-  catch (e){ console.warn('cinema', e); cinema.close(); await irisOpen(); }
+  secBusy = true;
+  try {
+    await irisClose('سينما الضاد', film.title); const ready = houseReady();
+    if (house) house.contentWindow.postMessage({ museum: 'go', to: HOUSE[key] }, location.origin);
+    else { house = document.createElement('iframe'); house.id = 'cine-house'; house.title = film.title; house.allow = 'autoplay; fullscreen; xr-spatial-tracking; accelerometer; gyroscope'; house.src = 'vr/?in=museum#' + HOUSE[key]; cineUI.prepend(house); cineUI.setAttribute('aria-hidden','false'); document.body.classList.add('cinema'); }
+    const i = ITEMS.findIndex(a => a.short === key); if (i >= 0) stage.goTo(i, true); await ready; listFilms(key); cineOpen = true; stage.paused = true; await irisOpen(); house?.focus({preventScroll:true}); }
+  catch (e){ console.warn('cinema', e); cineOpen = false; dropHouse(); await irisOpen(); }
   finally { secBusy = false; }
 }
+function dropHouse(){ house?.remove(); house = null; document.body.classList.remove('cinema'); cineUI.setAttribute('aria-hidden','true'); stage.paused = false; }
 async function closeCinema(){
-  if (!cineOpen || secBusy) return; secBusy = true; cinema.stop(); await irisClose(secTitle('artifacts'), SEC_SUB.artifacts); cinema.close(); cineOpen = false; document.body.classList.remove('cinema'); cineUI.setAttribute('aria-hidden','true'); idle = 0; await irisOpen(); secBusy = false; $('to-cine').focus({preventScroll:true});
+  if (!cineOpen || secBusy) return; secBusy = true; stage.paused = false; await irisClose(secTitle('artifacts'), SEC_SUB.artifacts); dropHouse(); cineOpen = false; idle = 0; await irisOpen(); secBusy = false; $('to-cine').focus({preventScroll:true});
 }
 $('to-cine').onclick = () => { const k = FILMS[ITEMS[current].short] ? ITEMS[current].short : Object.keys(FILMS)[0]; openCinema(k); };
-$('cine-close').onclick = closeCinema; $('cine-play').onclick = () => cinema.toggle();
-$('cine-seek').oninput = e => cinema.seek(e.target.value / 1000 * cinema.length);
-setInterval(() => { if (!cineOpen) return; const t = cinema.time, n = cinema.length; $('cine-seek').value = t / n * 1000; $('cine-seek').style.setProperty('--v', (t / n * 100) + '%'); $('cine-time').textContent = clockAr(t) + ' / ' + clockAr(n); }, 250);
+$('cine-close').onclick = closeCinema;
 tourBtn.addEventListener('click', () => setMenu(false)); $('tour-menu').onclick = () => { setMenu(false); tourBtn.click(); };
 
 function goTo(i, open=false){ i = (i%N+N)%N; idle = 0; stage.goTo(i); if (open && !panelOpen) openPanel(i); }
@@ -958,7 +951,7 @@ function fillPanel(i){
   $('p-verse').innerHTML = a.verse + (a.verse.includes('<small>') ? '' : `<small>— ${a.by}</small>`);
   $('p-body').innerHTML = a.body.map(p=>`<p>${p}</p>`).join('');
   const inHall = { 'المتنبي': '', 'امرؤ القيس': '#imru', 'أبو نواس': '#nuwas', 'أحمد شوقي': '#shawqi' }[a.short]; if (inHall !== undefined) $('p-body').insertAdjacentHTML('beforeend', '<p><a class="hall-link" href="poets-hall/' + inHall + '">قف أمامه في قاعة الشعراء واسمعه يتحدث</a></p>');
-  if (FILMS[a.short]){ $('p-body').insertAdjacentHTML('beforeend', '<p><button class="hall-link" id="p-cine">شاهده في سينما الضاد</button></p>'); $('p-cine').onclick = () => openCinema(a.short); cinema.prepare(FILMS[a.short]); }
+  if (FILMS[a.short]){ $('p-body').insertAdjacentHTML('beforeend', '<p><button class="hall-link" id="p-cine">شاهده في سينما الضاد</button></p>'); $('p-cine').onclick = () => openCinema(a.short); }
   $('p-fact').textContent = a.fact;
   panel.scrollTop = 0; panel.classList.remove('turn'); void panel.offsetWidth; panel.classList.add('turn');
 }
@@ -972,7 +965,7 @@ $('close').onclick = closePanel;
 
 addEventListener('keydown', e=>{
   if (!entered) return;
-  if (cineOpen){ if (e.key==='Escape') closeCinema(); if (e.key===' ' && e.target.tagName!=='BUTTON'){ e.preventDefault(); cinema.toggle(); } return; }
+  if (cineOpen){ if (e.key==='Escape') closeCinema(); return; }
   if (document.body.classList.contains('menu')){ if (e.key==='Escape') setMenu(false); return; }
   if (tour.on && e.key==='Escape'){ stopTour(); return; }
   if (gamesOpen){ if (e.key==='Escape') closeGames(); return; }
@@ -993,7 +986,7 @@ menuBtn.onclick = () => setMenu(!document.body.classList.contains('menu'));
 function moveDot(){ const a = secs.querySelector('.sec[aria-selected="true"]'), d = $('navdot'); if (!a) return; const tall = getComputedStyle(secs).flexDirection === 'column'; d.style.transform = tall ? `translate(${a.offsetLeft + a.offsetWidth - 2}px,${a.offsetTop + a.offsetHeight / 2 - 4}px)` : `translate(${a.offsetLeft + a.offsetWidth / 2 - 4}px,${a.offsetTop + a.offsetHeight - 7}px)`; }
 new MutationObserver(moveDot).observe(secs, { subtree:true, attributes:true, attributeFilter:['aria-selected'] });
 // يتوقف المسرح حين تغطيه صفحة قراءة
-{ const o = new MutationObserver(() => { const on = erasOpen || quizOpen || thanksOpen || gamesOpen; document.body.classList.toggle('page', on); if (!secBusy) stage.paused = on; }); [erasEl, quizEl, thanksEl, gamesEl].forEach(e => o.observe(e, { attributes:true, attributeFilter:['class'] })); }
+{ const o = new MutationObserver(() => { const on = erasOpen || quizOpen || thanksOpen || gamesOpen; document.body.classList.toggle('page', on); if (!secBusy) stage.paused = on || cineOpen; }); [erasEl, quizEl, thanksEl, gamesEl].forEach(e => o.observe(e, { attributes:true, attributeFilter:['class'] })); }
 function measure(){
   const W = innerWidth, H = innerHeight, wide = W >= 900, r = panel.getBoundingClientRect();
   stage.setPad(wide ? { top: Math.min(96, H * .12), bottom: Math.min(150, H * .19), side: r.width, sheet: 0 } : { top: SECTION === 'artifacts' ? 128 : 74, bottom: document.querySelector('.stagebar').offsetHeight - 56, side: 0, sheet: r.height });

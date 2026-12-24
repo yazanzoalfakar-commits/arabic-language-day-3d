@@ -28,10 +28,11 @@ let menuG = null;
 const player = createPlayer({ renderer, scene, camera, canvas, audio, act, menu, over: () => menuG?.children });
 
 /* ───── الانتقال بين الأماكن ───── */
+// داخل صفحة المتحف: تُفتح دور السينما وحدها، وما عداها عودة إلى القاعة
+const inside = parent !== window && new URLSearchParams(location.search).get('in') === 'museum', tell = (m, x) => parent.postMessage({ museum: m, ...x }, location.origin);
+if (inside) addEventListener('message', e => { if (e.origin === location.origin && e.source === parent && e.data?.museum === 'go') travel(e.data.to); });
 let now = null, root = null, busy = false, key = '', entered = false, note = null;
 const api = { audio, player, renderer, scene, camera, travel, headset, small, near, read: it => { if (!renderer.xr.isPresenting) sheet(it.a); }, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, get xr(){ return renderer.xr.isPresenting; },
-  // يخرج من النظارة إلى نافذة المتصفح ثم يكمل
-  leaveXR(then){ const s = renderer.xr.getSession(); if (!s) return then(); s.addEventListener('end', () => setTimeout(then, 500), { once: true }); s.end(); },
   // الصور الثقيلة تُرسل إلى كرت الشاشة واحدة واحدة، لا دفعة واحدة
   upload(t){ return (queue = queue.then(async () => { renderer.initTexture(t); await pause(30); })); } };
 let queue = Promise.resolve();
@@ -45,13 +46,13 @@ async function open(k, from){
   g.visible = true; await renderer.compileAsync(g, camera, scene); return { place, g };
 }
 async function travel(k, opt = {}){
-  if (busy || !PLACES[k]) return; busy = true; const from = key; player.freeze(true); audio.whoosh(); sheet(null); closeMenu(); $('read').hidden = true; let slow = 0;
+  if (busy || !PLACES[k]) return; if (inside && !/^(cine|tent)/.test(k)) return tell('leave'); busy = true; const from = key; player.freeze(true); audio.whoosh(); sheet(null); closeMenu(); $('read').hidden = true; let slow = 0;
   try {
     const t0 = performance.now(); await player.fade(1); slow = setTimeout(() => { say('جارٍ فتح المكان…'); }, 700); audio.clear();
     if (now){ player.leave(); now.dispose?.(); free(root); now = root = null; renderer.renderLists.dispose(); }           // تُحرَّر القاعة السابقة قبل تحميل التالية
-    const { place, g } = await open(k, from); now = place; root = g; key = k; const s = opt.spawn || place.arrive?.(from) || place.spawn; player.enter(place, s); for (let i = 0; i < 3; i++) await frameDone();
+    const { place, g } = await open(k, from); now = place; root = g; key = k; size(); const s = opt.spawn || place.arrive?.(from) || place.spawn; player.enter(place, s); for (let i = 0; i < 3; i++) await frameDone();
     clearTimeout(slow); say(''); document.title = `${place.title} · متحف الضاد`; $('where').textContent = place.title; $('home').hidden = k === 'lobby' || k === 'gate'; document.body.dataset.place = k; history.replaceState(null, '', '#' + k);
-    if (entered) place.sounds?.(audio); place.after?.(api); player.freeze(!entered); busy = false; api.took = performance.now() - t0; await player.fade(0); place.shown?.(api);
+    if (entered) place.sounds?.(audio); place.after?.(api); player.freeze(!entered); busy = false; api.took = performance.now() - t0; await player.fade(0); place.shown?.(api); if (inside){ enter(); tell('ready', { key: k }); }
     for (const n of place.next || []) for (const f of (PLACES[n]?.().files || [])) grab(f + V).catch(() => {});        // ما قد يزوره بعدها يُنزَّل بهدوء، ولا يُرسل إلى كرت الشاشة
   } catch (e){ clearTimeout(slow); say(''); busy = false; console.error('تعذّر فتح المكان', k, e); fail('تعذّر فتح المكان. تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.'); if (from && from !== k && k !== 'lobby') return travel(from); player.freeze(false); player.fade(0); }
 }
@@ -78,7 +79,7 @@ function story(a, el, link){
   const e = a.src, fig = p => { if (!p.img) return; const f = el('figure', ''), i = document.createElement('img'), c = document.createElement('figcaption'); i.dataset.t = p.img; i.alt = p.cap || p.title; i.decoding = 'async'; if (p.photo) i.src = p.photo; c.textContent = p.cap || ''; if (p.img.startsWith('File:')){ const s = document.createElement('small'); s.textContent = 'الصورة: '; link(s, p); c.append(s); } f.append(i, c); };
   fig(a.pages[0]); el('h2', e.name); el('p', e.years, 'era'); el('p', e.lead, 'lead'); e.parts.forEach((p, i) => { el('h3', p.h); fig(a.pages[i + 1]); el('p', p.p); }); if (e.marks?.length){ el('h3', 'باختصار'); const u = el('ul', ''); for (const m of e.marks){ const l = document.createElement('li'); l.textContent = m; u.append(l); } } if (e.quote){ const v = el('p', '', 'verse'); v.innerHTML = `${e.quote}<small>${e.qby}</small>`; } if (e.fact) el('p', 'هل تعلم؟ ' + e.fact);
 }
-$('close').onclick = () => { sheet(null); canvas.focus({ preventScroll: true }); }; addEventListener('keydown', e => { if (e.key === 'Escape') sheet(null); });
+$('close').onclick = () => { sheet(null); canvas.focus({ preventScroll: true }); }; addEventListener('keydown', e => { if (e.key === 'Escape') inside ? tell('leave') : sheet(null); });
 
 /* ───── قائمة داخل النظارة: زرّا B و Y ───── */
 function closeMenu(){ if (menuG){ menuG.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); menuG.removeFromParent(); menuG = null; } }
@@ -91,7 +92,7 @@ function setSound(v){ audio.unlock(); audio.set(v); $('sound').setAttribute('ari
 $('sound').setAttribute('aria-pressed', audio.on); $('sound').onclick = () => setSound(!audio.on); $('home').onclick = () => { audio.unlock(); travel('lobby'); };
 
 /* ───── الدخول والجلسة ───── */
-function enter(){ if (entered) return; entered = true; audio.unlock(); $('start').hidden = true; $('bar').hidden = false; $('stick').hidden = !touch; player.freeze(busy); if (!busy) now?.sounds?.(audio); canvas.focus({ preventScroll: true }); }
+function enter(){ if (entered) return; entered = true; audio.unlock(); $('start').hidden = true; $('bar').hidden = inside; $('stick').hidden = !touch; player.freeze(busy); if (!busy) now?.sounds?.(audio); canvas.focus({ preventScroll: true }); }
 $('go').onclick = enter;
 async function startXR(){
   audio.unlock(); try {
@@ -105,7 +106,8 @@ $('go-vr').onclick = $('vr2').onclick = startXR;
 navigator.xr?.isSessionSupported?.('immersive-vr').then(ok => { $('go-vr').hidden = $('vr2').hidden = !ok; if (ok && headset) $('go').textContent = 'بلا نظارة'; }).catch(() => {});
 $('how').textContent = headset ? 'أشر إلى الأرض واضغط الزناد أو اقرص بإصبعيك لتنتقل. العصا اليسرى للمشي، واليمنى للالتفات.' : touch ? 'اسحب الشاشة لتلتفت، وامشِ بالدائرة، والمس الأرض لتصل إليها، والمس المعروض لتقرأ عنه.' : 'امشِ بالأسهم أو WASD، والتفت بسحب الماوس، واضغط على الأرض لتصل إليها، وعلى المعروض لتقرأ عنه.';
 
-function size(){ if (renderer.xr.isPresenting) return; renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < .8 ? 78 : 68; camera.updateProjectionMatrix(); }
+// wide: السينما تتسع لشاشتها كلها والجوال بالطول
+function size(){ if (renderer.xr.isPresenting) return; renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; const base = camera.aspect < .8 ? 78 : 68; camera.fov = now?.wide ? Math.min(106, Math.max(base, Math.atan(now.wide / camera.aspect) * 360 / Math.PI)) : base; camera.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 document.addEventListener('visibilitychange', () => { if (!renderer.xr.isPresenting) audio.pause(document.hidden); });
 

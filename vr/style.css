@@ -3,6 +3,7 @@
 html,body{margin:0;height:100%;background:#0b1030;color:#eef1fa;font:400 1rem/1.7 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
 #tube{position:fixed;inset:0;overflow:hidden;background:#000}
 #tube>div{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+#tube .clip{position:absolute;inset:0;overflow:hidden}
 #tube iframe{display:block;width:1280px;height:720px;border:0}
 canvas#scene{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 canvas.hit{cursor:pointer}
