@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { fonts, grab, free, setRenderer, setPx, time, label, small, V } from './kit.js';
 import { createPlayer } from './player.js';
 import { audio } from './sound.js';
-import { lead } from './exhibits.js';
+import { lead, photos } from './exhibits.js';
 import { hallPlace } from './places/hall.js';
+import { erasPlace } from './places/eras.js';
 import { gatePlace } from './places/gate.js';
 import { lobbyPlace } from './places/lobby.js';
 import { cinemaPlace } from './places/cinema.js';
@@ -14,7 +15,7 @@ import { gamesPlace } from './places/games.js';
 import { thanksPlace } from './places/thanks.js';
 
 const $ = id => document.getElementById(id), pause = ms => new Promise(r => setTimeout(r, ms));
-export const PLACES = { gate: gatePlace, lobby: lobbyPlace, cinema: cinemaPlace, tent: tentPlace, court: courtPlace, artifacts: () => hallPlace('artifacts'), scholars: () => hallPlace('scholars'), poets: () => hallPlace('poets'), scripts: () => hallPlace('scripts'), eras: () => hallPlace('eras'), achievements: () => hallPlace('achievements'), games: gamesPlace, thanks: thanksPlace };
+export const PLACES = { gate: gatePlace, lobby: lobbyPlace, cinema: cinemaPlace, tent: tentPlace, court: courtPlace, artifacts: () => hallPlace('artifacts'), scholars: () => hallPlace('scholars'), poets: () => hallPlace('poets'), scripts: () => hallPlace('scripts'), eras: erasPlace, achievements: () => hallPlace('achievements'), games: gamesPlace, thanks: thanksPlace };
 
 
 /* ───── العارض: بلا أنوار ولا ظلال ولا معالجة ألوان، فكل لون مخبوز ───── */
@@ -27,7 +28,7 @@ const player = createPlayer({ renderer, scene, camera, canvas, audio, act, menu,
 
 /* ───── الانتقال بين الأماكن ───── */
 let now = null, root = null, busy = false, key = '', entered = false, note = null;
-const api = { audio, player, renderer, scene, camera, travel, headset, small, near, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, get xr(){ return renderer.xr.isPresenting; },
+const api = { audio, player, renderer, scene, camera, travel, headset, small, near, read: it => { if (!renderer.xr.isPresenting) sheet(it.a); }, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, get xr(){ return renderer.xr.isPresenting; },
   // الصور الثقيلة تُرسل إلى كرت الشاشة واحدة واحدة، لا دفعة واحدة
   upload(t){ return (queue = queue.then(async () => { renderer.initTexture(t); await pause(30); })); } };
 let queue = Promise.resolve();
@@ -63,9 +64,16 @@ function act(a, hit){
 let close = null; function near(it){ if (it === close) return; close = it; const b = $('read'); b.hidden = !it || renderer.xr.isPresenting || !$('sheet').hidden; if (it) b.textContent = 'اقرأ عن: ' + it.a.short; }
 $('read').onclick = () => close && sheet(close.a);
 function sheet(a){
-  if (a?.all) a = { ...a.all, photo: a.pages[0].photo || a.photo, page: a.page || a.pages[0].page };
-  const s = $('sheet'); s.hidden = !a; $('read').hidden = !!a || !close || renderer.xr.isPresenting; if (!a) return; const im = $('s-img'); im.hidden = !a.photo; if (a.photo){ im.src = a.photo; im.alt = a.title; } const T = $('s-text'); T.textContent = ''; const el = (n, t, c) => { const e = document.createElement(n); if (c) e.className = c; e.textContent = t; T.append(e); return e; };
-  el('h2', a.title); el('p', `${a.era} · ${a.place}`, 'era'); { const v = el('p', '', 'verse'); v.innerHTML = a.verse || ''; } if (lead(a)) el('p', lead(a)); for (const p of a.body) el('p', p); if (a.fact) el('p', 'هل تعلم؟ ' + a.fact); const c = el('p', 'مصدر الصورة: '), l = document.createElement('a'); l.href = a.page || 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(a.img); l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'ويكيميديا كومنز'; c.append(l); s.scrollTop = 0; $('close').focus({ preventScroll: true });
+  const s = $('sheet'); s.hidden = !a; $('read').hidden = !!a || !close || renderer.xr.isPresenting; if (!a) return; const T = $('s-text'); T.textContent = ''; const el = (n, t, c) => { const e = document.createElement(n); if (c) e.className = c; e.textContent = t; T.append(e); return e; };
+  const link = (p, q) => { const l = document.createElement('a'); l.href = q.page || 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(q.img); l.target = '_blank'; l.rel = 'noopener'; l.textContent = q.by ? `${q.by} · ${q.lic}` : 'ويكيميديا كومنز'; p.append(l); };
+  s.classList.toggle('long', !!a.src); const im = $('s-img'); im.hidden = !a.photo || !!a.src; if (a.src){ story(a, el, link); photos(a.pages).then(() => { if (!s.hidden && T.dataset.k === a.short) for (const p of a.pages) for (const i of T.querySelectorAll('img')) if (i.dataset.t === p.img && p.photo && !i.src) i.src = p.photo; }).catch(() => {}); T.dataset.k = a.short; s.scrollTop = 0; $('close').focus({ preventScroll: true }); return; } T.dataset.k = '';
+  if (a.photo){ im.src = a.photo; im.alt = a.title; }
+  el('h2', a.title); el('p', `${a.era} · ${a.place}`, 'era'); { const v = el('p', '', 'verse'); v.innerHTML = a.verse || ''; } if (lead(a)) el('p', lead(a)); for (const p of a.body) el('p', p); if (a.fact) el('p', 'هل تعلم؟ ' + a.fact); link(el('p', 'مصدر الصورة: '), a); s.scrollTop = 0; $('close').focus({ preventScroll: true });
+}
+// صفحة القراءة للعصور والإنجازات: كل جزء معه صورته واسمها وصاحبها
+function story(a, el, link){
+  const e = a.src, fig = p => { if (!p.img) return; const f = el('figure', ''), i = document.createElement('img'), c = document.createElement('figcaption'); i.dataset.t = p.img; i.alt = p.cap || p.title; i.decoding = 'async'; if (p.photo) i.src = p.photo; c.textContent = p.cap || ''; if (p.img.startsWith('File:')){ const s = document.createElement('small'); s.textContent = 'الصورة: '; link(s, p); c.append(s); } f.append(i, c); };
+  fig(a.pages[0]); el('h2', e.name); el('p', e.years, 'era'); el('p', e.lead, 'lead'); e.parts.forEach((p, i) => { el('h3', p.h); fig(a.pages[i + 1]); el('p', p.p); }); if (e.marks?.length){ el('h3', 'باختصار'); const u = el('ul', ''); for (const m of e.marks){ const l = document.createElement('li'); l.textContent = m; u.append(l); } } if (e.quote){ const v = el('p', '', 'verse'); v.innerHTML = `${e.quote}<small>${e.qby}</small>`; } if (e.fact) el('p', 'هل تعلم؟ ' + e.fact);
 }
 $('close').onclick = () => { sheet(null); canvas.focus({ preventScroll: true }); }; addEventListener('keydown', e => { if (e.key === 'Escape') sheet(null); });
 

@@ -158,7 +158,7 @@
 import { createStage } from './museum/stage.js?v=20261224-1';
 import { createCinema, FILMS } from './museum/cinema.js?v=20261224-1';
 import { ARTIFACTS, SCHOLARS, POETS, SCRIPTS } from './museum/exhibits.js?v=20261224-1';
-import { ERAS, ACH, QUIZ, DAD, WORDS, DOTS } from './museum/pages.js?v=20261224-2';
+import { ERAS, ACH, QUIZ, DAD, WORDS, DOTS } from './museum/pages.js?v=20261224-5';
 
 /* ───────────── المؤثرات الصوتية: تسجيلات حقيقية (ملكية عامة) من ويكيميديا كومنز ─────────────
    صوت الزر: File:Dipswitch on off.ogg */
@@ -267,14 +267,18 @@ const eraPhotos = {}; let erasOpen = false, repKey = 'eras', eraPhotosReq = null
 function eraImgs(){
   if (eraPhotosReq) return eraPhotosReq;
   const titles=[...new Set([...ERAS,...ACH].flatMap(e=>[e.hero,...e.parts.map(p=>p.img).filter(Boolean)]))];
-  const chunks=[]; for(let k=0;k<titles.length;k+=45) chunks.push(titles.slice(k,k+45));
-  return eraPhotosReq = Promise.all(chunks.map(ch=>fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&iiurlwidth=1100&titles='+encodeURIComponent(ch.join('|')))
-    .then(r=>r.json()).then(j=>{ const norm={}; (j.query.normalized||[]).forEach(n=>norm[n.from]=n.to);
-      const pages=Object.values(j.query.pages); ch.forEach(t=>{ const ii=pages.find(p=>p.title===(norm[t]||t))?.imageinfo?.[0]; if(ii) eraPhotos[t]={src:ii.thumburl,page:ii.descriptionurl}; }); })))
+  for(const t of titles) if(!t.startsWith('File:')) eraPhotos[t]={src:t,page:''};
+  // الصور محفوظة مع الموقع في museum/photos، وما ليس فيها يُطلب من ويكيميديا كومنز
+  return eraPhotosReq = fetch('museum/photos/photos.json?v=1').then(r=>r.json()).catch(()=>({})).then(L=>{
+      for(const t of titles) if(L[t]) eraPhotos[t]={src:'museum/photos/'+L[t].src,page:L[t].page,by:`${L[t].by} · ${L[t].lic}`};
+      const need=titles.filter(t=>!eraPhotos[t]); if(!need.length) return;
+      return fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&iiurlwidth=1100&titles='+encodeURIComponent(need.slice(0,45).join('|')))
+        .then(r=>r.json()).then(j=>{ const norm={}; (j.query.normalized||[]).forEach(n=>norm[n.from]=n.to);
+          const pages=Object.values(j.query.pages); need.forEach(t=>{ const ii=pages.find(p=>p.title===(norm[t]||t))?.imageinfo?.[0]; if(ii) eraPhotos[t]={src:ii.thumburl,page:ii.descriptionurl}; }); }); })
     .catch(e=>{ eraPhotosReq=null; console.warn('report photos',e); });
 }
 function fig(t, cap, cls=''){ const ph=eraPhotos[t]||{};
-  return `<figure class="era-fig ${cls}"><img src="${ph.src||''}" data-t="${t.replace(/"/g,'&quot;')}" alt="${cap}" loading="lazy"><figcaption>${cap} · <a href="${ph.page||'https://commons.wikimedia.org'}" target="_blank" rel="noopener">ويكيميديا كومنز</a></figcaption></figure>`; }
+  return `<figure class="era-fig ${cls}"><img src="${ph.src||''}" data-t="${t.replace(/"/g,'&quot;')}" alt="${cap}" loading="lazy"><figcaption>${cap}${t.startsWith('File:')?` · <a href="${ph.page||'https://commons.wikimedia.org'}" target="_blank" rel="noopener">${ph.by||'ويكيميديا كومنز'}</a>`:''}</figcaption></figure>`; }
 function buildRepTabs(){
   const R = REPORTS[repKey];
   document.getElementById('eras-h').innerHTML = R.title; eraTabs.setAttribute('aria-label', R.aria); eraTabs.innerHTML='';
@@ -325,7 +329,7 @@ function showEra(i, focus=true){
   document.getElementById('era-nx').onclick=()=>showEra(i+1);
   erasEl.scrollTo({top:0, behavior:'auto'});
   if (focus) eraArt.focus({preventScroll:true});
-  eraImgs().then(()=>eraArt.querySelectorAll('img[data-t]').forEach(im=>{ const ph=eraPhotos[im.dataset.t]; if(ph && !im.getAttribute('src')){ im.src=ph.src; im.nextElementSibling.querySelector('a').href=ph.page; } }));
+  eraImgs().then(()=>eraArt.querySelectorAll('img[data-t]').forEach(im=>{ const ph=eraPhotos[im.dataset.t]; if(ph && !im.getAttribute('src')){ im.src=ph.src; const l=im.nextElementSibling.querySelector('a'); if(l){ l.href=ph.page; if(ph.by) l.textContent=ph.by; } } }));
 }
 function openEras(key='eras'){
   SFX.play('open');

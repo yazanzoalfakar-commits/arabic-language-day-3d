@@ -1,6 +1,6 @@
 // مجلس الألعاب: أربع شاشات، على كل شاشة لعبة، يُختار الجواب بالإشارة أو باللمس. الأسئلة هي أسئلة الموقع نفسها في museum/pages.js
 import * as THREE from 'three';
-import { QUIZ, DAD, WORDS, DOTS } from '../../museum/pages.js?v=20261224-2';
+import { QUIZ, DAD, WORDS, DOTS } from '../../museum/pages.js?v=20261224-5';
 import { baked, portal, glows, dust, small, wrap, TAU } from '../kit.js';
 import { exitGate } from './hall.js';
 

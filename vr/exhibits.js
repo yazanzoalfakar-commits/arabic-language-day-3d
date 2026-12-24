@@ -2,10 +2,12 @@
 import * as THREE from 'three';
 import { TAU, canvas, wrap, fit, flat, lerp, clamp } from './kit.js';
 
-/* ───── صور ويكيميديا كومنز، بنفس طريقة الموقع: طلب واحد لكل قاعة ───── */
-const asked = new Map();
-export function photos(list){
-  const need = list.filter(a => !a.page && a.img); if (!need.length) return Promise.resolve();
+/* ───── الصور: نسختها المحفوظة مع الموقع أولًا (museum/photos)، وما ليس فيها يُطلب من ويكيميديا كومنز ───── */
+const asked = new Map(), HERE = '../museum/photos/'; let saved = null;
+const local = () => saved ||= fetch(HERE + 'photos.json?v=1').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { saved = null; console.warn('الصور المحفوظة', e.message); return {}; });
+export async function photos(list){
+  const L = await local(); for (const a of list) if (a.img && !a.photo){ const q = L[a.img]; if (q){ a.photo = HERE + q.src; a.page = q.page; a.by = q.by; a.lic = q.lic; } else if (!a.img.startsWith('File:')) a.photo = '../' + a.img; }
+  const need = list.filter(a => !a.photo && a.img); if (!need.length) return;
   const key = need[0].img; if (asked.has(key)) return asked.get(key);
   const p = fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&iiurlwidth=900&titles=' + encodeURIComponent(need.map(a => a.img).join('|'))).then(r => r.json()).then(j => {
     const norm = Object.fromEntries((j.query.normalized || []).map(n => [n.from, n.to])), by = Object.fromEntries(Object.values(j.query.pages).map(p => [p.title, p.imageinfo?.[0]]));

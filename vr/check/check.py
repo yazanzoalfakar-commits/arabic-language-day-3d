@@ -6,7 +6,7 @@ import sys, json
 MAX_TRI, MAX_CALLS = 300000, 150
 WANT = {'gate': 0, 'lobby': 0, 'artifacts': 20, 'scholars': 13, 'poets': 13, 'scripts': 9, 'eras': 8, 'achievements': 8, 'cinema': 0, 'tent': 0, 'games': 0, 'thanks': 0, 'court': 4}
 JS_PLACE = '''async () => {
-  const M = museum, P = M.player, pl = M.place, r = { exhibits: pl.pieces ? pl.pieces.items.length : pl.stations ? pl.stations.length : 0, loaded: pl.pieces ? pl.pieces.items.filter(i => i.loaded).length : null, tri: 0, calls: 0, doors: (pl.doors || []).length, lights: 0, boards: null, crossed: 0, tries: 0, far: 0 };
+  const M = museum, P = M.player, pl = M.place, r = { exhibits: pl.pieces ? pl.pieces.items.length : pl.stations ? pl.stations.length : pl.items ? pl.items.length : 0, loaded: pl.pieces ? pl.pieces.items.filter(i => i.loaded).length : null, tri: 0, calls: 0, doors: (pl.doors || []).length, lights: 0, boards: null, crossed: 0, tries: 0, far: 0 };
   M.root.traverse(o => { if (o.isLight && o.visible) r.lights++; });
   const frame = () => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q))), s = pl.spawn, ok = (x, z) => pl.walk(x, z) !== null, spots = [[s.x, s.z]]; let seed = 7; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (let i = 0; i < 4000 && spots.length < 5; i++){ const x = (R() * 2 - 1) * 9, z = (R() * 2 - 1) * (M.key === 'gate' ? 28 : 10); if (ok(x, z) && spots.every(p => Math.hypot(p[0] - x, p[1] - z) > 2.2) && (pl.doors || []).every(d => { const g = d.position; return Math.hypot(g.x - x, g.z - z) > 1.9; })) spots.push([x, z]); }
@@ -14,6 +14,7 @@ JS_PLACE = '''async () => {
   // محاولة العبور: من كل موقف، في ٢٤ اتجاهًا، خطوات صغيرة كثيرة. بلا فتح الأبواب
   for (const [x, z] of spots) for (let k = 0; k < 24; k++){ P.enter(pl, { x, z, yaw: 0 }); const a = k * Math.PI / 12; for (let i = 0; i < 500; i++) P.move(Math.sin(a) * .06, Math.cos(a) * .06); P.headWorld(); r.tries++; r.far = Math.max(r.far, Math.hypot(P.head.x, P.head.z)); if (!ok(P.head.x, P.head.z)) r.crossed++; }
   if (pl.pieces){ let fit = 0; for (const it of pl.pieces.items){ pl.pieces.show(it); for (let i = 0; i < 12; i++) pl.pieces.update(.1, P.head); if (pl.pieces.complete && pl.pieces.shown === it) fit++; } r.boards = fit; }
+  if (pl.complete) r.boards = pl.complete();
   P.enter(pl, s); return r; }'''
 def flat(pg, base):
     out = {}; pg.goto(base + '/vr/#gate'); pg.wait_for_function('window.museum && museum.key && !museum.busy', timeout=180000); pg.evaluate('museum.enter()'); first = None
@@ -21,7 +22,7 @@ def flat(pg, base):
         if k != 'gate': pg.evaluate('k => museum.travel(k)', k); pg.wait_for_function('k => museum.key === k && !museum.busy', arg=k, timeout=180000)
         pg.evaluate('museum.player.freeze(true)'); pg.wait_for_timeout(1500)
         if WANT[k] and k != 'court':
-            try: pg.wait_for_function('museum.place.pieces.items.every(i => i.loaded)', timeout=60000)
+            try: pg.wait_for_function('(museum.place.pieces || museum.place).items.every(i => i.loaded)', timeout=60000)
             except Exception: pass
         out[k] = pg.evaluate(JS_PLACE); out[k]['memory'] = pg.evaluate('({...museum.renderer.info.memory})')
     pg.evaluate('museum.travel("lobby")'); pg.wait_for_function('museum.key === "lobby" && !museum.busy', timeout=180000); pg.wait_for_timeout(500); out['again'] = pg.evaluate('({...museum.renderer.info.memory})'); return out
