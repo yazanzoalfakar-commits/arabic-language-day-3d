@@ -32,7 +32,7 @@ export function createPlayer({ renderer, scene, camera, canvas, audio, act, menu
     if (path) path.push(p.clone());
     for (let i = 0; i < n; i++){ px = p.x; py = p.y; pz = p.z; p.addScaledVector(v, dt); if (arc) v.y -= 9.8 * dt; if (path && i % 2) path.push(p.clone()); const y = ground(p.x, p.z), low = y === null ? place?.base?.(p.x, p.z) ?? rig.position.y - 3 : y; if (p.y <= low){ if (y !== null && py > y - .4){ const k = clamp((py - y) / Math.max(1e-4, py - p.y)); g = new THREE.Vector3(lerp(px, p.x, k), y, lerp(pz, p.z, k)); if (ground(g.x, g.z) === null || !clear(g.x, g.z)) g = null; } break; } }
     const gd = g ? g.distanceTo(o) : Infinity; // القوس يهبط قبل الجدار، فإن أصاب الشعاع المستقيم معروضًا أو بابًا فهو المقصود
-    if (a && (arc ? open(o, d, hit.distance - .4) : hit.distance < gd + .3)) return { act: a, point: hit.point, dist: hit.distance, uv: hit.uv, id: hit.instanceId }; return g ? { ground: g, dist: gd } : null;
+    if (a && (arc ? open(o, d, hit.distance - .4) : hit.distance < gd + .3)) return { act: a, point: hit.point, dist: hit.distance, uv: hit.uv, id: hit.instanceId, object: hit.object }; return g ? { ground: g, dist: gd } : null;
   }
   const O = new THREE.Vector3(), D = new THREE.Vector3();
   function aim(h){ O.setFromMatrixPosition(h.c.matrixWorld); D.set(0, 0, -1).transformDirection(h.c.matrixWorld); const free = h.src && h.src.targetRayMode !== 'tracked-pointer'; h.path = free ? null : []; h.hit = trace(O, D, !free, h.path); return h.hit; }
@@ -86,7 +86,7 @@ export function createPlayer({ renderer, scene, camera, canvas, audio, act, menu
     if (!seat && !frozen){ const d = Math.hypot(head.x - foot.x, head.z - foot.z); if (d > (xr() ? .62 : .72)){ if (d < 2.5) audio.step(place.surface?.(head.x, head.z)); foot.copy(head); } }
     // المؤشرات
     let t = null; if (xr() && !frozen){ dot.visible = false; for (const h of hands){ const on = h.src && h.src.targetRayMode === 'tracked-pointer' && h.c.visible; h.l.visible = !!on; if (!on) continue; aim(h); draw(h); if (h.hit && (!t || h.hit.act)) t = h.hit; } } else { for (const h of hands) h.l.visible = false; if (!frozen && !drag?.moved) t = hover; }
-    ring.visible = !!t?.ground && !seat; if (t?.ground){ ring.position.copy(t.ground); ring.position.y += .015; } dot.visible = xr() && !!t?.act; if (t?.act){ dot.position.copy(t.point); dot.scale.setScalar(clamp(t.dist * .45, 1, 4)); } hoverOn(t?.act); api.pointing = t?.act || null;
+    ring.visible = !!t?.ground && !seat; if (t?.ground){ ring.position.copy(t.ground); ring.position.y += .015; } dot.visible = xr() && !!t?.act; if (t?.act){ dot.position.copy(t.point); dot.scale.setScalar(clamp(t.dist * .45, 1, 4)); } hoverOn(t?.act); api.pointing = t?.act || null; api.aimed = t?.act ? t : null;
     camera.getWorldDirection(dir); audio.listen(head, dir, tmp.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(Q)));
   }
   function draw(h){ const P = h.path, a = h.l.geometry.attributes.position, end = h.hit?.act ? h.hit.point : h.hit?.ground || null; if (!P?.length){ h.l.visible = false; return; } if (h.hit?.act) for (let j = 0; j < SEG; j++) set(a, j, tmp.copy(O).lerp(end, j / (SEG - 1))); else for (let j = 0; j < SEG; j++){ const k = j / (SEG - 1) * (P.length - 1), i = Math.min(P.length - 2, k | 0); set(a, j, P.length > 1 ? tmp.copy(P[Math.max(0, i)]).lerp(P[i + 1], k - i) : P[0]); } a.needsUpdate = true; h.l.material.opacity = h.hit ? .6 : .22; }

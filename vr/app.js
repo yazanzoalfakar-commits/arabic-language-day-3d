@@ -10,9 +10,11 @@ import { lobbyPlace } from './places/lobby.js';
 import { cinemaPlace } from './places/cinema.js';
 import { tentPlace } from './places/tent.js';
 import { courtPlace } from './places/court.js';
+import { gamesPlace } from './places/games.js';
+import { thanksPlace } from './places/thanks.js';
 
 const $ = id => document.getElementById(id), pause = ms => new Promise(r => setTimeout(r, ms));
-export const PLACES = { gate: gatePlace, lobby: lobbyPlace, cinema: cinemaPlace, tent: tentPlace, court: courtPlace, artifacts: () => hallPlace('artifacts'), scholars: () => hallPlace('scholars'), poets: () => hallPlace('poets'), scripts: () => hallPlace('scripts') };
+export const PLACES = { gate: gatePlace, lobby: lobbyPlace, cinema: cinemaPlace, tent: tentPlace, court: courtPlace, artifacts: () => hallPlace('artifacts'), scholars: () => hallPlace('scholars'), poets: () => hallPlace('poets'), scripts: () => hallPlace('scripts'), eras: () => hallPlace('eras'), achievements: () => hallPlace('achievements'), games: gamesPlace, thanks: thanksPlace };
 
 
 /* ───── العارض: بلا أنوار ولا ظلال ولا معالجة ألوان، فكل لون مخبوز ───── */
@@ -61,6 +63,7 @@ function act(a, hit){
 let close = null; function near(it){ if (it === close) return; close = it; const b = $('read'); b.hidden = !it || renderer.xr.isPresenting || !$('sheet').hidden; if (it) b.textContent = 'اقرأ عن: ' + it.a.short; }
 $('read').onclick = () => close && sheet(close.a);
 function sheet(a){
+  if (a?.all) a = { ...a.all, photo: a.pages[0].photo || a.photo, page: a.page || a.pages[0].page };
   const s = $('sheet'); s.hidden = !a; $('read').hidden = !!a || !close || renderer.xr.isPresenting; if (!a) return; const im = $('s-img'); im.hidden = !a.photo; if (a.photo){ im.src = a.photo; im.alt = a.title; } const T = $('s-text'); T.textContent = ''; const el = (n, t, c) => { const e = document.createElement(n); if (c) e.className = c; e.textContent = t; T.append(e); return e; };
   el('h2', a.title); el('p', `${a.era} · ${a.place}`, 'era'); { const v = el('p', '', 'verse'); v.innerHTML = a.verse || ''; } if (lead(a)) el('p', lead(a)); for (const p of a.body) el('p', p); if (a.fact) el('p', 'هل تعلم؟ ' + a.fact); const c = el('p', 'مصدر الصورة: '), l = document.createElement('a'); l.href = a.page || 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(a.img); l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'ويكيميديا كومنز'; c.append(l); s.scrollTop = 0; $('close').focus({ preventScroll: true });
 }
@@ -95,6 +98,9 @@ function size(){ if (renderer.xr.isPresenting) return; renderer.setPixelRatio(ra
 addEventListener('resize', size); size();
 document.addEventListener('visibilitychange', () => { if (!renderer.xr.isPresenting) audio.pause(document.hidden); });
 
+/* ───── أزرار المكان على الشاشة، لمن يزور بلا نظارة ───── */
+let hudKey = '', hudN = 0; function hud(L){ const k = L.map(b => b[0]).join('|'); if (k === hudKey) return; hudKey = k; const H = $('hud'); H.hidden = !L.length; H.replaceChildren(...L.map(([t], i) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { audio.unlock(); audio.click(); now?.hud?.()[i]?.[1](); }; return b; })); }
+
 /* ───── الحلقة ───── */
 const clock = new THREE.Clock(); let avg = 1 / 60, n = 0, doorArmed = 0; export const stats = { calls: 0, triangles: 0, points: 0 };
 function frame(){
@@ -102,6 +108,7 @@ function frame(){
   player.update(dt); if (now && !busy){ now.update?.(dt, time.value, player, api);
     // المشي نحو الباب يفتحه: لا حاجة إلى زر
     if (entered && !player.frozen){ let d = 9; for (const g of now.doors || []){ const p = g.getWorldPosition(v3), q = Math.hypot(player.head.x - p.x, player.head.z - p.z); if (q < d) d = q; if (doorArmed && q < (g.userData.near || .95)){ doorArmed = 0; travel(g.userData.to); break; } } if (d > 1.35) doorArmed = 1; } } else doorArmed = 0;
+  if (++hudN % 12 === 0) hud(!xr && entered && !busy ? now?.hud?.() || [] : []);
   renderer.render(scene, camera); stats.calls = renderer.info.render.calls; stats.triangles = renderer.info.render.triangles; stats.points = renderer.info.render.points; if (waiting.length){ waiting.forEach(r => r()); waiting = []; }
   if (!xr && entered && !busy && dt < .049){ avg += (raw - avg) * .03; if (++n > 120 && avg > 1 / 32 && ratio > 1){ ratio = Math.max(1, ratio - .25); size(); n = 0; avg = 1 / 60; } }
 }

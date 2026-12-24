@@ -1,18 +1,18 @@
-// البهو: ثمانية أبواب حول نافورة الضاد
+// البهو: اثنا عشر بابًا حول نافورة الضاد
 import * as THREE from 'three';
 import { baked, gloss, glows, dust, portal, sky, flat, small, TAU, time } from '../kit.js';
 
-const N = 8, STEP = TAU / N, R = 8.4, WALK = 7.35;
+const N = 12, STEP = TAU / N, R = 10.4, WALK = 9.35;
 // الترتيب من باب الدخول يمينًا. angle: رقم القوس
 export const DOORS = [
-  { i: 0, to: 'gate', title: 'باب الضاد', sub: 'الخروج إلى الصحراء', tint: '#7f9ae8' }, { i: 1, to: 'artifacts', title: 'آثار اللغة', sub: 'عشرون أثرًا' }, { i: 2, to: 'scholars', title: 'علماء اللغة', sub: 'ثلاثة عشر عالمًا' }, { i: 3, to: 'cinema', title: 'سينما الضاد', sub: 'موشح جادك الغيث', tint: '#ff8a5c' },
-  { i: 4, to: 'court', title: 'ساحة الشعراء', sub: 'أربعة شعراء يحدثونك', tint: '#ff9f6b' }, { i: 5, to: 'tent', title: 'خيمة عنترة', sub: 'مطلع المعلقة', tint: '#ff9a3c' }, { i: 6, to: 'poets', title: 'الشعراء', sub: 'ثلاثة عشر شاعرًا' }, { i: 7, to: 'scripts', title: 'الخط العربي', sub: 'تسعة خطوط', tint: '#ffe2b8' } ];
+  { i: 0, to: 'gate', title: 'باب الضاد', sub: 'الخروج إلى الصحراء', tint: '#7f9ae8' }, { i: 1, to: 'artifacts', title: 'آثار اللغة', sub: 'عشرون أثرًا' }, { i: 2, to: 'scholars', title: 'علماء اللغة', sub: 'ثلاثة عشر عالمًا' }, { i: 3, to: 'poets', title: 'الشعراء', sub: 'ثلاثة عشر شاعرًا' }, { i: 4, to: 'scripts', title: 'الخط العربي', sub: 'تسعة خطوط', tint: '#ffe2b8' }, { i: 5, to: 'cinema', title: 'سينما الضاد', sub: 'الموشح والنونية', tint: '#ff8a5c' },
+  { i: 6, to: 'court', title: 'ساحة الشعراء', sub: 'أربعة شعراء يحدثونك', tint: '#ff9f6b' }, { i: 7, to: 'tent', title: 'خيمة عنترة', sub: 'إلقاء المعلقة', tint: '#ff9a3c' }, { i: 8, to: 'eras', title: 'عبر العصور', sub: 'ثمانية عصور', tint: '#8fa8ff' }, { i: 9, to: 'achievements', title: 'الإنجازات', sub: 'المرصد والعلوم', tint: '#6fd0d8' }, { i: 10, to: 'games', title: 'مجلس الألعاب', sub: 'المسابقة وثلاث ألعاب', tint: '#ff8f6f' }, { i: 11, to: 'thanks', title: 'شكر وتقدير', sub: 'أهل المتحف', tint: '#c9b6ff' } ];
 // القوس رقم i يدور -i*STEP حول المحور، كما في بلندر
 const at = (i, r) => ({ x: Math.sin(i * STEP) * r, z: -Math.cos(i * STEP) * r, yaw: -i * STEP });
 export function lobbyPlace(){
-  return { key: 'lobby', title: 'بهو المتحف', next: ['scripts', 'artifacts'], files: ['assets/lobby.glb', 'assets/lobby-bays.webp', 'assets/lobby-dome.webp', 'assets/lobby-center.webp'], spawn: { x: 0, z: -5.4, yaw: Math.PI },
+  return { key: 'lobby', title: 'بهو المتحف', next: ['scripts', 'artifacts'], files: ['assets/lobby.glb', 'assets/lobby-bays.webp', 'assets/lobby-dome.webp', 'assets/lobby-center.webp'], spawn: { x: 0, z: -6.4, yaw: Math.PI },
     // يعود الزائر أمام الباب الذي خرج منه، ووجهه إلى وسط البهو
-    arrive(from){ const d = DOORS.find(d => d.to === from); if (!d) return this.spawn; const p = at(d.i, 5.7); return { x: p.x, z: p.z, yaw: p.yaw + Math.PI }; },
+    arrive(from){ const d = DOORS.find(d => d.to === from); if (!d) return this.spawn; const p = at(d.i, 7.7); return { x: p.x, z: p.z, yaw: p.yaw + Math.PI }; },
     walk(x, z){ const d = Math.hypot(x, z); return d < WALK && d > 1.72 ? 0 : null; }, base: () => 0, surface: () => 'marble',
     // النافورة في الوسط: يُقفز من حولها إلى الجهة الأخرى
     hop: (h, x, z) => Math.hypot(x, z) < WALK && Math.hypot(h.x, h.z) < WALK,
@@ -23,11 +23,11 @@ export function lobbyPlace(){
       root.add(sky({ stops: [[0, '#1a2350'], [.5, '#101b52'], [1, '#070d2c']], stars: 1 }));
       this.doors = DOORS.map(d => { const g = portal({ ...d, w: 2.3, h: 3.4, arch: false }), p = at(d.i, R + .4); g.position.set(p.x, 0, p.z); g.rotation.y = p.yaw; g.userData.near = 1.75; const pl = g.userData.plate; pl.position.set(0, 3.86, .62); pl.scale.setScalar(1.12); root.add(g); return g; });
       const L = []; for (let i = 0; i < N; i++) for (const s of [-1, 1]){ const a = -i * STEP, x = s * 1.68, z = -(R - .34); L.push([x * Math.cos(a) + z * Math.sin(a), 2.42, -x * Math.sin(a) + z * Math.cos(a), 1]); } root.add(glows(L, { size: .62, power: .5 }));
-      root.add(glows([[0, 2.62, 0, 1]], { color: '#c9d6ff', size: 1.1, power: .35 }), dust(small ? 60 : 130, 7, 5, { power: .5 }));
+      root.add(glows([[0, 2.62, 0, 1]], { color: '#c9d6ff', size: 1.1, power: .35 }), dust(small ? 60 : 140, 9, 5.4, { power: .5 }));
       root.add(jets());
     },
     targets(){ return this.doorMeshes; },
-    sounds(A){ A.bed({ freq: 230, gain: .025, rate: .06 }); A.hum([110, 164.8, 220], .009); A.bed({ freq: 1700, q: .6, gain: .16, rate: .7, sway: .2, pos: [0, .5, 0], ref: 1.2 }); A.drops([.5, .5, .4]); for (const i of [1, 4, 6]){ const p = at(i, 8); A.crackle([p.x, 2.4, p.z], .06); } }
+    sounds(A){ A.bed({ freq: 230, gain: .025, rate: .06 }); A.hum([110, 164.8, 220], .009); A.bed({ freq: 1700, q: .6, gain: .16, rate: .7, sway: .2, pos: [0, .5, 0], ref: 1.2 }); A.drops([.5, .5, .4]); for (const i of [1, 5, 9]){ const p = at(i, 10); A.crackle([p.x, 2.4, p.z], .06); } }
   };
 }
 // ثماني نوافير رفيعة من حافة الحوض

@@ -29,3 +29,6 @@ button:disabled{opacity:.6;cursor:default}
 #sheet .verse small{display:block;font:400 1rem/1.7 "IBM Plex Sans Arabic",sans-serif;color:#c9d1ea}
 #close{position:absolute;top:14px;right:20px;min-height:44px}
 @media (max-width:700px){#sheet{inset:auto 0 0;width:auto;height:66vh;border-radius:18px 18px 0 0}}
+#hud{position:fixed;inset:auto 0 max(24px,env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;flex-wrap:wrap;pointer-events:none}
+#hud button{pointer-events:auto;background:#eef1fae6}
+#hud:not([hidden])~#read,#hud:not([hidden])+#read{bottom:92px}
