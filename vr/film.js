@@ -1,7 +1,7 @@
 // عارض السينما: فيديو من ملفاتنا على الشاشة المنحنية، بصوته ولون ضوئه. يعمل بالطريقة نفسها على الجوال والكمبيوتر وداخل النظارة، وينعكس في الحوض والمرايا.
 // لتركيب فيلم: bash work/reel.sh <muwashah|nuniyya|antarah> <ملف الفيديو>، ثم video: true في FILMS داخل museum/cinema.js. وما دام false تعرض الشاشة «قريبًا». ولصاحب المتحف أن يضع مكانه فيديو من جهاز العرض برابط التجهيز vr/?change (own.js)، فيبقى في الجهاز ولا يُرفع.
 import * as THREE from 'three';
-import { FILMS } from '../museum/cinema.js?v=20261225-3';
+import { FILMS } from '../museum/cinema.js?v=20261225-4';
 import { V, clamp, lerp, ease, grab } from './kit.js';
 import { pick, recall, forget } from './own.js';
 
@@ -18,7 +18,7 @@ export function projector({ api, setup = false, aspect: A, places, label = () =>
     fragmentShader: `varying vec2 q; uniform sampler2D tI, tC; uniform vec3 uA; uniform float K, uOn, uText;
       void main(){ vec3 c = texture2D(tI, vec2(uA.x + (q.x - .5) * uA.z, 1. - uA.y + (q.y - .5) * uA.z * K)).rgb; vec2 v = q - .5; c *= 1. - dot(v, v) * .22; c = c * uOn + vec3(.028, .03, .045) * (1. - uOn); vec4 w = texture2D(tC, q); gl_FragColor = vec4(c * (1. - w.a * uText) + w.rgb * uText, 1.); }` });
   // idle: الستارة مغلقة. card: العنوان. play، pause، end. soon: لا فيلم بعد. fail: تعذّر الملف
-  let film = null, el = null, vt = null, node = null, an = null, wave = null, state = 'idle', run = 0, on = 0, cover = 1, pic = null, dead = false, id = 0, shown = null, tick = 0, own = null, hint = '', asking = false;
+  let film = null, el = null, vt = null, node = null, an = null, wave = null, state = 'idle', run = 0, on = 0, cover = 1, pic = null, dead = false, id = 0, shown = null, tick = 0, own = null, hint = '', asking = false, byline = '';
   const tint = [0, 0, 0], goal = [0, 0, 0];
   const src = () => own?.url || (film?.src ? film.src + V : null);
   const set = s => { state = s; label(name()); };
@@ -58,11 +58,13 @@ export function projector({ api, setup = false, aspect: A, places, label = () =>
   function pause(){ if (state === 'play' || state === 'card'){ el?.pause(); set('pause'); } }
   // عند الخروج: تُغلق الستارة ويعود الفيلم إلى أوله. فتح منتقي الملفات ليس خروجًا
   function reset(){ if (!film || asking || state === 'idle') return; stop(); use(pic.t); fill(pic.ratio); hint = ''; run = 0; set('idle'); }
-  return { material, load, play, pause, reset, get film(){ return film; }, get el(){ return el; }, get state(){ return state; }, get lit(){ return state === 'card' || state === 'play' || state === 'pause' || state === 'soon'; },
+  return { material, load, play, pause, reset, get film(){ return film; }, get el(){ return el; }, get state(){ return state; }, set by(v){ byline = v; }, get lit(){ return state === 'card' || state === 'play' || state === 'pause' || state === 'soon'; },
     // ما يُكتب للزائر تحت الشاشة
     get label(){ return { idle: src() ? 'المس الشاشة ليبدأ العرض' : setup ? 'المس الستارة واختر الفيديو من جهازك' : 'المس الستارة', pause: 'المس الشاشة لتكمل', end: 'المس الشاشة ليُعاد العرض', soon: asking ? '' : setup ? 'اختر الفيديو من جهازك' : SOON, fail: 'تعذّر الفيلم. المس الشاشة لتعيد المحاولة' }[state] || ''; }, get button(){ return name(); }, get ready(){ return !!src(); }, get own(){ return !!own; }, choose, async drop(){ reset(); await forget(film.key); own = null; set('idle'); },
     toggle(){ state === 'play' || state === 'card' ? pause() : state === 'soon' && (asking || api.xr || !setup) ? asking || set('idle') : play(); },
     level(){ if (!an || el.paused) return 0; an.getFloatTimeDomainData(wave); let s = 0; for (let i = 0; i < 512; i += 2) s += wave[i] * wave[i]; return Math.min(1, Math.sqrt(s / 256) * 4.2); },
+    // صورة العنوان ساكنة، حين يكون العرض لمقطع يوتيوب ولم يبدأ بعد
+    still(k){ use(pic.t); fill(pic.ratio); F.uOn.value = k; F.uText.value = 1; },
     // يعود بقوة الشاشة ولون ضوئها، ليضيء بها المكان
     update(dt, t){
       F.t.value = t; if (!film) return { on: 0, lit: 0, tint }; const a = dt => 1 - Math.exp(-dt);
@@ -70,7 +72,7 @@ export function projector({ api, setup = false, aspect: A, places, label = () =>
       const video = el && el.readyState >= 2 && el.videoWidth && run >= TITLE && state !== 'end' && state !== 'card' && (!own || el.currentTime >= HOLD); if (video && F.tI.value !== vt){ use(vt); fill(el.videoWidth / el.videoHeight, own?.crop); cover = 1; } else if (!video && state !== 'pause' && F.tI.value !== pic.t){ use(pic.t); fill(pic.ratio); goal.splice(0, 3, ...pic.tint); }
       if (video && state === 'play' && (tick += dt) > .25){ tick = 0; sample(el); }
       cover = clamp(cover + (video ? -dt / 1.1 : dt / .8)); on += ({ card: .30, play: 1, pause: .5, soon: .42 }[state] || 0) ? (({ card: .30, play: video ? 1 : .30, pause: .5, soon: .42 })[state] - on) * a(dt * 1.8) : -on * a(dt * 1.4); for (let k = 0; k < 3; k++) tint[k] += (goal[k] - tint[k]) * a(dt * 5);
-      write(film.title, state === 'soon' ? hint || SOON : film.by); F.uText.value = ease(cover); F.uOn.value = on; return { on, lit: on, tint };
+      write(film.title, state === 'soon' ? hint || SOON : byline || film.by); F.uText.value = ease(cover); F.uOn.value = on; return { on, lit: on, tint };
     },
     dispose(){ dead = true; id++; stop(); pic?.t.dispose(); pic = null; tt.dispose(); material.dispose(); } };
 }

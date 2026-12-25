@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { exitGate } from '../door.js';
 import { projector, sign, MUWASHAH, NUNIYYA, MUALLAQA } from '../film.js';
 import { VERSES } from '../verses.js';
+import { createTube } from '../tube.js';
 import { basin, cascade, mirrors, crystals } from '../stage.js';
 import { luxe, reflected } from '../luxe.js';
 import { model, texture, grab, glows, dust, flame, sky, flat, V, time, TAU, clamp, lerp, ease, canvas, fit, wrap, small } from '../kit.js';
@@ -54,8 +55,9 @@ function sparks(lv){ const N = small ? 60 : 130, P = [], S = []; for (let i = 0;
 // رابط التجهيز vr/?change#cinema: منه وحده يُختار فيديو كل دار من الجهاز أو يُغيَّر، والزائر لا يرى ذلك
 const CHANGE = new URLSearchParams(location.search).has('change');
 export function cinePlace(which){
-  const D = CINES[which], U = { lamp: { value: 1 }, glow: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) } }, lv = { value: 0 }, wet = { value: 0 }; let API = null, L = null, show = null, cur = null, button = null, btn2 = null, live = [], reading = false, clock = 0, verse = null, shown = -1;
-  const lit = () => show.lit, label = () => show.label;
+  const D = CINES[which], U = { lamp: { value: 1 }, glow: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) } }, lv = { value: 0 }, wet = { value: 0 }; let API = null, L = null, show = null, cur = null, button = null, btn2 = null, live = [], reading = false, clock = 0, verse = null, shown = -1, tube = null;
+  // مقطع يوتيوب على شاشة الجوال والكمبيوتر، وفيلمنا داخل النظارة أو إن تعذّر يوتيوب
+  const web = () => !!tube && !API.xr && !tube.failed, lit = () => web() ? tube.lit : show.lit, label = () => web() ? tube.label : show.label; let was = false;
   const S = { t: { value: null }, k: { value: 1 } };
   return { key: D.key, title: D.title, wide: .635, files: [`assets/${D.file}.glb`, `assets/${D.file}.json`, ...maps(D).map(a => `assets/${D.file}-${a}.webp`)], next: [], spawn: { x: 0, z: 1.75, yaw: 0, pitch: .1 },
     walk(x, z){ const y = -z; if (Math.abs(x) > 8.6 || y < -2.75 || y > 8.2) return null; const f = floorAt(x, z); if (f.row === 5) return f.h; if (Math.abs(f.a) > .47) return null; if (f.row <= 0) return f.h; if (Math.abs(Math.abs(f.a) - .3) < .32 / f.r) return f.h; return f.r - f.r0 < -.27 ? f.h : null; },
@@ -68,7 +70,7 @@ export function cinePlace(which){
       const seats = new THREE.InstancedMesh(m.seat.geometry, L.rest(T[5], 6, { sheen: which === 'antarah' ? .6 : 1.5 }), info.seat.length); info.seat.forEach((e, i) => seats.setMatrixAt(i, M.fromArray(e))); seats.computeBoundingSphere(); seats.name = 'مقاعد'; W.add(seats);
       const hit = new THREE.InstancedMesh(new THREE.BoxGeometry(which === 'nuniyya' ? 1.5 : .8, .95, .75).translate(0, .6, 0), new THREE.MeshBasicMaterial({ visible: false }), info.seat.length); info.seat.forEach((e, i) => hit.setMatrixAt(i, M.fromArray(e))); hit.computeBoundingSphere(); hit.visible = false; hit.userData.act = { kind: 'seat', run: h => this.sit(info.seat[h.id]) }; hit.name = 'أهداف المقاعد'; W.add(hit); hit.updateMatrixWorld(true); this.hit = hit; this.seats = info.seat;
       const g = m.screen.geometry, p = g.attributes.position, uv = new Float32Array(p.count * 2), t0 = 34 * Math.PI / 180; for (let i = 0; i < p.count; i++){ uv[i * 2] = Math.atan2(p.getX(i), -p.getZ(i) + 1) / t0 / 2 + .5; uv[i * 2 + 1] = (p.getY(i) - 1.75) / 9.25; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      show = projector({ api, setup: CHANGE, aspect: A, places: [[-5.5, 3, -11], [5.5, 3, -11], [-10, 3, 0], [10, 3, 0]], label: t => button?.userData.write(t, !reading) }); this.show = show; m.screen.material = show.material; m.screen.name = 'الشاشة'; m.screen.userData.mats = [show.material]; m.screen.userData.act = { kind: 'screen', run: () => { if (reading) clock = (Math.floor(clock / 11) + 1) * 11; else this.toggle(); } }; W.add(m.screen); this.screen = m.screen;
+      show = projector({ api, setup: CHANGE, aspect: A, places: [[-5.5, 3, -11], [5.5, 3, -11], [-10, 3, 0], [10, 3, 0]], label: t => button?.userData.write(t, !reading) }); this.show = show; m.screen.material = show.material; m.screen.name = 'الشاشة'; m.screen.userData.mats = [show.material]; m.screen.userData.act = { kind: 'screen', run: () => { if (reading) clock = (Math.floor(clock / 11) + 1) * 11; else this.toggle(); } }; W.add(m.screen); this.screen = m.screen; if (D.film.youtube && !api.headset){ tube = createTube(D.film.youtube, m.screen); this.tube = tube; }
       // يُصوَّر المكان من وسطه لينعكس على الذهب والخزف، ثم يُقلب كله تحت الأرض المصقولة
       cur = curtains(D, U); root.add(cur.G); m.screen.visible = false; L.shoot(api.renderer, root, [], api.headset || small ? 128 : 256); m.screen.visible = true; root.add(beam(U)); this.curtain = cur.op;
       reflected(root, [...solid, m.screen, cur.G], [], FY, which === 'muwashah');
@@ -87,17 +89,19 @@ export function cinePlace(which){
     targets(){ return [...this.doorMeshes, ...(API.xr ? [button, ...(btn2 ? [btn2] : [])] : []), this.screen, this.hit]; },
     sit(e){ const x = e[12], z = e[14], y = e[13] - Y0, r = Math.hypot(x, CY + z), a = Math.atan2(x, CY + z); API.player.sit({ x, z: z - .02, y, yaw: Math.atan2(x, 12.6 + z) * .9, pitch: .16, exit: [Math.sin(a) * (r - .5), Math.cos(a) * (r - .5) - CY] }); if (!reading && !lit() && show.ready) this.toggle(); },
     // أول لمسة على الشاشة تفتح الستارة ويبدأ الفيلم معها، والتي بعدها وقفة ثم إكمال
-    toggle(){ if (show.state === 'idle' && show.ready) API.audio.burst(null, { f: 300, q: .5, g: .08, d: 1.4 }); show.toggle(); },
+    toggle(){ if (web()){ if (!tube.lit) API.audio.burst(null, { f: 300, q: .5, g: .08, d: 1.4 }); return tube.touch(); } if (show.state === 'idle' && show.ready) API.audio.burst(null, { f: 300, q: .5, g: .08, d: 1.4 }); show.toggle(); },
     read(v){ if (!this.verses) return; reading = v; if (v){ show.pause(); clock = 0; verse(0); } this.screen.material = v ? this.verses : show.material; btn2?.userData.write(v ? 'ارجع للعرض' : 'اقرأ الأبيات', v); button.userData.write(show.button || '', !v); },
-    get audioEl(){ return show?.el; }, get level(){ return lv.value; }, hide(h){ if (h) this.reset(); }, reset(){ show?.reset(); },
-    hud(){ return !show?.film ? [] : reading ? [['البيت التالي', () => { clock = (Math.floor(clock / 11) + 1) * 11; }], ['ارجع للعرض', () => this.read(false)]] : [...(label() ? [[label(), () => this.toggle()]] : []), ...(CHANGE && label() && show.ready ? [[show.own ? 'غيّر الفيديو' : 'اختر فيديو من جهازك', () => show.choose()], ...(show.own ? [['ارجع لفيلم المتحف', () => show.drop()]] : [])] : []), ...(which === 'antarah' && label() ? [['اقرأ الأبيات مع الشرح', () => this.read(true)]] : [])]; },
+    get audioEl(){ return show?.el; }, get level(){ return lv.value; }, hide(h){ if (h) this.reset(); }, reset(){ show?.reset(); tube?.reset(); }, muted(v){ tube?.mute(v); },
+    hud(){ return !show?.film ? [] : reading ? [['البيت التالي', () => { clock = (Math.floor(clock / 11) + 1) * 11; }], ['ارجع للعرض', () => this.read(false)]] : [...(label() ? [[label(), () => this.toggle()]] : []), ...(CHANGE && !web() && label() && show.ready ? [[show.own ? 'غيّر الفيديو' : 'اختر فيديو من جهازك', () => show.choose()], ...(show.own ? [['ارجع لفيلم المتحف', () => show.drop()]] : [])] : []), ...(which === 'antarah' && label() ? [['اقرأ الأبيات مع الشرح', () => this.read(true)]] : [])]; },
     update(dt, t){
       this.posts.forEach(o => { o.visible = API.xr; }); live.forEach(l => l.update(dt, t));
-      const r = show.update(dt, t), dark = Math.max(r.lit || 0, reading ? .6 : 0); wet.value = show.state === 'play' ? 1 : 0; lv.value += (show.level() - lv.value) * (1 - Math.exp(-dt * 7)); const want = lit() || reading || show.state === 'fail' ? 1 : 0; cur.op.value += clamp(want - cur.op.value, -dt * .4, dt * .8);
+      const tv = web(); if (tube){ show.by = tv ? D.film.youtube.by : ''; if (API.xr) tube.reset(); if (was && tube.failed) show.play(); was = tv && tube.lit; }
+      const r = show.update(dt, t); if (tube){ const k = tube.update(dt, API.camera); if (tv){ r.on = r.lit = k; if (tube.shown){ const F = show.material.uniforms; F.tI.value = tube.soft; F.uA.value.set(.5, .5, 1); F.K.value = 1; F.uOn.value = k; F.uText.value = 0; r.on = k * (1 + .10 * Math.sin(t * 1.3) * Math.sin(t * .47)); r.tint = tube.tint; } else show.still(Math.min(k, .3)); } }
+      const dark = Math.max(r.lit || 0, reading ? .6 : 0); wet.value = (tv ? tube.shown : show.state === 'play') ? 1 : 0; lv.value += ((tv ? tube.shown ? .30 + .16 * Math.sin(t * 1.9) + .10 * Math.sin(t * 4.3) : 0 : show.level()) - lv.value) * (1 - Math.exp(-dt * 7)); const want = lit() || reading || show.state === 'fail' ? 1 : 0; cur.op.value += clamp(want - cur.op.value, -dt * .4, dt * .8);
       U.tint.value.fromArray(reading ? [.25, .16, .12] : r.tint); U.glow.value = (reading ? .5 : r.on) * 3; U.lamp.value = lerp(U.lamp.value, lerp(1, .14, dark), 1 - Math.exp(-dt * 3)); this.lampGlow.material.uniforms.a.value = lerp(.45, .14, dark);
       if (reading){ clock += dt; const i = Math.floor(clock / 11) % VERSES.length, q = clock % 11; S.k.value = ease(clamp(Math.min(q / 1.1, (11 - q) / 1.1))); verse(i); }
     },
     sounds(A){ A.bed({ freq: 150, gain: .025, rate: .05 }); if (which === 'muwashah'){ A.bed({ freq: 1600, q: .6, gain: .06, rate: .4, sway: .2, pos: [0, -2.4, -9.6], ref: 3 }); A.drops([5, -1.4, -9.6]); A.drops([-5, -1.4, -9.6]); } if (which === 'nuniyya') A.every(5, 12, o => A.burst(o, { f: 3000, q: .8, g: .04, d: .2 }), () => [Math.random() * 14 - 7, 6, -4]); if (which === 'antarah'){ for (const s of [-1, 1]){ A.crackle([s * 7.9, -2, -9.5], .5); A.bed({ freq: 260, q: .5, gain: .4, rate: 1.7, sway: .35, pos: [s * 7.9, -2, -9.5], ref: 1.6 }); } A.bed({ freq: 380, q: .4, gain: .04, rate: .08, sway: .85 }); A.crickets([15, 0, -6]); A.crickets([-15, 0, 2]); } },
-    dispose(){ L?.dispose(); L = null; show?.dispose(); button = btn2 = null; live = []; }
+    dispose(){ L?.dispose(); L = null; tube?.dispose(); tube = null; show?.dispose(); button = btn2 = null; live = []; }
   };
 }
