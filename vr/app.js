@@ -9,13 +9,14 @@ import { grandPlace } from './places/grand.js';
 import { erasPlace } from './places/eras.js';
 import { gatePlace } from './places/gate.js';
 import { lobbyPlace } from './places/lobby.js';
+import { sciencePlace } from './places/science.js';
 import { cinePlace } from './places/cine.js';
 import { courtPlace } from './places/court.js';
 import { gamesPlace } from './places/games.js';
 import { thanksPlace } from './places/thanks.js';
 
 const $ = id => document.getElementById(id), pause = ms => new Promise(r => setTimeout(r, ms));
-export const PLACES = { gate: gatePlace, lobby: lobbyPlace, cinema: cinePlace, court: courtPlace, artifacts: () => grandPlace('artifacts'), scholars: () => grandPlace('scholars'), poets: () => grandPlace('poets'), scripts: () => hallPlace('scripts'), eras: erasPlace, achievements: () => hallPlace('achievements'), games: gamesPlace, thanks: thanksPlace };
+export const PLACES = { gate: gatePlace, lobby: lobbyPlace, cinema: cinePlace, court: courtPlace, artifacts: () => grandPlace('artifacts'), scholars: () => grandPlace('scholars'), poets: () => grandPlace('poets'), scripts: () => hallPlace('scripts'), eras: erasPlace, achievements: sciencePlace, games: gamesPlace, thanks: thanksPlace };
 
 
 /* ───── العارض: بلا أنوار ولا ظلال ولا معالجة ألوان، فكل لون مخبوز ───── */

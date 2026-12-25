@@ -49,7 +49,7 @@ function paint(g, a){
 /* ───── القاعة: إطارات وصور وأسماء، وحوامل نحاسية ثابتة ───── */
 // cfg بمقاس بلندر: r نصف القطر، y ارتفاع المركز، w,h أكبر مقاس، k مقياس القاعة
 export function hang(root, list, cfg, { bays, k = .8, standR, standX, lowres = false }){
-  const N = list.length, step = TAU / bays, G = new THREE.Group(); G.name = 'معروضات'; root.add(G); const items = [], R = cfg.r * k, Y = cfg.y * k;
+  const N = list.length, step = TAU / bays, G = new THREE.Group(); G.name = 'معروضات'; root.add(G); const items = [], R = cfg.r * k, Y = cfg.y * k, X0 = (cfg.x || 0) * k;          // x: إزاحة الصورة عن وسط القوس
   const box = new THREE.BoxGeometry(1, 1, 1), plane = new THREE.PlaneGeometry(1, 1), O = new THREE.Object3D();
   const inst = (geo, mat, n, name) => { const m = new THREE.InstancedMesh(geo, mat, n); m.name = name; m.frustumCulled = false; G.add(m); return m; };
   // الإطار: ضلع مضيء من أعلى وداكن من أسفل، فيبدو مجسّمًا بلا نور حي
@@ -65,12 +65,12 @@ export function hang(root, list, cfg, { bays, k = .8, standR, standX, lowres = f
     const pic = new THREE.Mesh(plane, flat(blank)); pic.name = 'صورة'; G.add(pic); const it = { i, a, an, pic, lit: 0, w: 1, h: 1, pos: new THREE.Vector3(), front: new THREE.Vector3() }; pic.userData.act = { kind: 'exhibit', it }; items.push(it);
     size(it, cfg.w * .8, Math.min(cfg.h, cfg.w * 1.05));
     it.front.set(0, 0, -1).applyAxisAngle(pic.up, an);                  // من المركز إلى المعروض
-    const b = pp.length / 3; for (const [u, v] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]){ placeAt(O, an, u * 1.62 * k * 1.15 * (cfg.plateS || 1), 0, -R + (cfg.plateZ || .02)); pp.push(O.position.x, v * .283 * k * 1.15, O.position.z); pu.push((i % cols + .5 + u) / cols, 1 - ((i / cols | 0) + .5 - v) / rows); } pi.push(b, b + 1, b + 2, b, b + 2, b + 3); gap.push(it);
+    const b = pp.length / 3; for (const [u, v] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]){ placeAt(O, an, X0 + u * 1.62 * k * 1.15 * (cfg.plateS || 1), 0, -R + (cfg.plateZ || .02)); pp.push(O.position.x, v * .283 * k * 1.15, O.position.z); pu.push((i % cols + .5 + u) / cols, 1 - ((i / cols | 0) + .5 - v) / rows); } pi.push(b, b + 1, b + 2, b, b + 2, b + 3); gap.push(it);
   });
   function size(it, w, h){
-    w *= k; h *= k; it.w = w; it.h = h; const y = Y + (cfg.h * k - h) * .06; it.y = y; placeAt(O, it.an, 0, y, -R + .06); it.pic.position.copy(O.position); it.pic.rotation.y = it.an; it.pic.scale.set(w, h, 1); it.pos.copy(O.position); it.pic.updateMatrix(); it.pic.updateMatrixWorld(); if (it.pic.userData.twin) it.pic.userData.twin.matrixWorldNeedsUpdate = true;
-    placeAt(O, it.an, 0, y, -R); O.scale.set(w + .08, h + .08, .09); O.updateMatrix(); frames.setMatrixAt(it.i, O.matrix); frames.instanceMatrix.needsUpdate = true;
-    placeAt(O, it.an, .03, y - .07, -R - .06); O.scale.set((w + .08) * 1.62, (h + .08) * 1.6, 1); O.updateMatrix(); shades.setMatrixAt(it.i, O.matrix); shades.instanceMatrix.needsUpdate = true; O.scale.setScalar(1);
+    w *= k; h *= k; it.w = w; it.h = h; const y = Y + (cfg.h * k - h) * .06; it.y = y; placeAt(O, it.an, X0, y, -R + .06); it.pic.position.copy(O.position); it.pic.rotation.y = it.an; it.pic.scale.set(w, h, 1); it.pos.copy(O.position); it.pic.updateMatrix(); it.pic.updateMatrixWorld(); if (it.pic.userData.twin) it.pic.userData.twin.matrixWorldNeedsUpdate = true;
+    placeAt(O, it.an, X0, y, -R); O.scale.set(w + .08, h + .08, .09); O.updateMatrix(); frames.setMatrixAt(it.i, O.matrix); frames.instanceMatrix.needsUpdate = true;
+    placeAt(O, it.an, X0 + .03, y - .07, -R - .06); O.scale.set((w + .08) * 1.62, (h + .08) * 1.6, 1); O.updateMatrix(); shades.setMatrixAt(it.i, O.matrix); shades.instanceMatrix.needsUpdate = true; O.scale.setScalar(1);
     if (pg.attributes.position){ const p = pg.attributes.position; for (let j = 0; j < 4; j++) p.setY(it.i * 4 + j, (cfg.plateY || y - h / 2 - .2 * k - .04) + (j < 2 ? -.5 : .5) * .283 * k * 1.15 * (cfg.plateS || 1)); p.needsUpdate = true; }
   }
   pg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(pu, 2)); pg.setIndex(pi); const plates = new THREE.Mesh(pg, flat(names, { transparent: true, depthWrite: false })); plates.name = 'أسماء'; plates.renderOrder = 2; plates.frustumCulled = false; G.add(plates); items.forEach(it => size(it, it.w / k, it.h / k));

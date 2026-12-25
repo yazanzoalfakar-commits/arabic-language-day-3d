@@ -1,18 +1,16 @@
-// قاعتا الخط والإنجازات (والكبرى في grand.js): قوس مخبوز يُنسخ حول الدائرة، وأرض مصقولة، ومعروضات، وباب العودة إلى البهو في الوسط
+// قاعة الخط (والكبرى في grand.js، والإنجازات في science.js): قوس مخبوز يُنسخ حول الدائرة، وأرض مصقولة، ومعروضات، وباب العودة إلى البهو في الوسط
 import * as THREE from 'three';
 import { SCRIPTS } from '../../museum/exhibits.js?v=20261225-1';
 import { baked, gloss, mirror, sky, glows, dust, TAU, small, canvas, texture } from '../kit.js';
 import { hang } from '../exhibits.js';
 import { exitGate } from '../door.js';
-import { ACH } from '../../museum/pages.js?v=20261225-1';
 
 // العصور والإنجازات صفحات طويلة: تُعرض على اللوحة صفحة بعد صفحة
 export const pages = (list, place) => list.map(e => { const P = [{ title: e.name, era: e.years, place, verse: e.quote ? `${e.quote}<small>${e.qby}</small>` : '', body: [e.lead], fact: e.fact || '', img: e.hero, cap: e.heroCap }, ...e.parts.map((p, i) => ({ title: p.h, era: e.name, place: e.years, body: [p.p, ...(i === e.parts.length - 1 ? e.marks.map(m => '• ' + m) : [])], img: p.img, cap: p.cap }))]; P.forEach((p, n) => Object.assign(p, { n, of: P.length })); return { ...P[0], short: e.name, pages: P, src: e, all: { ...P[0], body: [e.lead, ...e.parts.flatMap(p => [p.h + ': ' + p.p]), ...e.marks.map(m => '• ' + m)] } }; });
 
 // المقاسات من HALLS في museum/stage.js. ‏k يصغّر القاعة (٠٫٨ إن لم يُذكر) لأنها صُممت لعين على ارتفاع مترين
 export const HALLS = {
-  scripts: { file: 'hall-4-scripts', list: SCRIPTS, title: 'قاعة الخط العربي', sub: 'تسعة خطوط على ورق أبيض', bays: 9, kinds: 3, r: 10.35, y: 2.45, w: 3.1, h: 2.75, frame: '#111111', plaque: '#14161F', shade: .42, dark: true, mote: '#1b1b22', floor: '#050507', gloss: .04, lamp: [6.8, 6.5], walk: 8.2, stand: [8.55, 2.15], surface: 'marble' },
-  achievements: { file: 'hall-6-science', list: pages(ACH, 'إنجازات العربية'), title: 'الإنجازات', sub: 'مرصد وعلوم', gain: 1.12, k: .92, bays: 8, kinds: 2, center: 1.7, r: 9.02, y: 2.05, w: 2.15, h: 2.05, frame: '#c08a3a', plaque: '#1b2350', plate: '#f0dcae', shade: .7, mote: '#ffd79a', solid: true, walk: 7.7, stand: [7.75, 1.75], surface: 'marble', glows: [[0, 4.95, 7.1]] }
+  scripts: { file: 'hall-4-scripts', list: SCRIPTS, title: 'قاعة الخط العربي', sub: 'تسعة خطوط على ورق أبيض', bays: 9, kinds: 3, r: 10.35, y: 2.45, w: 3.1, h: 2.75, frame: '#111111', plaque: '#14161F', shade: .42, dark: true, mote: '#1b1b22', floor: '#050507', gloss: .04, lamp: [6.8, 6.5], walk: 8.2, stand: [8.55, 2.15], surface: 'marble' }
 };
 export function hallPlace(key){
   const H = HALLS[key], S = H.k || .8, step = TAU / H.bays, W = H.walk * S, core = (H.center || 0) * S, door = core ? [0, core + 1.5] : [0, 0]; let pieces = null;
@@ -41,7 +39,6 @@ export function hallPlace(key){
     targets(){ return [...pieces.items.map(i => i.pic), ...this.doorMeshes, ...(pieces.B.visible ? [pieces.board] : [])]; },
     update(dt, t, P, api){ const a = P.pointing; const it = a?.kind === 'exhibit' ? a.it : a?.kind === 'board' || P.aimed?.object === pieces.board ? pieces.shown : pieces.nearest(P.head, P.dir) || (this.hold && Math.hypot(P.head.x - this.hold.pos.x, P.head.z - this.hold.pos.z) < 3.2 ? this.hold : null); this.hold = it; pieces.show(it || null); pieces.update(dt, P.head); api.near(it || null); },
     sounds(A){
-      if (key === 'achievements'){ A.bed({ freq: 300, gain: .025 }); A.hum([146.8, 220], .01); A.every(5, 12, o => A.burst(o, { f: 2900, q: 12, g: .09, d: .5 }), () => [0, 2, 0]); }
       if (key === 'scripts'){ A.hum([174.6, 261.6, 349.2], .009); A.bed({ freq: 700, q: .3, gain: .014 }); A.every(6, 15, o => { for (let i = 0; i < 3; i++) setTimeout(() => A.burst(o, { f: 2600 + i * 500, q: 3, g: .05, d: .2 }), i * 230); }, () => { const a = Math.random() * TAU; return [Math.sin(a) * 7, 1.6, Math.cos(a) * 7]; }); } },
     dispose(){ if (pieces) pieces.dead = true; pieces = null; }
   };
