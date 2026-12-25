@@ -49,7 +49,7 @@ async function travel(k, opt = {}){
   try {
     const t0 = performance.now(); await player.fade(1); slow = setTimeout(() => { say('جارٍ فتح المكان…'); }, 700); audio.clear();
     if (now){ player.leave(); now.dispose?.(); free(root); now = root = null; renderer.renderLists.dispose(); }           // تُحرَّر القاعة السابقة قبل تحميل التالية
-    const { place, g } = await open(k, from); now = place; root = g; key = k; size(); const s = opt.spawn || place.arrive?.(from) || place.spawn; player.enter(place, s); for (let i = 0; i < 3; i++) await frameDone();
+    const { place, g } = await open(k, from); now = place; root = g; key = k; size(); const s = opt.spawn || place.arrive?.(from) || place.spawn; player.enter(place, s); await place.settle?.(); for (let i = 0; i < 3; i++) await frameDone();
     clearTimeout(slow); say(''); document.title = `${place.title} · متحف الضاد`; $('where').textContent = place.title; $('home').hidden = k === 'lobby' || k === 'gate'; document.body.dataset.place = k; history.replaceState(null, '', '#' + k);
     if (entered) place.sounds?.(audio); place.after?.(api); player.freeze(!entered); busy = false; api.took = performance.now() - t0; await player.fade(0); place.shown?.(api); if (inside){ enter(); tell('ready', { key: k }); }
     for (const n of place.next || []) for (const f of (PLACES[n]?.().files || [])) grab(f + V).catch(() => {});        // ما قد يزوره بعدها يُنزَّل بهدوء، ولا يُرسل إلى كرت الشاشة

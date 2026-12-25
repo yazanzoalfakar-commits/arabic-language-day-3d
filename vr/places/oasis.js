@@ -21,9 +21,12 @@ const MOVE = {
   palm: 'float g = .7 + .3 * sin(t * .23 + phase); p.x += ext.x * (.10 + .13 * sin(t * .8 + phase)) * g; p.z += ext.x * .08 * sin(t * .63 + phase * 2.) * g; p.y += ext.y * .13 * sin(t * 1.7 + phase + p.x * 2. + p.z) * g; p.x += ext.y * .07 * sin(t * 2.3 + p.z * 3. + phase) * g;',
   flag: 'p.z += ext.x * .2 * sin(t * 5.2 + phase - ext.x * 7.); p.y -= ext.x * (.1 + .06 * sin(t * 1.3 + phase)); n.x += ext.x * .8 * cos(t * 5.2 + phase - ext.x * 7.);', falcon: 'float f = smoothstep(.1, .6, sin(t * .7 + phase)); p.y += ext.x * (.1 + .5 * f * sin(t * 8. + phase));', dad: '' };
 
+// على النظارة والجوال تُصغَّر صور الصخور والرمال إلى النصف، فتأخذ ربع الذاكرة
+async function image(path, to){ if (!to) return texture(path); const im = await createImageBitmap(new Blob([await grab(path + V)]), { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none', resizeWidth: to, resizeHeight: to, resizeQuality: 'high' }), t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; t.onUpdate = () => { im.close?.(); t.onUpdate = null; }; return t; }
+
 export async function createOasis({ root, api, lite, reduced, names }){
   const R = api.renderer, t = time, poets = { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, G = new THREE.Group(), under = new THREE.Group(); G.name = 'الغدير'; under.name = 'انعكاس'; under.scale.y = -1; under.position.y = 2 * WATER; root.add(G, under);
-  const pixU = { value: .002 }; const kinds = ['near', 'gates', 'rock', 'land', 'reed'], [m, geo, ...tex] = await Promise.all([model('court2'), unpack(HALL + 'place.bin.gz?v=20261222-20'), ...kinds.map(k => texture(`assets/court2-${k}.webp`))]), T = Object.fromEntries(kinds.map((k, i) => [k, tex[i]]));
+  const pixU = { value: .002 }; const kinds = ['near', 'gates', 'rock', 'land', 'reed'], [m, geo, ...tex] = await Promise.all([model('court2'), unpack(HALL + 'place.bin.gz?v=20261222-20'), ...kinds.map(k => image(`assets/court2-${k}.webp`, lite && k !== 'near' && k !== 'reed' ? 2048 : 0))]), T = Object.fromEntries(kinds.map((k, i) => [k, tex[i]]));
   /* ── المخبوز: صورته كما هي، ومعها رجفة النار، وضوء الشاعر وظله، وضباب البعيد ── */
   const solid = (map, flip, o = {}) => new THREE.ShaderMaterial({ side: o.side || THREE.FrontSide, transparent: !!o.path, depthWrite: !o.path, uniforms: { map: { value: map }, t, poets }, defines: { ...(flip ? { FLIP: 1 } : {}), ...(o.path ? { PATH: 1 } : {}) },
     vertexShader: `varying vec2 u; varying vec3 w; uniform float t; void main(){ u = uv; vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz;
