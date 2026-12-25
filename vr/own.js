@@ -4,6 +4,8 @@ const store = async (mode, f) => { const d = await db(); try { return await new 
 const urls = {}, link = (key, file) => { if (urls[key]) URL.revokeObjectURL(urls[key]); return urls[key] = URL.createObjectURL(file); };
 export async function recall(key){ try { const x = await store('readonly', s => s.get(key)); return x ? { url: link(key, x.file), crop: x.crop } : null; } catch { return null; } }
 
+export const forget = key => store('readwrite', s => s.delete(key)).catch(() => {});
+
 // السواد حول الصورة: تُقرأ لقطات متفرقة، ويُؤخذ أوسع إطار فيه ضوء
 async function frame(url){
   const v = document.createElement('video'); v.muted = v.playsInline = true; v.preload = 'auto';

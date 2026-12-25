@@ -1,9 +1,9 @@
 // عارض السينما: فيديو من ملفاتنا على الشاشة المنحنية، بصوته ولون ضوئه. يعمل بالطريقة نفسها على الجوال والكمبيوتر وداخل النظارة، وينعكس في الحوض والمرايا.
-// لتركيب فيلم: bash work/reel.sh <muwashah|nuniyya|antarah> <ملف الفيديو>، ثم video: true في FILMS داخل museum/cinema.js. وما دام false يختار صاحب المتحف الفيديو من جهاز العرض برابط التجهيز vr/?change (own.js)، فيبقى في الجهاز ولا يُرفع، ومن ليس عنده فيديو يرى «قريبًا».
+// لتركيب فيلم: bash work/reel.sh <muwashah|nuniyya|antarah> <ملف الفيديو>، ثم video: true في FILMS داخل museum/cinema.js. وما دام false تعرض الشاشة «قريبًا». ولصاحب المتحف أن يضع مكانه فيديو من جهاز العرض برابط التجهيز vr/?change (own.js)، فيبقى في الجهاز ولا يُرفع.
 import * as THREE from 'three';
-import { FILMS } from '../museum/cinema.js?v=20261225-2';
+import { FILMS } from '../museum/cinema.js?v=20261225-3';
 import { V, clamp, lerp, ease, grab } from './kit.js';
-import { pick, recall } from './own.js';
+import { pick, recall, forget } from './own.js';
 
 const F0 = (k, key, by, poster) => ({ ...FILMS[k], key, by: FILMS[k].by || by, poster, src: FILMS[k].video ? `assets/films/${key}.mp4` : null });
 export const MUWASHAH = F0('موشح جادك الغيث', 'muwashah', 'لسان الدين بن الخطيب', '../museum/cinema/muwashah.webp');
@@ -20,7 +20,7 @@ export function projector({ api, setup = false, aspect: A, places, label = () =>
   // idle: الستارة مغلقة. card: العنوان. play، pause، end. soon: لا فيلم بعد. fail: تعذّر الملف
   let film = null, el = null, vt = null, node = null, an = null, wave = null, state = 'idle', run = 0, on = 0, cover = 1, pic = null, dead = false, id = 0, shown = null, tick = 0, own = null, hint = '', asking = false;
   const tint = [0, 0, 0], goal = [0, 0, 0];
-  const src = () => film?.src ? film.src + V : own?.url;
+  const src = () => own?.url || (film?.src ? film.src + V : null);
   const set = s => { state = s; label(name()); };
   const name = () => ({ idle: src() ? 'شغّل العرض' : 'افتح الستارة', soon: 'أغلق الستارة', card: 'إيقاف مؤقت', play: 'إيقاف مؤقت', pause: 'أكمل العرض', end: 'أعد العرض', fail: 'أعد المحاولة' })[state];
   const write = (s1, s2) => { const key = s1 + s2; if (shown === key) return; shown = key; x.clearRect(0, 0, 1536, 798); x.direction = 'rtl'; x.textAlign = 'center'; x.shadowColor = 'rgba(0,0,0,.95)'; x.shadowBlur = 22; for (const [s, y, w, f, size, c] of [[s1, 390, 700, '"El Messiri"', 128, '#F6E9CC'], [s2, 505, 400, 'Amiri', 62, '#D9DEEE']]){ let px = size; do x.font = `${w} ${px}px ${f}`; while (x.measureText(s).width > 1420 && (px -= 2) > 20); x.fillStyle = c; for (let k = 0; k < 3; k++) x.fillText(s, 768, y); } tt.needsUpdate = true; };
@@ -34,7 +34,7 @@ export function projector({ api, setup = false, aspect: A, places, label = () =>
   const stop = () => { if (el){ el.pause(); el.removeAttribute('src'); el.load(); node?.forEach(n => n.disconnect()); vt?.dispose(); el = vt = node = an = null; } };
   async function load(f){
     const me = ++id, b = new Blob([await grab(f.poster + V)]), im = await createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-    if (dead || me !== id) return im.close(); stop(); pic?.t.dispose(); const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; sample(im); pic = { t, ratio: im.width / im.height, tint: [...goal] }; film = f; use(t); fill(pic.ratio); on = 0; cover = 1; await api.upload(t); own = null; if (!f.src) own = await recall(f.key); if (dead || me !== id) return; set('idle');
+    if (dead || me !== id) return im.close(); stop(); pic?.t.dispose(); const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; sample(im); pic = { t, ratio: im.width / im.height, tint: [...goal] }; film = f; use(t); fill(pic.ratio); on = 0; cover = 1; await api.upload(t); own = await recall(f.key); if (dead || me !== id) return; set('idle');
   }
   function ensure(){
     if (el) return; el = document.createElement('video'); el.playsInline = true; el.disablePictureInPicture = el.disableRemotePlayback = true; el.setAttribute('playsinline', ''); el.preload = 'auto'; el.src = src();
@@ -45,7 +45,7 @@ export function projector({ api, setup = false, aspect: A, places, label = () =>
   const roll = () => el?.play().catch(e => { if (e.name !== 'AbortError' && el && !dead) set('pause'); });
   // فيديو من جهاز الزائر: يُختار مرة، ثم يُحفظ في متصفحه وحده. منتقي الملفات لا يُفتح داخل النظارة، فيُختار قبل لبسها
   async function choose(){
-    if (!film || film.src || asking) return; if (api.xr){ hint = 'اخرج إلى الصفحة واختر الفيديو، ثم ادخل بالنظارة'; return set('soon'); }
+    if (!film || asking) return; if (api.xr){ hint = 'اخرج إلى الصفحة واختر الفيديو، ثم ادخل بالنظارة'; return set('soon'); }
     const f = film; pause(); asking = true; let got = null; try { got = await pick(f.key, () => { if (!dead) hint = 'نجهّز الفيديو…', set('soon'); }); } catch (e){ if (!dead && f === film) hint = e.message, set('soon'); } asking = false;
     if (dead || f !== film || !got) return; stop(); use(pic.t); fill(pic.ratio); own = got; state = 'idle'; play();
   }
@@ -60,14 +60,14 @@ export function projector({ api, setup = false, aspect: A, places, label = () =>
   function reset(){ if (!film || asking || state === 'idle') return; stop(); use(pic.t); fill(pic.ratio); hint = ''; run = 0; set('idle'); }
   return { material, load, play, pause, reset, get film(){ return film; }, get el(){ return el; }, get state(){ return state; }, get lit(){ return state === 'card' || state === 'play' || state === 'pause' || state === 'soon'; },
     // ما يُكتب للزائر تحت الشاشة
-    get label(){ return { idle: src() ? 'المس الشاشة ليبدأ العرض' : setup ? 'المس الستارة واختر الفيديو من جهازك' : 'المس الستارة', pause: 'المس الشاشة لتكمل', end: 'المس الشاشة ليُعاد العرض', soon: asking ? '' : setup ? 'اختر الفيديو من جهازك' : SOON, fail: 'تعذّر الفيلم. المس الشاشة لتعيد المحاولة' }[state] || ''; }, get button(){ return name(); }, get ready(){ return !!src(); }, get own(){ return !!own; }, choose,
+    get label(){ return { idle: src() ? 'المس الشاشة ليبدأ العرض' : setup ? 'المس الستارة واختر الفيديو من جهازك' : 'المس الستارة', pause: 'المس الشاشة لتكمل', end: 'المس الشاشة ليُعاد العرض', soon: asking ? '' : setup ? 'اختر الفيديو من جهازك' : SOON, fail: 'تعذّر الفيلم. المس الشاشة لتعيد المحاولة' }[state] || ''; }, get button(){ return name(); }, get ready(){ return !!src(); }, get own(){ return !!own; }, choose, async drop(){ reset(); await forget(film.key); own = null; set('idle'); },
     toggle(){ state === 'play' || state === 'card' ? pause() : state === 'soon' && (asking || api.xr || !setup) ? asking || set('idle') : play(); },
     level(){ if (!an || el.paused) return 0; an.getFloatTimeDomainData(wave); let s = 0; for (let i = 0; i < 512; i += 2) s += wave[i] * wave[i]; return Math.min(1, Math.sqrt(s / 256) * 4.2); },
     // يعود بقوة الشاشة ولون ضوئها، ليضيء بها المكان
     update(dt, t){
       F.t.value = t; if (!film) return { on: 0, lit: 0, tint }; const a = dt => 1 - Math.exp(-dt);
       if (state === 'card' && (run += dt) >= TITLE){ set('play'); roll(); }
-      const video = el && el.readyState >= 2 && el.videoWidth && run >= TITLE && state !== 'end' && state !== 'card' && (film.src || el.currentTime >= HOLD); if (video && F.tI.value !== vt){ use(vt); fill(el.videoWidth / el.videoHeight, own?.crop); cover = 1; } else if (!video && state !== 'pause' && F.tI.value !== pic.t){ use(pic.t); fill(pic.ratio); goal.splice(0, 3, ...pic.tint); }
+      const video = el && el.readyState >= 2 && el.videoWidth && run >= TITLE && state !== 'end' && state !== 'card' && (!own || el.currentTime >= HOLD); if (video && F.tI.value !== vt){ use(vt); fill(el.videoWidth / el.videoHeight, own?.crop); cover = 1; } else if (!video && state !== 'pause' && F.tI.value !== pic.t){ use(pic.t); fill(pic.ratio); goal.splice(0, 3, ...pic.tint); }
       if (video && state === 'play' && (tick += dt) > .25){ tick = 0; sample(el); }
       cover = clamp(cover + (video ? -dt / 1.1 : dt / .8)); on += ({ card: .30, play: 1, pause: .5, soon: .42 }[state] || 0) ? (({ card: .30, play: video ? 1 : .30, pause: .5, soon: .42 })[state] - on) * a(dt * 1.8) : -on * a(dt * 1.4); for (let k = 0; k < 3; k++) tint[k] += (goal[k] - tint[k]) * a(dt * 5);
       write(film.title, state === 'soon' ? hint || SOON : film.by); F.uText.value = ease(cover); F.uOn.value = on; return { on, lit: on, tint };
