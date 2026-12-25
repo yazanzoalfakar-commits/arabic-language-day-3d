@@ -28,7 +28,7 @@ const put = (g, t, x, z, font, color, align = 'center') => { g.font = font; g.fi
 function heading(g, t, z){ const px = fit(g, t, `700 PX ${M}`, .27 * K, 2.05 * K); put(g, t, 0, z, `700 ${px}px ${M}`, INK); g.fillStyle = GILT; const y = Y(z - .17); for (const s of [-1, 1]){ const c = g.createLinearGradient(W / 2 + s * 40, 0, W / 2 + s * 300, 0); c.addColorStop(0, GILT); c.addColorStop(1, 'rgba(168,112,28,0)'); g.fillStyle = c; g.fillRect(s > 0 ? W / 2 + 40 : W / 2 - 300, y - 1.5, 260, 3); } g.fillStyle = GILT; nuqta(g, W / 2, y, 10); nuqta(g, W / 2 - 24, y, 6); nuqta(g, W / 2 + 24, y, 6); }
 function names(g, b){
   heading(g, b.h, 2.98); const n = b.names.length;
-  if (n < 5) b.names.forEach((t, k) => { const z = 1.72 - (k - (n - 1) / 2) * .74 - .10, px = fit(g, t, `700 PX ${M}`, .33 * K, 2.56 * K); drop(g, W / 2, Y(z + .36), 17); put(g, t, 0, z, `700 ${px}px ${M}`, INK); });
+  if (n < 5) b.names.forEach((t, k) => { const z = (n > 2 ? 1.54 : 1.62) - (k - (n - 1) / 2) * (n > 2 ? .62 : .74), px = fit(g, t, `700 PX ${M}`, .33 * K, 2.56 * K); drop(g, W / 2, Y(z + (n > 2 ? .32 : .36)), n > 2 ? 14 : 17); put(g, t, 0, z, `700 ${px}px ${M}`, INK); });
   else {                                                      // عمودان، ولكل اسم قطرته. الاسم الأخير الفردي في الوسط
     const rows = Math.ceil(n / 2), dz = Math.min(.262, 1.80 / (rows - 1)), px = Math.min(...b.names.map(t => fit(g, t, `600 PX ${F}`, .196 * K, 1.22 * K)));
     b.names.forEach((t, k) => { const z = 2.53 - (k >> 1) * dz, last = n % 2 && k === n - 1; g.font = `600 ${px}px ${F}`; const w = g.measureText(t).width / K, r = last ? w / 2 : k % 2 ? -.085 : 1.285; put(g, t, r, z, `600 ${px}px ${F}`, INK, 'right'); drop(g, X(r + .088), Y(z + .058), 11); });
