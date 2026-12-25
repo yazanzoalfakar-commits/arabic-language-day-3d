@@ -1,0 +1,35 @@
+<!doctype html><canvas id=c></canvas><script>
+// سحب المدخل: كثافة ثلاثية الأبعاد (بيرلن–وورلي) في طبقة منحنية مع الأرض، ينفذ فيها ضوء الشمس بتشتت متعدد تقريبي. الناتج لون وشفافية بإحداثيات سماء sea.js: س = السمت، ص = جذر الارتفاع
+const VS='#version 300 es\nin vec2 p;out vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0,1);}';
+const FS=`#version 300 es
+precision highp float; in vec2 u; out vec4 o; uniform vec2 a, b; uniform float seed;
+const vec3 S = normalize(vec3(-.55,.46,-.74)); const float RE=6371., H0=1.15, H1=3.1;
+vec3 h3(vec3 p){ uvec3 q=uvec3(ivec3(p)+32768); q=q*1664525u+1013904223u; q.x+=q.y*q.z; q.y+=q.z*q.x; q.z+=q.x*q.y; q^=q>>16u; q.x+=q.y*q.z; q.y+=q.z*q.x; q.z+=q.x*q.y; return vec3(q)/4294967295.; }
+float gn(vec3 p){ vec3 i=floor(p),f=fract(p),w=f*f*f*(f*(f*6.-15.)+10.); float r=0.,n[8]; for(int k=0;k<8;k++){ vec3 c=vec3(k&1,(k>>1)&1,(k>>2)&1); n[k]=dot(h3(i+c)*2.-1.,f-c); } return mix(mix(mix(n[0],n[1],w.x),mix(n[2],n[3],w.x),w.y),mix(mix(n[4],n[5],w.x),mix(n[6],n[7],w.x),w.y),w.z); }
+float wo(vec3 p){ vec3 i=floor(p),f=fract(p); float d=1.; for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec3 c=vec3(x,y,z),q=c+h3(i+c)-f; d=min(d,dot(q,q)); } return 1.-sqrt(d); }
+float pf(vec3 p){ float s=0.,k=.5; for(int i=0;i<5;i++){ s+=k*gn(p); p=p*2.03+11.3; k*=.5; } return s; }
+float wf(vec3 p){ return wo(p)*.625+wo(p*2.03)*.25+wo(p*4.1)*.125; }
+float rm(float x,float a0,float a1,float b0,float b1){ return b0+(x-a0)/(a1-a0)*(b1-b0); }
+// h: ٠ أسفل الطبقة، ١ أعلاها. قاع مستوٍ وقمم منتفخة، وارتفاع كل سحابة بحسب كثافة مكانها
+float den(vec3 p,float h,bool fine){ if(h<0.||h>1.) return 0.; vec3 q=p+seed; float m=pf(vec3(q.x*.19,3.1,q.z*.19))*1.5+pf(vec3(q.x*.50,9.,q.z*.50))*.85, cv=clamp((m+.015)*2.6,0.,1.); if(cv<=0.) return 0.;
+  float top=mix(.16,1.,smoothstep(.12,.95,cv)), pr=smoothstep(0.,.055,h)*smoothstep(top,top*.55,h); float bs=clamp(wf(q*vec3(1.05,1.25,1.05))*.80+pf(q*1.3)*.55+.14,0.,1.); float d=clamp(rm(bs,1.-cv*pr,1.,0.,1.),0.,1.); if(d<=0.) return 0.;
+  if(fine){ float e=wf(q*4.6+pf(q*3.)*.5); d=clamp(rm(d,mix(e,1.-e,smoothstep(.02,.22,h))*.62*(1.-d*.50),1.,0.,1.),0.,1.); float e2=wf(q*13.); d=clamp(rm(d,(1.-e2)*.34*(1.-d*.8),1.,0.,1.),0.,1.); }
+  return d*mix(.55,1.25,h); }
+float hg(float c,float g){ return (1.-g*g)/pow(1.+g*g-2.*g*c,1.5)*.0795775; }
+float hit(vec3 d,float R){ float r0=RE+.002,bb=r0*d.y; return -bb+sqrt(bb*bb+R*R-r0*r0); }
+float H(vec3 p){ return (length(p+vec3(0,RE,0))-RE-H0)/(H1-H0); }
+void main(){ vec2 v=mix(a,b,u); float y=v.y*v.y, az=(v.x-.5)*6.2831853, r=sqrt(max(0.,1.-y*y)); vec3 d=vec3(sin(az)*r,max(y,.0015),cos(az)*r); float t0=hit(d,RE+H0),t1=min(hit(d,RE+H1),t0+26.); if(t0>70.){ o=vec4(0); return; }
+  float mu=dot(d,S), T=1., tw=0., td=0.; vec3 C=vec3(0); const float SG=26.; float jt=h3(vec3(gl_FragCoord.xy+a*999.,7.)).x; int N=int(clamp((t1-t0)*42.,150.,420.)); float dt=(t1-t0)/float(N);
+  float ph=mix(hg(mu,.80)*.62,hg(mu,-.18),.42)+hg(mu,.96)*.05, ph2=hg(mu,.35), ph3=.0795;
+  for(int i=0;i<N;i++){ float t=t0+(float(i)+jt)*dt; vec3 p=d*t; float h=H(p), s=den(p,h,true); if(s<=.002) continue; float L=0.,st=.035; vec3 q=p; for(int k=0;k<9;k++){ q+=S*st; L+=den(q,H(q),k<5)*st; st*=1.55; } L*=SG;
+    float up=0.; { vec3 z=p; for(int k=0;k<3;k++){ z.y+=.16; up+=den(z,H(z),false)*.16; } }
+    float pw=1.-exp(-s*SG*.22); float sun=(exp(-L)*ph+exp(-L*.32)*ph2*.62+exp(-L*.10)*ph3*.62)*mix(1.,1.7*pw+.25,.55); vec3 E=vec3(1.,.92,.79)*sun*21.; E+=mix(vec3(.40,.45,.54)*.40,vec3(.50,.66,.94)*.74,clamp(h*1.25+.04,0.,1.))*mix(.30,1.,exp(-up*SG*.14)); E+=vec3(.90,.72,.46)*.12*smoothstep(.5,0.,h);
+    float A=exp(-s*SG*dt); C+=T*(1.-A)*E; tw+=T*(1.-A); td+=T*(1.-A)*t; T*=A; if(T<.004) break; }
+  float al=1.-T; vec3 c=al>.001?C/al:vec3(1.); c*=.60; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); float dm=al>.001?td/tw:60.; al*=exp(-max(dm-9.,0.)*.030);           // البعيد يذوب في الهواء
+  // سمحاق رفيع في الأعلى: خيوط تجرّها الريح
+  { vec2 q=d.xz/(d.y+.10)*1.05; q=mat2(.86,.5,-.5,.86)*q; vec3 w=vec3(q.x*.55,q.y*2.6,2.); w.xy+=1.5*vec2(pf(vec3(q*.5,1.)),pf(vec3(q*.5,5.))); float f=pf(w)*.9+pf(w*vec3(2.2,3.4,1.))*.55, m=pf(vec3(q*.34,8.)); float ci=smoothstep(.03,.42,f+m*.9)*smoothstep(.03,.22,d.y)*.42; vec3 cc=vec3(.985,.985,1.)*(.92+.10*pow(max(mu,0.),8.)); float an=al+ci*(1.-al); c=an>.001?mix(cc,c,al/an):c; al=an; }
+  o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),al); }`;
+window.run=async(W,Hh,seed,T=128)=>{ const c=document.getElementById('c'); c.width=T; c.height=T; const g=c.getContext('webgl2',{alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true}); const sh=(t,s)=>{const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);if(!g.getShaderParameter(x,g.COMPILE_STATUS))throw g.getShaderInfoLog(x);return x}; const p=g.createProgram();g.attachShader(p,sh(g.VERTEX_SHADER,VS));g.attachShader(p,sh(g.FRAGMENT_SHADER,FS));g.linkProgram(p);g.useProgram(p);const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);g.viewport(0,0,T,T);
+ const F=new Uint8Array(W*Hh*4),B=new Uint8Array(T*T*4); window.done=0; for(let y=0;y<Hh;y+=T)for(let x=0;x<W;x+=T){ g.uniform2f(g.getUniformLocation(p,'a'),x/W,y/Hh);g.uniform2f(g.getUniformLocation(p,'b'),(x+T)/W,(y+T)/Hh);g.uniform1f(g.getUniformLocation(p,'seed'),seed);g.drawArrays(g.TRIANGLES,0,3);g.readPixels(0,0,T,T,g.RGBA,g.UNSIGNED_BYTE,B);for(let j=0;j<T;j++)F.set(B.subarray(j*T*4,j*T*4+T*4),((y+j)*W+x)*4);window.done=(y*W/T+x+T)/(W*Hh/T); if(x%512===0)await new Promise(r=>setTimeout(r)); }
+ let s='';for(let i=0;i<F.length;i+=32768)s+=String.fromCharCode.apply(null,F.subarray(i,i+32768));return btoa(s)};
+</script>

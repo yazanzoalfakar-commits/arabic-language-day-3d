@@ -19,7 +19,7 @@ export const PLACES = { gate: gatePlace, lobby: lobbyPlace, cinema: cinePlace, c
 
 
 /* ───── العارض: بلا أنوار ولا ظلال ولا معالجة ألوان، فكل لون مخبوز ───── */
-const UA = navigator.userAgent, apple = 'xr' in navigator && /Macintosh/.test(UA) && !/Chrome/.test(UA), headset = apple || /OculusBrowser|Quest|Pico|Wolvic/i.test(UA), touch = !headset && matchMedia('(pointer: coarse)').matches;
+const UA = navigator.userAgent, apple = 'xr' in navigator && /Macintosh/.test(UA) && !/Chrome/.test(UA), headset = apple || /OculusBrowser|Quest|Pico|Wolvic/i.test(UA), touch = !headset && matchMedia('(pointer: coarse)').matches, strong = apple || /Quest (3|Pro)|Pico ?4 ?Ultra/i.test(UA);          // نظارة قوية: تأخذ ما يأخذه الحاسوب
 const canvas = $('scene'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); let ratio = Math.min(devicePixelRatio, touch ? 1.75 : 1.5);
 renderer.setPixelRatio(ratio); renderer.setClearColor('#0b1030', 1); renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = false; renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor'); renderer.localClippingEnabled = true; setRenderer(renderer);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(68, 1, .05, 700);
@@ -31,7 +31,7 @@ const player = createPlayer({ renderer, scene, camera, canvas, audio, act, menu,
 const inside = parent !== window && new URLSearchParams(location.search).get('in') === 'museum', tell = (m, x) => parent.postMessage({ museum: m, ...x }, location.origin);
 if (inside) addEventListener('message', e => { if (e.origin === location.origin && e.source === parent && e.data?.museum === 'go') travel(e.data.to); });
 let now = null, root = null, busy = false, key = '', entered = false, note = null;
-const api = { audio, player, renderer, scene, camera, travel, headset, small, near, read: it => { if (!renderer.xr.isPresenting) sheet(it.a); }, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, get xr(){ return renderer.xr.isPresenting; },
+const api = { audio, player, renderer, scene, camera, travel, headset, strong, modest: small || headset && !strong, small, near, read: it => { if (!renderer.xr.isPresenting) sheet(it.a); }, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, get xr(){ return renderer.xr.isPresenting; },
   // الصور الثقيلة تُرسل إلى كرت الشاشة واحدة واحدة، لا دفعة واحدة
   upload(t){ return (queue = queue.then(async () => { renderer.initTexture(t); await pause(30); })); } };
 let queue = Promise.resolve();
@@ -51,7 +51,7 @@ async function travel(k, opt = {}){
     if (now){ player.leave(); now.dispose?.(); free(root); now = root = null; renderer.renderLists.dispose(); }           // تُحرَّر القاعة السابقة قبل تحميل التالية
     const { place, g } = await open(k, from); now = place; root = g; key = k; size(); const s = opt.spawn || place.arrive?.(from) || place.spawn; player.enter(place, s); await place.settle?.(); for (let i = 0; i < 3; i++) await frameDone();
     clearTimeout(slow); say(''); document.title = `${place.title} · متحف الضاد`; $('where').textContent = place.title; $('home').hidden = k === 'lobby' || k === 'gate'; document.body.dataset.place = k; history.replaceState(null, '', '#' + k);
-    if (entered) place.sounds?.(audio); place.after?.(api); player.freeze(!entered); busy = false; ready(); api.took = performance.now() - t0; await player.fade(0); place.shown?.(api); if (inside){ enter(); tell('ready', { key: k }); }
+    if (entered) place.sounds?.(audio); place.after?.(api); player.freeze(!entered); busy = false; ready(); if (renderer.xr.isPresenting) Q.begin(); api.took = performance.now() - t0; await player.fade(0); place.shown?.(api); if (inside){ enter(); tell('ready', { key: k }); }
     for (const n of place.next || []) for (const f of (PLACES[n]?.().files || [])) grab(f + V).catch(() => {});        // ما قد يزوره بعدها يُنزَّل بهدوء، ولا يُرسل إلى كرت الشاشة
   } catch (e){ clearTimeout(slow); say(''); busy = false; console.error('تعذّر فتح المكان', k, e); fail(why(e), k); if (from && from !== k) return travel(from, { keep: true }); player.freeze(false); player.fade(0); }
 }
@@ -100,11 +100,19 @@ $('go').onclick = enter;
 function ready(){ if (!$('go').disabled) return; $('go').disabled = false; $('go').textContent = headset ? 'بلا نظارة' : 'ادخل المتحف'; }          // لا يُفتح الزر قبل أن يجهز مكان
 { const b = $('fs'), D = document, el = D.documentElement, full = () => D.fullscreenElement || D.webkitFullscreenElement; b.hidden = headset || !(D.fullscreenEnabled || D.webkitFullscreenEnabled);          // ملء الشاشة، ويختفي حيث لا يدعمه المتصفح
   b.onclick = async () => { try { if (full()) await (D.exitFullscreen || D.webkitExitFullscreen).call(D); else await (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (e){ console.warn('fullscreen', e); } canvas.focus({ preventScroll: true }); }; }
+// جودة النظارة: دقة شاشتها الفعلية لا المقاس الافتراضي الأصغر، وأطراف واضحة. إن أبطأت زاد تخفيف الأطراف درجة درجة، فإن بقيت بطيئة حُفظ ذلك وبدأت الجلسة التالية بدقة أقل
+const Q = { load(){ try { return Math.min(2, +localStorage.getItem('dad-xr-ease') || 0); } catch (_){ return 0; } }, save(v){ try { localStorage.setItem('dad-xr-ease', v); } catch (_){} }, base: 0, fov: 0, low: 0, sum: 0, n: 0, good: 0, skip: 0, saved: false,
+  scale(s){ let k = 1.3; try { k = XRWebGLLayer.getNativeFramebufferScaleFactor(s) || k; } catch (_){} return Math.max(1, Math.min(k, strong ? 1.35 : 1.18) - this.load() * .14); },
+  // كل مكان يبدأ واضحًا، وأول ثانيتين بعد فتحه لا تُحسبان
+  begin(){ this.base = this.low = this.fov = strong ? 0 : .3; this.sum = this.n = this.good = 0; this.skip = 2; renderer.xr.setFoveation(this.fov); },
+  tick(raw){ if (this.skip > 0){ this.skip -= raw; return; } if (raw > .2) return; this.sum += raw; if (++this.n < 72) return; const f = renderer.xr.getSession()?.frameRate || 72, k = this.sum / this.n * f; this.sum = this.n = 0;
+    if (k > 1.16){ this.good = 0; if (this.fov < 1){ this.fov = Math.min(1, this.fov + .25); this.low = Math.max(this.low, this.fov - .1); renderer.xr.setFoveation(this.fov); } else if (!this.saved){ this.saved = true; this.save(this.load() + 1); now?.ease?.(); } }
+    else if (k < 1.04 && ++this.good > 12){ if (this.fov - .25 >= this.low){ this.good = 0; this.fov -= .25; renderer.xr.setFoveation(this.fov); } else if (this.good > 60 && this.fov <= this.base && this.load() && !this.saved){ this.saved = true; this.save(this.load() - 1); } } } };          // دقيقة كاملة من السلاسة تعيد الدقة في الجلسة التالية
 async function startXR(){
   audio.unlock(); try {
     const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: apple ? ['local-floor'] : ['local-floor', 'bounded-floor', 'hand-tracking', 'layers'] });
     s.addEventListener('visibilitychange', () => { const h = s.visibilityState === 'hidden'; audio.pause(h); now?.hide?.(h); }); s.addEventListener('end', () => { closeMenu(); now?.reset?.(); player.session(false); setTimeout(() => { size(); if (now) player.enter(now, { ...now.spawn }); player.fade(0); }, 60); });
-    player.fade(1); renderer.xr.setFramebufferScaleFactor(1); await renderer.xr.setSession(s); renderer.xr.setFoveation(1); try { const f = s.supportedFrameRates; if (f?.length) await s.updateTargetFrameRate([...f].includes(72) ? 72 : Math.max(...f)); } catch (_){}
+    player.fade(1); renderer.xr.setFramebufferScaleFactor(Q.scale(s)); await renderer.xr.setSession(s); Q.begin(); try { const f = s.supportedFrameRates; if (f?.length) await s.updateTargetFrameRate([...f].includes(72) ? 72 : Math.max(...f)); } catch (_){}
     renderer.xr.getReferenceSpace()?.addEventListener('reset', () => { player.measure(); }); $('read').hidden = true; sheet(null); enter(); await pause(350); if (now && !busy) player.enter(now, now.spawn); player.fade(0);
   } catch (e){ console.warn('xr', e); fail('تعذّر بدء جلسة النظارة. افتح الصفحة في متصفح النظارة عبر رابط https أو localhost.'); player.fade(0); }
 }
@@ -129,9 +137,10 @@ function frame(){
     if (entered && !player.frozen){ let d = 9; for (const g of now.doors || []) g.userData.tick?.(dt, player.head, audio); for (const g of now.doors || []){ const p = g.getWorldPosition(v3), q = Math.hypot(player.head.x - p.x, player.head.z - p.z); if (q < d) d = q; if (doorArmed && q < (g.userData.near || .95)){ doorArmed = 0; travel(g.userData.to); break; } } if (d > 1.35) doorArmed = 1; } } else doorArmed = 0;
   if (++hudN % 12 === 0) hud(!xr && entered && !busy ? now?.hud?.() || [] : []);
   renderer.render(scene, camera);  stats.calls = renderer.info.render.calls; stats.triangles = renderer.info.render.triangles; stats.points = renderer.info.render.points; if (!xr && !busy) now?.post?.(renderer); if (waiting.length){ waiting.forEach(r => r()); waiting = []; }
+  if (xr && entered && !busy) Q.tick(raw);
   if (!xr && entered && !busy && dt < .049){ avg += (raw - avg) * .03; if (++n > 120 && avg > 1 / 32 && ratio > 1){ ratio = Math.max(1, ratio - .25); size(); n = 0; avg = 1 / 60; } }
 }
-const v3 = new THREE.Vector3(); export const app = { get place(){ return now; }, get root(){ return root; }, get key(){ return key; }, get busy(){ return busy; }, get menu(){ return menuG; }, get took(){ return api.took; }, player, renderer, scene, camera, travel, stats, audio, enter, startXR, PLACES, THREE };
+const v3 = new THREE.Vector3(); export const app = { get place(){ return now; }, get root(){ return root; }, get key(){ return key; }, get busy(){ return busy; }, get menu(){ return menuG; }, get took(){ return api.took; }, player, renderer, scene, camera, travel, stats, quality: Q, audio, enter, startXR, PLACES, THREE };
 
 (async () => {
   if (!renderer.getContext()){ fail('متصفحك لا يدعم العرض ثلاثي الأبعاد.'); return; }

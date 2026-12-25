@@ -1,7 +1,7 @@
 // خارج المتحف: رصيف على بحر حي، ودرج الأبجدية، وبوابة عليها ضاد ذهبية تنشق نصفين، وموج يتكسر أمام الزائر ويصل إليه
 import * as THREE from 'three';
 import { model, texture, flat, canvas, glows, grab, V, small, clamp, lerp, time, TAU } from '../kit.js';
-import { sea, daySky, sandMaterial, aired, MOON } from '../sea.js';
+import { sea, daySky, CLOUD, sandMaterial, aired, MOON } from '../sea.js';
 import { createSun } from '../sun.js';
 import { createVisor } from '../visor.js';
 import { life } from '../life.js';
@@ -14,7 +14,7 @@ const S = .8, AX = 5.7, Y0 = -4.95, WL = (-5.2 - Y0) * S; const X = x => (x - AX
 const P1 = Z(-15.6), P2 = Z(0), P3 = Z(2.15), TOP = Y(2.66), CZ = Z(-36), CR = 2.72, HY = 3.37, DW = 3.3, DOORZ = Z(HY);
 export function gatePlace(){
   let water = null, zoo = null, wood = null, marbleM = null, lens = null, visor = null, sun = null, spray = null, open = 0, vel = 0, heard = false, calm = 0, started = false, seen = -1; const op = { value: 0 };
-  return { key: 'gate', title: 'متحف الضاد', next: ['lobby'], files: ['assets/building.glb', ...['mus', 'step', 'land'].map(a => `assets/building-${a}.webp`), 'assets/sea.bin', 'assets/sea.json', 'assets/life.json', 'assets/gate-view.webp'], spawn: { x: 0, z: 28.2, yaw: innerWidth < innerHeight ? .18 : .16, pitch: .12 }      // النظر أول الدخول: الضاد كلها ونقطتها، والشمس عن يسارها
+  return { key: 'gate', title: 'متحف الضاد', next: ['lobby'], files: ['assets/building.glb', ...['mus', 'step', 'land'].map(a => `assets/building-${a}.webp`), 'assets/sea.bin', 'assets/sea.json', 'assets/life.json', 'assets/gate-view.webp', 'assets/clouds.webp'], spawn: { x: 0, z: 28.2, yaw: innerWidth < innerHeight ? .18 : .16, pitch: .12 }      // النظر أول الدخول: الضاد كلها ونقطتها، والشمس عن يسارها
     ,
     arrive(from){ return from === 'lobby' ? { x: 0, z: P2 + .7, yaw: Math.PI, pitch: -.05 } : this.spawn; },
     walk(x, z){ const a = Math.abs(x);
@@ -22,10 +22,10 @@ export function gatePlace(){
       return null; },
     base: (x, z) => z < P2 + .5 && Math.abs(x) < 6 ? TOP - 2 : WL, surface: () => 'marble',
     async build(root, api){
-      const [m, a, st, b, lat, view] = await Promise.all([model('building'), texture('assets/building-mus.webp'), texture('assets/building-step.webp'), texture('assets/building-land.webp'), texture('assets/girih.webp', { srgb: false }), texture('assets/gate-view.webp', { flip: true })]);
+      const [m, a, st, b, lat, view, cl] = await Promise.all([model('building'), texture('assets/building-mus.webp'), texture('assets/building-step.webp'), texture('assets/building-land.webp'), texture('assets/girih.webp', { srgb: false }), texture('assets/gate-view.webp', { flip: true }), texture('assets/clouds.webp', { mips: false })]); cl.wrapS = THREE.RepeatWrapping; CLOUD.value = cl;
       const W = new THREE.Group(); W.scale.setScalar(S); W.position.set(-AX * S, -Y0 * S, 0); W.name = 'المبنى'; root.add(W); const solid = [], up = y => [new THREE.Plane(new THREE.Vector3(0, 1, 0), y)], cut = [new THREE.Plane(new THREE.Vector3(0, -1, 0), WL + .03)], R = new THREE.Group(); R.name = 'انعكاس'; R.scale.set(S, -S, S); R.position.set(-AX * S, 2 * WL + Y0 * S, 0); root.add(R);
-      water = await sea({ S, AX, WL, renderer: api.renderer, camera: api.camera, rig: api.player.rig, moonDir: MOON, mirrored: R, lite: small || api.headset }); this.water = water;
-      m.mus.material = aired(a, { moon: .30, clippingPlanes: up(-WL + .5) }); const marble = polished(st, { S, P1, TOP, CZ, lite: small || api.headset, clippingPlanes: up(-WL + .5) }); m.step.material = marbleM = marble; m.land.material = sandMaterial(b, { S, AX, WL, foam: water.foam, shade: SHADE, clippingPlanes: up(-WL + .16) });      // القاع يلونه الماء نفسه، فيُقص حتى لا يحجب الانعكاس
+      water = await sea({ S, AX, WL, renderer: api.renderer, camera: api.camera, rig: api.player.rig, moonDir: MOON, mirrored: R, lite: api.modest }); this.water = water;
+      m.mus.material = aired(a, { moon: .30, clippingPlanes: up(-WL + .5) }); const marble = polished(st, { S, P1, TOP, CZ, lite: api.modest, clippingPlanes: up(-WL + .5) }); m.step.material = marbleM = marble; m.land.material = sandMaterial(b, { S, AX, WL, foam: water.foam, shade: SHADE, clippingPlanes: up(-WL + .16) });      // القاع يلونه الماء نفسه، فيُقص حتى لا يحجب الانعكاس
       W.add(m.mus, m.step, m.land); solid.push(m.mus, m.step, m.land);
       // المشربية: خشب مخرّم يظهر النور من ورائه
       lat.wrapS = lat.wrapT = THREE.RepeatWrapping; const p = m.lattice.geometry.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++){ uv[i * 2] = (p.getX(i) - AX) / 7.2; uv[i * 2 + 1] = -p.getY(i) / 7.2; } m.lattice.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); m.lattice.material = new THREE.MeshBasicMaterial({ color: '#3a1f0c', alphaMap: lat, alphaTest: .45, side: THREE.DoubleSide, toneMapped: false }); W.add(m.lattice);
@@ -38,7 +38,7 @@ export function gatePlace(){
       const under = new Map([[m.mus.material, aired(a, { moon: .3, clippingPlanes: cut })], [marble, aired(st, { moon: .22, clippingPlanes: cut })], [m.land.material, aired(b, { clippingPlanes: cut })]]);
       for (const o of solid){ if (o === m.land && api.headset || o.userData.s) continue; R.add(new THREE.Mesh(o.geometry, under.get(o.material))); }
       // النخيل بمتر المتصفح لا بمقاس المبنى، وانعكاسه نسخة مخففة مقلوبة
-      W.updateMatrixWorld(true); { const ray = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0), was = m.land.material.side; m.land.material.side = THREE.DoubleSide; const q = m.land.geometry, p = q.attributes.position, ix = q.index.array, near = []; for (let i = 0; i < ix.length; i += 3){ const x = (p.getX(ix[i]) - AX) * S, z = p.getZ(ix[i]) * S; if (x > -74 && x < 80 && z > -44 && z < 12) near.push(ix[i], ix[i + 1], ix[i + 2]); } const bank = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', p).setIndex(near), m.land.material); bank.matrixWorld.copy(m.land.matrixWorld); const raise = (x, z) => { ray.set(new THREE.Vector3(x, 60, z), dn); const h = ray.intersectObject(bank, false)[0]; return h && h.point.y > WL + .14 ? h.point.y : null; }; wood = grove({ renderer: api.renderer, raise, cut, lite: small || api.headset }); m.land.material.side = was; }
+      W.updateMatrixWorld(true); { const ray = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0), was = m.land.material.side; m.land.material.side = THREE.DoubleSide; const q = m.land.geometry, p = q.attributes.position, ix = q.index.array, near = []; for (let i = 0; i < ix.length; i += 3){ const x = (p.getX(ix[i]) - AX) * S, z = p.getZ(ix[i]) * S; if (x > -74 && x < 80 && z > -44 && z < 12) near.push(ix[i], ix[i + 1], ix[i + 2]); } const bank = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', p).setIndex(near), m.land.material); bank.matrixWorld.copy(m.land.matrixWorld); const raise = (x, z) => { ray.set(new THREE.Vector3(x, 60, z), dn); const h = ray.intersectObject(bank, false)[0]; return h && h.point.y > WL + .14 ? h.point.y : null; }; wood = grove({ renderer: api.renderer, raise, cut, lite: api.modest }); m.land.material.side = was; }
       root.add(wood.group); wood.twin.scale.set(1 / S, 1 / S, 1 / S); wood.twin.position.set(AX, Y0, 0); R.add(wood.twin); this.wood = wood;
       // الرمل ثم السماء آخر ما يُرسم من المصمت، فلا يُحسب منهما إلا ما يظهر
       const dome = daySky(); m.land.renderOrder = 1; dome.renderOrder = 2;
@@ -47,6 +47,8 @@ export function gatePlace(){
       root.add(glows([[0, Y(15.55), Z(1.3), 1]], { size: 6.5, power: .20, color: '#ffd89a' }), mist()); spray = drops(); root.add(spray.m);
       zoo = await life({ ground: water.ground, WL, splash: (x, z, k, big) => { spray.burst(x, z, WL, big ? 40 + 30 * k | 0 : 10, 2.7 * k, .45 * k); water.hit(x, z, k, .5 + k); if (big) api.audio.burst?.(null, { f: 1100, q: .5, g: .05 * k, d: .5 }); } }); root.add(zoo.group); this.zoo = zoo; lens = createLens(); this.lens = lens; if (api.headset || api.renderer.xr.enabled){ visor = createVisor({ renderer: api.renderer, scene: api.scene, camera: api.camera, sun: MOON }); visor.hide = v => sun.pause(v); this.visor = visor; }
     },
+    // نظارة تعبت: انعكاس أصغر
+    ease(){ if (water) water.soft = true; },
     targets(){ return this.doorMeshes; },
     post(renderer){ lens?.render(renderer); },
     update(dt, t, P, api){ if (!water) return; const h = P.head; water.update(api.xr, dt); lens.update(dt); sun.update(dt, api.camera, api.xr); visor?.update(dt, api.xr); const wet = k => api.xr ? visor?.wet(k) : lens.wet(k);
@@ -60,7 +62,7 @@ export function gatePlace(){
     // البحر من أمامك: هدير عميق مع كل موجة (٥٫٢ ثانية)، وفوقه هسهسة الزبد وهو يذوب، ونسيم، ونورس بعيد، وصفير الدلافين
     sounds(A){ A.bed({ freq: 170, q: .5, gain: .34, rate: .192, sway: .9, pos: [0, 0, 44], ref: 9 }); A.bed({ freq: 480, q: .3, gain: .62, rate: .192, sway: .88, pos: [-9, 0, 42], ref: 8 }); A.bed({ freq: 520, q: .3, gain: .62, rate: .285, sway: .85, pos: [12, 0, 41], ref: 8 }); A.bed({ freq: 3200, q: .35, gain: .16, rate: .192, sway: .8, pos: [0, 0, 36], ref: 6 }); A.bed({ freq: 300, q: .4, gain: .06, rate: .07, sway: .85 }); A.bed({ freq: 1300, q: .8, gain: .018, rate: .05, sway: .95 }); A.bed({ freq: 900, q: .5, gain: .10, rate: .3, sway: .5, pos: [-3, -.2, 26], ref: 1.5 }); for (const s of [-1, 1]) A.bed({ freq: 1500, q: .5, gain: .16, rate: .8, sway: .2, pos: [s * 1.8, .4, 12], ref: 1.2 }); for (const y of [-20, -31]) A.crackle([1.4, .4, -y * S], .05);
       A.every(9, 24, o => { const n = 2 + Math.random() * 3 | 0; for (let i = 0; i < n; i++) A.tone(o, { f: 1500 + Math.random() * 220, g: .030, d: .28, bend: .66, delay: i * .36, echo: .7 }); }, () => [-14 + Math.random() * 28, 11, 34 + Math.random() * 14]); A.every(7, 16, o => { for (let i = 0; i < 2 + Math.random() * 3; i++) A.tone(o, { f: 3400 + Math.random() * 2200, g: .016, d: .20, bend: 1.7, delay: i * .22, echo: .5 }); }, () => [Math.random() * 24 - 12, 0, 46]); A.hum([82.4, 123.5], .008); },
-    dispose(){ marbleM?.userData.free(); marbleM = null; wood?.dispose(); water?.dispose(); lens?.dispose(); visor?.dispose(); sun?.dispose(); water = wood = zoo = lens = visor = sun = spray = null; }
+    dispose(){ CLOUD.value?.dispose(); CLOUD.value = null; marbleM?.userData.free(); marbleM = null; wood?.dispose(); water?.dispose(); lens?.dispose(); visor?.dispose(); sun?.dispose(); water = wood = zoo = lens = visor = sun = spray = null; }
   };
 }
 // سجادة الترحيب أمام الباب، على أرض المدخل نفسها

@@ -20,29 +20,21 @@ export const DUSK = `uniform vec3 sunD; uniform sampler2D skyT;
 vec3 dusk(vec3 n){ return texture2D(skyT, vec2(atan(n.x, n.z) * .15915494 + .5, sqrt(max(n.y, 0.)))).rgb; }`;
 const NOISE = `float h1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float n1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + 1.), f.x), f.y); } float fb(vec2 p){ return n1(p) * .5 + n1(p * 2.03 + 7.) * .25 + n1(p * 4.1 + 3.) * .125 + n1(p * 8.3) * .0625; }`;
 
-// شبكة الضوء على قاع ضحل: طبقتان بدوران مختلف فلا يظهر التكرار
-const CAUS = `
-#ifdef LITE
-#define CN 3
-#else
-#define CN 4
-#endif
-float ca1(vec2 u, float s){ vec2 p = mod(u * 6.283185, 6.283185) - 250., i = p; float c = 1.; for (int n = 0; n < CN; n++){ float q = s * (1. - 3.5 / float(n + 1)); i = p + vec2(cos(q - i.x) + sin(q + i.y), sin(q - i.y) + cos(q + i.x)); c += 1. / length(vec2(p.x / (sin(i.x + q) / .005), p.y / (cos(i.y + q) / .005))); } c = 1.17 - pow(c / float(CN), 1.4); return pow(abs(c), 7.); }
-  #ifdef LITE
-  float caustic(vec2 g, float s){ return ca1(g / 3.1, s) * .85; }
-  #else
-  float caustic(vec2 g, float s){ return min(ca1(g / 2.9, s), ca1(vec2(g.x * .77 - g.y * .64, g.x * .64 + g.y * .77) / 3.7 + .3, s * .83)) * 1.5; }
-  #endif
-`;
-/* ───── السماء: زرقة محسوبة، وسحب يضيئها ضوء الشمس وتلمع حوافها حولها، وقرص يبيضّ من شدته ───── */
+// شبكة الضوء على قاع ضحل: مربع يتكرر يُحسب مرة كل إطار في صورة صغيرة، ثم تُقرأ منه طبقتان بدوران مختلف فلا يظهر التكرار. أرخص من حسابه لكل نقطة من الماء
+const CAUS = 'uniform sampler2D CA; float caustic(vec2 g){ return min(texture2D(CA, g / 2.9).r, texture2D(CA, vec2(g.x * .77 - g.y * .64, g.x * .64 + g.y * .77) / 3.7 + .3).r) * 6.; }';
+function causticMap(){ const rt = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 4 }), sc = new THREE.Scene(), cam = new THREE.Camera();
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: time }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 u; uniform float t; void main(){ float s = t * .62; vec2 p = u * 6.283185 - 250., i = p; float c = 1.; for (int n = 0; n < 5; n++){ float q = s * (1. - 3.5 / float(n + 1)); i = p + vec2(cos(q - i.x) + sin(q + i.y), sin(q - i.y) + cos(q + i.x)); c += 1. / length(vec2(p.x / (sin(i.x + q) / .005), p.y / (cos(i.y + q) / .005))); } c = 1.17 - pow(c / 5., 1.4); gl_FragColor = vec4(vec3(min(pow(abs(c), 7.) * .25, 1.)), 1.); }' })); m.frustumCulled = false; sc.add(m);
+  return { rt, step(r){ const e = r.xr.enabled, c = r.getRenderTarget(); r.xr.enabled = false; r.setRenderTarget(rt); r.render(sc, cam); r.setRenderTarget(c); r.xr.enabled = e; }, dispose(){ rt.dispose(); m.geometry.dispose(); m.material.dispose(); } }; }
+/* ───── السماء: زرقة محسوبة، وسحاب حقيقي الشكل حُسب مرة كجسم ينفذ فيه ضوء الشمس نفسها (blender/vr/clouds.html ثم clouds.py) وحُفظ صورة: لون وشفافية، س = السمت وص = جذر الارتفاع ───── */
+export const CLOUD = { value: null };
+const CLOUDS = 'uniform sampler2D CL; vec4 cloud(vec3 n){ vec4 c = textureLod(CL, vec2(atan(n.x, n.z) * .15915494 + .5 + t * .000025, sqrt(clamp(n.y, 0., 1.))), 0.); c.rgb += (1. - c.rgb) * vec3(.36, .42, .50); return c; }';
 export function daySky(){
-  const m = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 28), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { t: time, sunD: { value: SUN }, skyT: SKYT, m: { value: MOON } }, vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
-    fragmentShader: `varying vec3 d; uniform vec3 m; uniform float t; ${DUSK} ${NOISE} float cl(vec2 p){ vec2 w = vec2(n1(p * .55 + 3.), n1(p * .55 + 9.)) * 1.1; return fb(p + w) + .10 * n1(p * 13.); }
-      void main(){ vec3 n = normalize(d); n.y = abs(n.y); vec3 k = dusk(n); float mu = max(dot(n, m), 0.), an = acos(min(mu, 1.));
-        // سحب ركامية خفيفة: كثافتها، وظلها من جهة الشمس، وحافتها الفضية
-        vec2 p = n.xz / (n.y + .16) * 1.15 + vec2(t * .0045, t * .0016), sd = normalize(m.xz / (m.y + .16) - n.xz / (n.y + .16) + 1e-4); float c = cl(p), a = smoothstep(.50, .74, c) * smoothstep(.02, .14, n.y), s = clamp(.5 + (c - cl(p + sd * .20)) * 3.4, 0., 1.); vec3 lit = mix(vec3(.66, .71, .80), vec3(1., .975, .93), s); lit = mix(lit, dusk(vec3(n.x, .03, n.z)), smoothstep(.22, .03, n.y) * .7); lit += vec3(1., .82, .55) * pow(mu, 40.) * (1.15 - a) * .30; k = mix(k, lit, a * .90);
-        vec2 q = vec2(n.x * .8 + n.z * .6, n.z * .8 - n.x * .6) / (n.y + .22); float ci = smoothstep(.50, .86, fb(vec2(q.x * .8, q.y * 3.4) + fb(q * 1.2) * .9)) * smoothstep(.06, .30, n.y) * .34; k = mix(k, vec3(1., .985, .96), ci * (1. - a));
-        k += vec3(1., .86, .60) * (.05 * exp(-an * 5.) + .20 * exp(-an * 16.)) + vec3(1., .97, .88) * 2.2 * smoothstep(.022, .012, an); gl_FragColor = vec4(k + (h1(gl_FragCoord.xy) - .5) / 255., 1.); }` })); m.frustumCulled = false; m.renderOrder = -10; m.name = 'سماء'; return m;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 28), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { t: time, sunD: { value: SUN }, skyT: SKYT, m: { value: MOON }, CL: CLOUD }, vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
+    fragmentShader: `varying vec3 d; uniform vec3 m; uniform float t; ${DUSK} ${NOISE} ${CLOUDS}
+      void main(){ vec3 n = normalize(d); n.y = abs(n.y); vec3 k = dusk(n); float mu = max(dot(n, m), 0.), an = acos(min(mu, 1.)); vec4 c = cloud(n);
+        // الشمس خلف السحاب لا أمامه، والبعيد منه يأخذ لون الأفق
+        k += vec3(1., .86, .60) * (.05 * exp(-an * 5.) + .20 * exp(-an * 16.)) + vec3(1., .97, .88) * 2.2 * smoothstep(.022, .012, an); c.rgb = mix(c.rgb, dusk(vec3(n.x, .04, n.z)), smoothstep(.16, .0, n.y) * .55) + vec3(1., .84, .58) * (pow(mu, 30.) * .16 + pow(mu, 300.) * .30) * (1.2 - c.a);
+        k = mix(k, c.rgb, c.a); gl_FragColor = vec4(k + (h1(gl_FragCoord.xy) - .5) / 255., 1.); }` })); m.frustumCulled = false; m.renderOrder = -10; m.name = 'سماء'; return m;
 }
 
 /* ───── طيف الموج الصغير: ٦٤×٦٤ مركّبة، وميلا السطح يخرجان من تحويل واحد (أحدهما في الجزء الحقيقي والآخر في التخيلي) ───── */
@@ -70,7 +62,7 @@ function foamSim(){ return { tex: { value: null }, make(renderer, W, U, n){
 
 export async function sea({ S, AX, WL, renderer, camera, rig, moonDir, mirrored, lite }){
   const [b, j] = await Promise.all([grab('assets/sea.bin' + V), grab('assets/sea.json' + V).then(b => JSON.parse(new TextDecoder().decode(b)))]), n = j.n, F = new THREE.DataTexture(new Uint16Array(b.slice(0)), n, n, THREE.RGBAFormat, THREE.HalfFloatType); F.magFilter = F.minFilter = THREE.LinearFilter; F.needsUpdate = true;
-  const fo = foamSim(), sp = spectrum(64, 11, 4.2, [.25, -.97]), rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 0 }), size = new THREE.Vector2(), U = { t: time, sunD: { value: SUN }, skyT: SKYT, m: { value: moonDir }, F: { value: F }, D: { value: sp.T }, R: { value: rt.texture }, res: { value: size }, blend: { value: 0 }, Q: fo.tex, gs: { value: 0 } };
+  const fo = foamSim(), sp = spectrum(64, 11, 4.2, [.25, -.97]), rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 0 }), cm = causticMap(), eye = new THREE.PerspectiveCamera(), size = new THREE.Vector2(), U = { t: time, sunD: { value: SUN }, skyT: SKYT, m: { value: moonDir }, F: { value: F }, D: { value: sp.T }, R: { value: rt.texture }, res: { value: size }, blend: { value: 0 }, Q: fo.tex, gs: { value: 0 }, CA: { value: cm.rt.texture }, CL: CLOUD }; eye.matrixAutoUpdate = eye.matrixWorldAutoUpdate = false;
   // شبكة قطبية: دقيقة قرب الزائر، وتتسع حتى الأفق
   const P = [], I = [], rings = lite ? 76 : 100, sec = lite ? 112 : 168; for (let i = 0; i <= rings; i++){ const r = i ? .9 * (Math.pow(lite ? 1.0975 : 1.0715, i) - 1) / (lite ? .0975 : .0715) : 0; for (let k = 0; k < sec; k++){ const a = k / sec * 6.283185; P.push(Math.cos(a) * r, 0, Math.sin(a) * r); if (i < rings){ const A = i * sec + k, B = i * sec + (k + 1) % sec; I.push(A, B, A + sec, B, B + sec, A + sec); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
@@ -93,15 +85,13 @@ export async function sea({ S, AX, WL, renderer, camera, rig, moonDir, mirrored,
   const aim = (x, z, sec) => { const T = at(...web(x, z))[1], P = 6.283185 / j.w[0], n = Math.ceil((time.value + sec - T) / P); U.gs.value = (T + n * P) - T; };
   let hi = 0; const hit = (x, z, k = 1, r = 1.6) => { const [bx, by] = web(x, z); sim.u.hit.value[hi].set(bx, by, k * 5, r); hi = (hi + 1) % 4; };
   const mat = new THREE.ShaderMaterial({ transparent: true, defines: lite ? { LITE: 1 } : {}, uniforms: U, vertexShader: `varying vec3 w; varying vec2 b; ${NOISE} ${W} void main(){ vec4 p = modelMatrix * vec4(position, 1.); b = vec2(p.x / ${f1(S)} + ${f1(AX)}, -p.z / ${f1(S)}); vec4 q = fld(b); float d = length(p.xz - cameraPosition.xz); p.y += ${f1(S)} * eta(q, b) * smoothstep(420., 120., d); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
-    fragmentShader: `varying vec3 w; varying vec2 b; uniform sampler2D D, R, Q; uniform vec2 res; uniform vec3 m; uniform float blend; ${NOISE} ${W} ${DUSK} ${LACE} ${CAUS}
+    fragmentShader: `varying vec3 w; varying vec2 b; uniform sampler2D D, R, Q; uniform vec2 res; uniform vec3 m; uniform float blend; ${NOISE} ${W} ${DUSK} ${LACE} ${CAUS} ${CLOUDS}
       void main(){ vec4 q = fld(b); float dist = length(cameraPosition - w); vec3 v = (cameraPosition - w) / dist; const float s = .9; vec4 qx = fld(b + vec2(s, 0.)), qy = fld(b + vec2(0., s)); vec2 T1 = vec2(qx.y - q.y, qy.y - q.y) / s, T2 = vec2(qx.z - q.z, qy.z - q.z) / s; T1 *= min(1., 1.4 / length(T1)); T2 *= min(1., 1.4 / length(T2));
         float a = amp(q, b), bk = brk(q, a), e = eta(q, b), dep = q.x + e, cv = crestVar(q, b); vec2 f = vec2(pha(q, bk), om.y * (t - q.z)); if (dep < .0) discard;
         float dn0 = a * (cos(f.x) > 0. ? cv : .72) * sin(f.x) * (1. - (.18 + .72 * bk) * sin(om.x * (t - q.y))); vec2 G = om.x * dn0 * T1 + a * .42 * om.y * sin(f.y) * T2; if (dist < 60.){ const float he = .16; G = mix(G, vec2(eta(fld(b + vec2(he, 0.)), b + vec2(he, 0.)) - e, eta(fld(b + vec2(0., he)), b + vec2(0., he)) - e) / he, smoothstep(60., 25., dist) * max(bk, smoothstep(.6, .1, q.x))); } vec2 wb = vec2(w.x, w.z);
         vec2 d1 = texture2D(D, wb / 8.8).rg, d2 = texture2D(D, vec2(wb.x * .8 - wb.y * .6, wb.x * .6 + wb.y * .8) / 27.).rg, d3 = texture2D(D, (wb + 3.3) / 71.).rg; vec2 d5 = texture2D(D, vec2(wb.x * .28 - wb.y * .96, wb.x * .96 + wb.y * .28) / 3.3 - t * vec2(.021, .033)).rg; float calm = mix(.45, 1., smoothstep(.1, 1.6, q.x)) * mix(.62, 1., smoothstep(26., 70., length(w.xz - vec2(0., 6.)))); vec2 r2 = vec2(d2.x * .8 + d2.y * .6, -d2.x * .6 + d2.y * .8); vec2 sg = vec2(G.x, -G.y) * smoothstep(300., 60., dist) + (d1 * .034 + r2 * .040 + d3 * .030 + d5 * .030 * smoothstep(34., 4., dist)) * calm; vec3 N = normalize(vec3(-sg.x, 1., -sg.y));
         float c = max(dot(N, v), 0.), rough = .055 + .0009 * dist, Fr = .035 + .965 * pow(1. - c, 3.4) / (1. + 5. * rough); vec3 r = reflect(-v, N); r.y = abs(r.y) + .004; r = normalize(r); vec3 sky = dusk(r);
-        #ifndef LITE
-        { vec2 sc = r.xz / (r.y + .16) * 1.15 + vec2(t * .0045, t * .0016); sky = mix(sky, vec3(.97, .96, .95), smoothstep(.46, .72, fb(sc + vec2(n1(sc * .55 + 3.), n1(sc * .55 + 9.)) * 1.1)) * smoothstep(.05, .25, r.y) * .62); }
-        #endif
+        { vec4 sc = cloud(r); sky = mix(sky, sc.rgb, sc.a * .85); }
 
         // انعكاس المبنى والنخيل: صورة حية للمكان المقلوب، يزيحها ميل الموجة
         vec2 uv = gl_FragCoord.xy / res; vec4 rf = texture2D(R, uv + vec2(-sg.x, sg.y * .6 - abs(sg.y) * .35) * vec2(.9, 1.5) * min(1., 9. / dist + .10)); vec3 refl = mix(sky, pow(max(rf.rgb / max(rf.a, .01), 0.), vec3(.4545)), rf.a * (1. - blend));
@@ -114,7 +104,7 @@ export async function sea({ S, AX, WL, renderer, camera, rig, moonDir, mirrored,
         #ifndef LITE
         { vec2 ci = floor(fp * .62), cf = fract(fp * .62) - .5 - (h2(ci) - .5) * .5; float cr0 = h1(ci + 5.), R0 = .08 + .26 * h1(ci + 9.) * h1(ci + 13.), l0 = length(cf * vec2(1., 1.25)) + .10 * n1(fp * 4.) - .03; float st = step(.91, cr0) * smoothstep(R0, R0 * .72, l0) * smoothstep(.5, 1.2, dm); sand *= 1. - .28 * step(.91, cr0) * smoothstep(R0 * 1.6, R0 * .8, length(cf + vec2(-.05, .05))); sand = mix(sand, mix(vec3(.44, .36, .33), mix(vec3(.72, .38, .34), vec3(.62, .54, .40), h1(ci + 2.)), n1(fp * 7.)) * (.75 + .5 * smoothstep(R0, 0., l0)), st); }
         #endif
-        float ca = caustic(fp + sg * 1.2, t * .62) * smoothstep(.40, .05, px); sand *= .86 + ca * (1.05 + .25 * warm) * mix(.45, 1., sh) * smoothstep(.02, .35, dm);
+        float ca = caustic(fp + sg * 1.2) * smoothstep(.40, .05, px); sand *= .86 + ca * (1.05 + .25 * warm) * mix(.45, 1., sh) * smoothstep(.02, .35, dm);
         sand = mix(sand, sand * vec3(.90, .98, 1.12), .8); vec3 tr = exp(-vec3(.46, .115, .058) * path), deep = vec3(.008, .175, .335) + vec3(.012, .245, .275) * exp(-dm * .30); vec3 body = mix(deep, sand, tr); float bkl = pow(max(0., dot(normalize(-v.xz), sunD.xz)), 2.), cr = smoothstep(.15, 1., e / max(a, .06)) * min(a * 2.6, 1.); body += vec3(.02, .26, .22) * cr * (.35 + 1.05 * bkl) + vec3(.14, .16, .06) * cr * cr * bkl * .8; body *= 1. - .30 * smoothstep(.1, .55, length(G)) * (1. - bkl);
         // الزبد من محاكاته: كثيف ثم يتفكك إلى شبكة بيضاء، ويتجمع حيث تلتقي التيارات
         vec4 fs = texture2D(Q, (b - vec2(${f1(FX[0])}, ${f1(FY[0])})) / vec2(${f1(FX[1] - FX[0])}, ${f1(FY[1] - FY[0])})); float inF = step(${f1(FX[0])}, b.x) * step(b.x, ${f1(FX[1])}) * step(${f1(FY[0])}, b.y) * step(b.y, ${f1(FY[1])}); float ph = fract(om.x * (t - q.y) / 6.283185), br = bk, dn = max(fs.r * inF, br * exp(-ph * 5.) * .8 * (1. - inF)), white = smoothstep(.80, 1.02, a / 1.05 + .32 * n1(b * .35 + t * .1)) * smoothstep(.80, 1., cos(f.x)) * .8; dn = max(dn, max(white, bk * pow(max(cos(f.x), 0.), 2.2) * (.55 + .8 * cv) * smoothstep(.05, .4, a))); float lc = lace(b * 2.3 + T1 * .4 + 1.6 * n1(b * .7)), fine = lace(b * 6.5 + 3. + n1(b * 2.) * 2.); float bx = length(fwidth(b)); lc = mix(lc, .40, smoothstep(.10, .34, bx)); fine = mix(fine, .36, smoothstep(.03, .12, bx)); float cld = fb(b * 1.7 + 2. * vec2(n1(b * .8), n1(b * .8 + 4.))) * 1.07; float foam = smoothstep(1.00 - dn * 1.05, 1.42 - dn * .95, lc * .46 + fine * .30 + cld * .52 + dn * .16); foam = max(foam, smoothstep(.50, 1.0, dn * (.80 + .34 * n1(b * 3.)) )); foam = clamp(foam, 0., 1.) * smoothstep(230., 90., dist); body = mix(body, vec3(.52, .74, .78), clamp(dn * .62, 0., .55)); float ml = max(dot(normalize(vec3(-sg.x * 2., 1., -sg.y * 2.)), m), 0.); vec3 fc = (vec3(.70, .78, .86) + vec3(.40, .36, .28) * ml) * (.66 + .20 * fine + .30 * cld) + vec3(.16, .13, .08) * bkl;
@@ -123,11 +113,17 @@ export async function sea({ S, AX, WL, renderer, camera, rig, moonDir, mirrored,
         vec3 col = mix(body, refl, Fr) + spec * (1. - foam); col = mix(col, fc, foam); vec3 hz = dusk(vec3(-v.x, .012, -v.z)); float fog = 1. - exp(-max(dist - 30., 0.) * .0042); col = mix(col, hz, fog * .85) + spec * fog * .30 * (1. - foam);
         float al = smoothstep(.0, .05, dep); float near = blend * smoothstep(52., 34., length(w.xz - vec2(0., 8.))); gl_FragColor = vec4(mix(col, mix(body, fc, foam) + spec, near), al * mix(1., max(1. - Fr * 1.15 - .12, foam), near)); }` });
   const m = new THREE.Mesh(g, mat); m.position.set(0, WL, 12); m.frustumCulled = false; m.renderOrder = 1; m.name = 'بحر'; let last = -1;
-  return { mesh: m, meta: j, foam: U.Q, ground, wave, hit, aim, update(xr, dt = 1 / 60){ sim.step(dt); for (const h of sim.u.hit.value) h.z *= Math.exp(-dt * 7);
-      if (time.value - last > (lite ? 1 / 40 : 0)){ last = time.value; sp.run(time.value); } U.blend.value = xr ? 1 : 0; mirrored.visible = !!xr; if (xr) return;
+  return { mesh: m, meta: j, foam: U.Q, ground, wave, hit, aim, soft: false, update(xr, dt = 1 / 60){ sim.step(dt); cm.step(renderer); for (const h of sim.u.hit.value) h.z *= Math.exp(-dt * 7);
+      if (time.value - last > (lite ? 1 / 40 : 0)){ last = time.value; sp.run(time.value); } mirrored.visible = false; if (xr) return this.eyes();
       renderer.getDrawingBufferSize(size); const k = lite ? .4 : .6, w = Math.max(8, size.x * k | 0), h = Math.max(8, size.y * k | 0); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
       const c = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(); rig.updateMatrixWorld(true); mirrored.visible = true; renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(mirrored, camera); renderer.setRenderTarget(null); renderer.setClearColor(c, al); mirrored.visible = false;
-    }, dispose(){ rt.dispose(); sim.dispose(); } };
+    },
+    // في النظارة: انعكاس لكل عين من موضعها، في نصفي صورة واحدة بترتيب شاشة النظارة نفسه، فيقرؤه الماء كما يقرؤه على الحاسوب
+    eyes(){ const C = renderer.xr.getCamera().cameras; if (!C.length) return; let W = 0, H = 0; for (const c of C){ W = Math.max(W, c.viewport.x + c.viewport.z); H = Math.max(H, c.viewport.y + c.viewport.w); } if (!W) return; size.set(W, H); const k = this.soft ? .22 : lite ? .30 : .42, w = Math.max(8, W * k | 0), h = Math.max(8, H * k | 0); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+      const tgt = renderer.getRenderTarget(), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), ac = renderer.autoClear, P = camera.parent; P?.updateWorldMatrix(true, false); renderer.xr.enabled = false; mirrored.visible = true; renderer.setClearColor(0, 0); rt.scissorTest = false; rt.viewport.set(0, 0, w, h); renderer.setRenderTarget(rt); renderer.clear(); renderer.autoClear = false; rt.scissorTest = true;
+      for (const c of C){ const v = c.viewport; rt.viewport.set(v.x * k, v.y * k, v.z * k, v.w * k); rt.scissor.copy(rt.viewport); eye.matrixWorld.copy(c.matrix); if (P) eye.matrixWorld.premultiply(P.matrixWorld); eye.matrixWorldInverse.copy(eye.matrixWorld).invert(); eye.projectionMatrix.copy(c.projectionMatrix); eye.projectionMatrixInverse.copy(c.projectionMatrixInverse); renderer.setRenderTarget(rt); renderer.render(mirrored, eye); }
+      rt.scissorTest = false; rt.viewport.set(0, 0, w, h); renderer.autoClear = ac; renderer.setClearColor(col, al); mirrored.visible = false; renderer.xr.enabled = true; renderer.setRenderTarget(tgt);
+    }, dispose(){ rt.dispose(); cm.dispose(); sim.dispose(); } };
 }
 
 /* ───── الرمل: حبيبات وتموجات ريح يضيئها القمر نقطة نقطة، وذرات تلمع، ورمل يبتل ثم يجف، وخط ملح أبيض حيث وصل الموج ───── */
