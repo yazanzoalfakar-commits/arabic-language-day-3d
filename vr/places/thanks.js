@@ -37,12 +37,22 @@ function names(g, b){
 
 /* ───── الحبر والذهب: صورة الغرفة من بلندر، لا كاميرا إضافية ───── */
 const ENV = `vec2 eq(vec3 d){ return vec2(atan(d.z, d.x) * .15915494 + .5, asin(clamp(d.y, -1., 1.)) * .31830989 + .5); }`;
-// سطح الحبر: يعكس الغرفة في مكانها الصحيح (كرة نصف قطرها 6.6 م)، ويتموج ببطء من موضع خروج الخيط
-const inkMat = map => new THREE.ShaderMaterial({ uniforms: { map: { value: map }, t: time, o: { value: new THREE.Vector2(.98, -.05) } },
+// ما ينعكس عليه الحبر والأرض: صورة الغرفة، وفوقها اللوحات نفسها بأسمائها في مكانها الصحيح (شريط واحد فيه الصفحات الست)
+const PAGES = `uniform sampler2D pg; vec4 page(vec3 p, vec3 r){ float t = 99., k = 0.; vec2 q = vec2(0.); for (int i = 0; i < 6; i++){ float a = float(i) * 1.04719755; vec3 n = vec3(sin(a), 0., -cos(a)); float d = dot(r, n), h = (${PAGE.toFixed(3)} - dot(p, n)) / max(d, 1e-4); if (d > 1e-4 && h < t){ t = h; k = float(i); vec3 x = p + r * h; q = vec2(x.x * cos(a) + x.z * sin(a), x.y); } }
+  vec2 g = vec2(q.x / ${S.toFixed(1)} + .5, (q.y - ${(TOP - S).toFixed(3)}) / ${S.toFixed(1)}); vec2 e = step(vec2(.004), g) * step(g, vec2(.996)); return texture2D(pg, vec2((k + clamp(g.x, .004, .996)) / 6., g.y)) * e.x * e.y; }`;
+// أرض مصقولة: لمعة شفافة فوق الأرض المخبوزة، تقوى كلما مال النظر، وفيها عروق رخام خفيفة
+const shineMat = (map, pg) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { map: { value: map }, pg: { value: pg } },
   vertexShader: 'varying vec3 w; void main(){ vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
-  fragmentShader: `varying vec3 w; uniform sampler2D map; uniform float t; uniform vec2 o; ${ENV}
+  fragmentShader: `varying vec3 w; uniform sampler2D map; ${ENV} ${PAGES} float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
+    void main(){ vec3 v = normalize(w - cameraPosition); vec2 b = vec2(n(w.xz * 1.7), n(w.zx * 1.9 + 7.)) - .5; vec3 m = normalize(vec3(b.x * .012, 1., b.y * .012)), r = reflect(v, m), p = vec3(w.x, 0., w.z); float q = dot(p, r), s = -q + sqrt(max(q * q - dot(p, p) + 43.56, 0.)); vec3 c = texture2D(map, eq(normalize(p + r * s))).rgb; vec4 g = page(p, r); c = c * (1. - g.a) + g.rgb;
+      float F = .13 + .55 * pow(clamp(1. + v.y, 0., 1.), 3.); F *= (.86 + .28 * n(w.xz * 1.3)) * smoothstep(1.62, 1.95, length(w.xz)); vec2 z = w.xz * .9; float a = n(z + n(z * 2.3) * 2.2) * .7 + n(z * 4.1) * .3, k = smoothstep(.035, .0, abs(a - .5)) * n(z * 1.9) * (1. - F);
+      gl_FragColor = vec4(c * F + vec3(.085, .08, .11) * k, F * .72 + k * .08); }` });
+// سطح الحبر: يعكس الغرفة في مكانها الصحيح (كرة نصف قطرها 6.6 م)، ويتموج ببطء من موضع خروج الخيط
+const inkMat = (map, pg) => new THREE.ShaderMaterial({ uniforms: { map: { value: map }, pg: { value: pg }, t: time, o: { value: new THREE.Vector2(.98, -.05) } },
+  vertexShader: 'varying vec3 w; void main(){ vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+  fragmentShader: `varying vec3 w; uniform sampler2D map; uniform float t; uniform vec2 o; ${ENV} ${PAGES}
     void main(){ vec3 v = normalize(w - cameraPosition); vec2 q = w.xz - o; float d = length(q), a = .0065 * exp(-d * 1.1) * cos(d * 17. - t * 1.5) + .0016 * sin(w.x * 5. + t * .5) * cos(w.z * 6. - t * .4); vec3 n = normalize(vec3(-q.x / (d + .06) * a, 1., -q.y / (d + .06) * a)), r = reflect(v, n); vec3 p = vec3(w.x, 0., w.z); float b = dot(p, r), s = -b + sqrt(b * b - dot(p, p) + 43.56);
-      vec3 c = texture2D(map, eq(normalize(p + r * s))).rgb; float f = .40 + .55 * pow(1. - max(-v.y, 0.), 3.); gl_FragColor = vec4(vec3(.012, .016, .045) + c * f * vec3(1., .95, .88), 1.); }` });
+      vec3 c = texture2D(map, eq(normalize(p + r * s))).rgb; vec4 g = page(p + vec3(0., w.y, 0.), r); c = c * (1. - g.a) + g.rgb; float f = .40 + .55 * pow(1. - max(-v.y, 0.), 3.); gl_FragColor = vec4(vec3(.012, .016, .045) + c * f * vec3(1., .95, .88), 1.); }` });
 const goldMat = map => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { map: { value: map } },
   vertexShader: `varying vec3 w, n; void main(){ mat4 m = modelMatrix;
     #ifdef USE_INSTANCING
@@ -61,11 +71,14 @@ export function thanksPlace(){
       const [{ m, mat }, D, env, soft, art] = await Promise.all([baked('hall-8-thanks', ['bays', 'room', 'center']), read(), texture('assets/thanks-env.webp', { flip: true, srgb: false, mips: false }), texture('assets/thanks-gold.webp', { flip: true, srgb: false, mips: false }), logo]);
       env.wrapS = soft.wrapS = THREE.RepeatWrapping;
       const I = new THREE.InstancedMesh(m.bay0.geometry, mat.bays, N), Q = new THREE.Matrix4(); I.name = 'أقواس'; for (let i = 0; i < N; i++) I.setMatrixAt(i, Q.makeRotationY(-i * STEP)); I.computeBoundingSphere(); root.add(I); m.room.material = mat.room; m.center.material = mat.center; root.add(m.room, m.center);
+      // شريط الانعكاس: كل لوحة تُرسم فيه مصغرة ساعة رسمها
+      const AT = small ? 256 : 512, strip = document.createElement('canvas'); strip.width = AT * N; strip.height = AT; const sg = strip.getContext('2d'), pages = new THREE.CanvasTexture(strip); sg.direction = 'rtl'; sg.textBaseline = 'alphabetic'; pages.colorSpace = THREE.NoColorSpace; pages.generateMipmaps = true; pages.minFilter = THREE.LinearMipmapLinearFilter; pages.premultiplyAlpha = true;
       // الدواة: صورة الغرفة في الحبر، وفوقها لمعة الماء الجاهزة
-      const ink = new THREE.Mesh(new THREE.CircleGeometry(1.352, 64).rotateX(-Math.PI / 2), inkMat(env)); ink.position.y = INK_Y; ink.name = 'حبر'; root.add(ink); const water = gloss(1.35, { color: '#0a1238', base: .86, y: INK_Y + .002 }); water.renderOrder = 2; root.add(water);
+      const ink = new THREE.Mesh(new THREE.CircleGeometry(1.352, 64).rotateX(-Math.PI / 2), inkMat(env, pages)); ink.position.y = INK_Y; ink.name = 'حبر'; root.add(ink); const water = gloss(1.35, { color: '#0a1238', base: .86, y: INK_Y + .002 }); water.renderOrder = 2; root.add(water);
       const gold = goldMat(soft); m.ink.geometry.computeVertexNormals(); m.ink.material = gold; m.ink.name = 'خيط الحبر'; root.add(m.ink);
       // صفحات الأسماء
-      const hang = (i, draw, night) => { const a = -i * STEP, p = new THREE.Mesh(new THREE.PlaneGeometry(S, S), flat(canvas(W, W, g => { frame(g, night); draw(g); }), { transparent: true, depthWrite: false })); p.position.set(-Math.sin(a) * PAGE, TOP - S / 2, -Math.cos(a) * PAGE); p.rotation.y = a; p.renderOrder = 2; p.name = 'لوح شكر'; root.add(p); return p; };
+      const hang = (i, draw, night) => { const a = -i * STEP, p = new THREE.Mesh(new THREE.PlaneGeometry(S, S), flat(canvas(W, W, g => { frame(g, night); draw(g); }), { transparent: true, depthWrite: false })); p.position.set(-Math.sin(a) * PAGE, TOP - S / 2, -Math.cos(a) * PAGE); p.rotation.y = a; p.renderOrder = 2; p.name = 'لوح شكر'; root.add(p); sg.save(); sg.translate(i * AT, 0); sg.scale(AT / W, AT / W); sg.beginPath(); sg.rect(0, 0, W, W); sg.clip(); frame(sg, night); draw(sg); sg.restore(); pages.needsUpdate = true; return p; };
+      const shine = new THREE.Mesh(new THREE.CircleGeometry(6.9, 6).rotateX(-Math.PI / 2), shineMat(env, pages)); shine.position.y = .004; shine.renderOrder = 1; shine.name = 'لمعة الأرض'; root.add(shine);
       hang(0, g => { const px = fit(g, D.title, `700 PX ${M}`, .56 * K, 2.4 * K); put(g, D.title, 0, 2.55, `700 ${px}px ${M}`, INK); g.fillStyle = GILT; nuqta(g, W / 2, Y(2.27), 11); nuqta(g, W / 2 - 27, Y(2.27), 7); nuqta(g, W / 2 + 27, Y(2.27), 7); const f = `500 ${.158 * K}px ${F}`; g.font = f; even(g, D.lead, 2.5 * K).forEach((l, k) => put(g, l, 0, 1.94 - k * .262, f, INK)); });
       const [sup, dev, act] = D.blocks; if (dev) hang(1, g => names(g, dev)); if (sup) hang(5, g => names(g, sup)); if (act) hang(2, g => names(g, act));
       hang(4, g => { if (art){ const h = 1.72 * K, w = h * art.width / art.height; g.drawImage(art, W / 2 - w / 2, Y(3.02), w, h); } const px = fit(g, D.end, `700 PX ${M}`, .23 * K, 2.4 * K); put(g, D.end, 0, .93, `700 ${px}px ${M}`, '#ffd08a'); }, true);

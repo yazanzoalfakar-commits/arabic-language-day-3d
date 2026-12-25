@@ -5,6 +5,7 @@ import { exitGate } from '../door.js';
 import { projector, sign, MUWASHAH } from '../film.js';
 import { basin, cascade, crystals } from '../stage.js';
 import { luxe, reflected } from '../luxe.js';
+import { under, wade } from '../shine.js';
 import { model, texture, grab, glows, dust, sky, V, time, TAU, clamp, lerp, canvas, small } from '../kit.js';
 
 const A = 17.8 / 9.25, ROWS = [[7.3, .05], [5.7, .5], [4.05, 1], [2.4, 1.55], [.75, 2.1], [-1.2, 2.5]], Y0 = 2.5, CY = 22, LAND = CY + 1.2 - .75;
@@ -15,6 +16,8 @@ const MAPS = ['rest-color', 'rest-lamp', 'rest-screen', 'fx-lamp', 'fx-screen', 
 const FLOOR = `vec2 g = abs(fract(p / 1.6) - .5); float d = min(max(g.x, g.y), (g.x + g.y) * .72), s = smoothstep(.31, .30, max(d, .0)); vec3 iv = mix(vec3(.80, .74, .62), vec3(.58, .50, .38), v * .9) - vein * .10, em = mix(vec3(.010, .095, .062), vec3(.03, .17, .115), v); c = mix(iv, em, s); c = mix(c, au, max(ln(d - .31, .012), ln(max(g.x, g.y) - .492, .008))); ref = .24 + .60 * f;`;
 const FLAT = `vec3 dec(vec3 t){ vec3 x = min(pow(t, vec3(2.2)), vec3(.985)); return x/(1. - x); } vec3 film(vec3 x){ x = max(x, 0.); return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }`;
 const NOISE = 'float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }';
+// أرض الصف الأول أعلى من رخام الدار، وهي التي يراها الزائر: تحتها يُقلب المكان، ويُحذف الرخام الذي تغطيه
+const Y1 = .05 - Y0, ROW1 = (x, z) => `length(vec2(${x}, 22. + ${z})) > 13.93 && length(vec2(${x}, 22. + ${z})) < 15.58 && abs(atan(${x}, 22. + ${z})) < .80`;
 const FILE = 'cine-muwashah', GAIN = 2.3, CLOTH = ['#0f7a55', '#043a2a'];
 
 /* ───── الستارة: قطعتان على قوس الشاشة، تُجمع طياتهما عند الطرفين ───── */
@@ -23,7 +26,7 @@ function curtains(U){
     for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) st((i + (j % 2 ? .75 : .25)) * W / 6, (j + .5) * W / 6, 26, 8, .5); }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
   const g = new THREE.PlaneGeometry(1, 1, 150, 6).translate(.5, .5, 0), G = new THREE.Group(), op = { value: 0 }; G.name = 'الستارة';
   for (const s of [-1, 1]){ const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { map: { value: map }, op, s: { value: s }, a: { value: new THREE.Color(CLOTH[0]).convertLinearToSRGB() }, b: { value: new THREE.Color(CLOTH[1]).convertLinearToSRGB() }, t: time, ...U }, vertexShader: `varying vec2 u; varying float f, e; uniform float op, s, t; void main(){ u = position.xy; float o = clamp(op * 1.25 - .25 * u.x * 0., 0., 1.), a0 = mix(-.004, .585, o), a1 = mix(.606, .662, o), a = mix(a0, a1, u.x), ph = u.x * 26. * 6.2832; f = sin(ph); float w = mix(.10, .22, o), sway = .05 * sin(t * .7 + u.x * 9.) * (1. - u.y) + op * (1. - op) * .7 * (1. - u.y) * sin(u.x * 5. - op * 6.); float r = 14.55 - w * f - .10 * sin(ph * .37 + 1.) + sway; e = cos(ph); vec3 p = vec3(s * r * sin(a), mix(1.35 + .05 * f, 11.55, u.y) - ${Y0.toFixed(1)}, 1. - r * cos(a)); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`,
-    fragmentShader: `varying vec2 u; varying float f, e; uniform sampler2D map; uniform vec3 a, b, tint; uniform float lamp, glow, s; void main(){ float d = .5 + .5 * f, sh = .30 + .70 * d + .16 * e; vec3 c = mix(b, a, d * .85 + .1); vec4 q = texture2D(map, vec2(u.x * 1.25 * s, u.y * 1.35)); float hem = smoothstep(.035, .03, u.y) + smoothstep(.052, .048, u.y) * smoothstep(.040, .044, u.y); c = mix(c, vec3(.92, .66, .28), max(q.a * .85, min(hem, 1.))); float l = lamp * (.42 + .75 * smoothstep(1.1, .1, u.y)) + .10; gl_FragColor = vec4(c * sh * (l + tint * glow * .10), 1.); }` })); m.frustumCulled = false; m.renderOrder = 1; m.name = 'ستارة'; G.add(m); }
+    fragmentShader: `varying vec2 u; varying float f, e; uniform sampler2D map; uniform vec3 a, b, tint; uniform float lamp, glow, s; void main(){ float d = .5 + .5 * f, sh = .14 + .86 * pow(d, 1.35) + .15 * e + .20 * pow(1. - abs(f), 3.) * step(0., e); vec3 c = mix(b, a, d * .85 + .1); vec4 q = texture2D(map, vec2(u.x * 1.25 * s, u.y * 1.35)); float hem = smoothstep(.035, .03, u.y) + smoothstep(.052, .048, u.y) * smoothstep(.040, .044, u.y); c = mix(c, vec3(.92, .66, .28), max(q.a * .85, min(hem, 1.))); sh = mix(sh, .38 + .75 * sh, q.a); float l = lamp * (.42 + .75 * smoothstep(1.1, .1, u.y)) + .10; vec2 wv = u * vec2(1500., 1100.); float nr = smoothstep(1.1, .25, max(fwidth(wv.x), fwidth(wv.y))); c *= 1. + nr * .16 * sin(wv.x) * sin(wv.y); gl_FragColor = vec4(c * sh * (l + tint * glow * .10), 1.); }` })); m.frustumCulled = false; m.renderOrder = 1; m.name = 'ستارة'; G.add(m); }
   return { G, op };
 }
 /* ───── شعاع العارض: غبار يسبح في الضوء من الحجرة إلى الشاشة ───── */
@@ -43,16 +46,19 @@ export function cinePlace(){
     async build(root, api){
       API = api; const [m, info, ...T] = await Promise.all([model(FILE, { normals: true }), grab(`assets/${FILE}.json` + V).then(b => JSON.parse(new TextDecoder().decode(b))), ...MAPS.map(n => texture(`assets/${FILE}-${n}.webp`, { srgb: false }))]);
       const W = new THREE.Group(), M = new THREE.Matrix4(), solid = []; W.position.y = -Y0; root.add(W);
-      L = await luxe({ U, gain: GAIN, box: [[-12.3, FY, -14.2], [12.3, 13.6, 3.7]], center: [0, 1.4, -4], pats: info.pats, texs: T });
-      const put = (o, name, mat) => { if (!o) return; o.material = mat; o.name = name; W.add(o); solid.push(o); }; put(m.rest, 'الدار', L.rest(T[0], 1)); put(m.metal, 'ذهب', L.metal(3)); for (const k in info.pats) put(m[k], 'نقش ' + k, L.pat(info.pats[k], 3));
-      const seats = new THREE.InstancedMesh(m.seat.geometry, L.rest(T[5], 6, { sheen: 1.5 }), info.seat.length); info.seat.forEach((e, i) => seats.setMatrixAt(i, M.fromArray(e))); seats.computeBoundingSphere(); seats.name = 'مقاعد'; W.add(seats);
+      L = await luxe({ U, lite: !!(api.headset || small), gain: GAIN, box: [[-12.3, FY, -14.2], [12.3, 13.6, 3.7]], center: [0, 1.4, -4], pats: info.pats, texs: T, knee: 1.5, gilt: 1.15 });
+      const put = (o, name, mat) => { if (!o) return; o.material = mat; o.name = name; W.add(o); solid.push(o); }; put(m.rest, 'الدار', L.rest(T[0], 1)); put(m.metal, 'ذهب', L.metal(3)); for (const k in info.pats) put(m[k], 'نقش ' + k, L.pat(info.pats[k], 3, { polish: k === 'pat6' ? Y1 : null })); m.pat6.renderOrder = 2;
+      const seats = new THREE.InstancedMesh(m.seat.geometry, L.rest(T[5], 6, { sheen: 1.5, nap: [18, 86, 63] }), info.seat.length); info.seat.forEach((e, i) => seats.setMatrixAt(i, M.fromArray(e))); seats.computeBoundingSphere(); seats.name = 'مقاعد'; W.add(seats);
       const hit = new THREE.InstancedMesh(new THREE.BoxGeometry(.8, .95, .75).translate(0, .6, 0), new THREE.MeshBasicMaterial({ visible: false }), info.seat.length); info.seat.forEach((e, i) => hit.setMatrixAt(i, M.fromArray(e))); hit.computeBoundingSphere(); hit.visible = false; hit.userData.act = { kind: 'seat', run: h => this.sit(info.seat[h.id]) }; hit.name = 'أهداف المقاعد'; W.add(hit); hit.updateMatrixWorld(true); this.hit = hit; this.seats = info.seat;
       const g = m.screen.geometry, p = g.attributes.position, uv = new Float32Array(p.count * 2), t0 = 34 * Math.PI / 180; for (let i = 0; i < p.count; i++){ uv[i * 2] = Math.atan2(p.getX(i), -p.getZ(i) + 1) / t0 / 2 + .5; uv[i * 2 + 1] = (p.getY(i) - 1.75) / 9.25; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       show = projector({ api, aspect: A, places: [[-5.5, 3, -11], [5.5, 3, -11], [-10, 3, 0], [10, 3, 0]], label: t => button?.userData.write(t, true) }); this.show = show; m.screen.material = show.material; m.screen.name = 'الشاشة'; m.screen.userData.mats = [show.material]; m.screen.userData.act = { kind: 'screen', run: () => this.toggle() }; W.add(m.screen); this.screen = m.screen;
       // يُصوَّر المكان من وسطه لينعكس على الذهب والخزف، ثم يُقلب كله تحت الأرض المصقولة
       cur = curtains(U); root.add(cur.G); m.screen.visible = false; L.shoot(api.renderer, root, [], api.headset || small ? 128 : 256); m.screen.visible = true; root.add(beam(U)); this.curtain = cur.op;
-      reflected(root, [...solid, m.screen, cur.G], [], FY, true);
-      { const f = m.floor; f.material = L.floor(8, 'vec2(p.x / 30. + .5, .5 + (min(p.y, -11.7) + 5.) / 30.)', FLOOR); f.renderOrder = 1; f.name = 'رخام الدار'; W.add(f); }
+      // ما يراه الزائر في الأرض: الشاشة والستارة والمسرح في أرض الصف الأول، والرخام المنخفض من الصورة المكعبة
+      reflected(root, [m.screen, cur.G], [], Y1); if (api.headset || small) root.add(wade(L.E, Y1)); else { under(root, solid, { y: Y1, inside: ROW1('_h.x', '_h.y'), fade: .13, order: -8 }); root.add(wade(L.E, FY)); }
+      // حجاب لا يُرى تحت الأرض اللامعة: يمنع الجسور والدرجات المخفية تحتها من أن تظهر في الصورة المقلوبة
+      const veil = new THREE.Mesh(new THREE.RingGeometry(13.93, 15.58, 96, 1, -Math.PI / 2 - .8, 1.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })); veil.position.set(0, Y1 - .006, -22); veil.renderOrder = -7; veil.name = 'حجاب الأرض'; root.add(veil);
+      { const f = m.floor; f.material = L.floor(8, 'vec2(p.x / 30. + .5, .5 + (min(p.y, -11.7) + 5.) / 30.)', `if (${ROW1('p.x', 'p.y')}) discard; ${FLOOR}`); f.renderOrder = 1; f.name = 'رخام الدار'; W.add(f); }
       const EV = L.E;
       root.add(basin(show.material.uniforms, EV, { lv, gain: wet, op: this.curtain }));
       const gate = await exitGate({ both: false, scale: .8 }), d = gate.userData.door; gate.position.set(0, 0, 3.4); gate.rotation.y = Math.PI; d.userData.near = 1.15; root.add(gate); this.doors = [d];
