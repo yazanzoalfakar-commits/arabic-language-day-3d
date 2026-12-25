@@ -1,56 +1,67 @@
-// عارض الأفلام داخل النظارة: صور تتحرك وتذوب في بعضها، وصوت، وكلمات في مواعيدها. تستعمله السينما وخيمة عنترة.
-// مقاطع يوتيوب لا تظهر داخل النظارة، فالنونية والمعلقة هنا بصور من بلندر وإلقاء مولَّد آليًا. لاستبدال الإلقاء: ضع ملفًا جديدًا في assets/films وعدّل المواعيد في films.json
+// عارض السينما: فيديو من ملفاتنا على الشاشة المنحنية، بصوته ولون ضوئه. يعمل بالطريقة نفسها على الجوال والكمبيوتر وداخل النظارة، وينعكس في الحوض والمرايا.
+// لتركيب فيلم: bash work/reel.sh <muwashah|nuniyya|antarah> <ملف الفيديو>، ثم video: true في FILMS داخل museum/cinema.js. وما دام false تعرض الشاشة «قريبًا».
 import * as THREE from 'three';
-import { FILMS } from '../museum/cinema.js?v=20261225-1';
+import { FILMS } from '../museum/cinema.js?v=20261225-2';
 import { V, clamp, lerp, ease, grab } from './kit.js';
 
-// tube: ما يُعرض من يوتيوب على شاشة الجوال والكمبيوتر، ومعه لون ضوئه على القاعة
-// fill: موضع الصورة داخل المقطع [س، ص، العرض] من ١٢٨٠، إن كان حولها سواد
-const TB = (k, by, color, fill) => ({ youtube: FILMS[k].youtube, end: FILMS[k].end, by, color, fill });
-const M = FILMS['موشح جادك الغيث'], pan = (a, b) => [a, b];
-export const MUWASHAH = { tube: TB('موشح جادك الغيث', 'لسان الدين بن الخطيب', '#8a6236', [385, 217, 508]), key: 'muwashah', title: M.title, by: M.by, short: 'الموشح', images: ['../museum/' + M.image], audio: '../museum/' + M.audio, lines: M.lines, shots: M.shots.map(s => [0, ...s]), D: 24, ratio: 960 / 712 };
-export const NUNIYYA = { tube: TB('نونية ابن زيدون', 'إلى ولّادة، من قرطبة · إلقاء: أسامة الواعظ', '#8d8474'), key: 'nuniyya', title: 'نونية ابن زيدون', by: 'إلى ولّادة، من قرطبة · إلقاء آلي', short: 'النونية', timed: true, D: 16.6, ratio: 1.6, images: [1, 2, 3, 4, 5, 6].map(i => `assets/films/nuniyya-${i}.webp`), audio: 'assets/films/nuniyya.m4a',
-  shots: [[0, [.5, .5, 1], [.5, .52, .86]], [1, [.36, .52, .82], [.6, .52, .82]], [2, [.5, .56, .8], [.5, .46, .98]], [3, [.62, .5, .84], [.4, .5, .9]], [4, [.5, .42, .82], [.5, .56, .96]], [5, [.5, .5, .98], [.5, .48, .8]]] };
-export const MUALLAQA = { tube: TB('المعلقات', 'إلقاء: مشاري راشد العفاسي', '#7088a0'), key: 'antarah', title: 'معلقة عنترة بن شداد', by: 'من شعر الجاهلية · إلقاء آلي', short: 'المعلقة', timed: true, D: 16, ratio: 1.6, images: [1, 2, 3, 4, 5, 6].map(i => `assets/films/antarah-${i}.webp`), audio: 'assets/films/antarah.m4a',
-  shots: [[0, [.5, .5, 1], [.44, .54, .84]], [1, [.4, .5, .84], [.58, .5, .84]], [2, [.5, .54, .82], [.5, .48, .98]], [3, [.5, .4, .84], [.5, .56, .94]], [4, [.62, .5, .84], [.4, .5, .86]], [5, [.5, .5, .98], [.5, .5, .8]]] };
+const F0 = (k, key, by, poster) => ({ ...FILMS[k], key, by: FILMS[k].by || by, poster, src: FILMS[k].video ? `assets/films/${key}.mp4` : null });
+export const MUWASHAH = F0('موشح جادك الغيث', 'muwashah', 'لسان الدين بن الخطيب', '../museum/cinema/muwashah.webp');
+export const NUNIYYA = F0('نونية ابن زيدون', 'nuniyya', 'إلى ولّادة، من قرطبة', 'assets/films/nuniyya-5.webp');
+export const MUALLAQA = F0('المعلقات', 'antarah', 'من شعر الجاهلية', 'assets/films/antarah-3.webp');
+export const SOON = 'العرض الجديد قريبًا', TITLE = 3.6;                // مدة العنوان على الشاشة قبل الفيلم
 
-export function projector({ films, api, aspect: A, places, label = () => {} }){
+export function projector({ api, aspect: A, places, label = () => {} }){
   const F = { tI: { value: null }, tJ: { value: null }, tC: { value: null }, uA: { value: new THREE.Vector3(.5, .5, 1) }, uB: { value: new THREE.Vector3(.5, .5, 1) }, K: { value: 1 }, uMix: { value: 0 }, uOn: { value: 0 }, uText: { value: 1 }, t: { value: 0 } };
   const tc = document.createElement('canvas'); tc.width = 1536; tc.height = 798; const x = tc.getContext('2d'), tt = new THREE.CanvasTexture(tc); tt.premultiplyAlpha = true; tt.generateMipmaps = false; tt.minFilter = THREE.LinearFilter; F.tC.value = tt;
   const material = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: F, vertexShader: 'varying vec2 q; void main(){ q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 q; uniform sampler2D tI, tJ, tC; uniform vec3 uA, uB; uniform float K, uMix, uOn, uText, t; float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-      vec2 at(vec3 s){ return vec2(s.x + (q.x - .5) * s.z, 1. - s.y + (q.y - .5) * s.z * K); }
-      void main(){ vec3 c = mix(texture2D(tI, at(uA)).rgb, texture2D(tJ, at(uB)).rgb, uMix); c *= 1. + .02 * sin(t * 9.) * sin(t * 3.7); c += (hash(floor(q * vec2(900., 468.)) + floor(t * 18.)) - .5) * .03; vec2 v = q - .5; c *= 1. - dot(v, v) * .55; c = c * uOn + vec3(.028, .03, .045); vec4 w = texture2D(tC, q); gl_FragColor = vec4(c * (1. - w.a * uText) + w.rgb * uText, 1.); }` });
-  let film = null, el = null, node = null, on = 0, lit = false, shown = null, cut = null, tints = null, lines = [], pics = [], dead = false, run = 0, sayNow = '', lead = null, an = null, wave = null, byline = '';
-  const audioOut = []; const say = t => { sayNow = t; label(t); };
-  const write = (key, draw) => { if (shown === key) return; shown = key; x.clearRect(0, 0, 1536, 798); x.direction = 'rtl'; x.textAlign = 'center'; x.shadowColor = 'rgba(0,0,0,.95)'; x.shadowBlur = 22; draw?.(); tt.needsUpdate = true; };
-  const text = (s, y, f, c, max = 1420) => { let px = +f.match(/(\d+)px/)[1]; do x.font = f.replace(/\d+px/, px + 'px'); while (x.measureText(s).width > max && (px -= 2) > 20); x.fillStyle = c; for (let k = 0; k < 3; k++) x.fillText(s, 768, y); };
-  const stop = () => { if (el){ el.pause(); el.removeAttribute('src'); el.load(); node?.forEach(n => n.disconnect()); el = node = an = null; } };
-  // لون الضوء المنعكس على المكان يتبع لقطة الفيلم
-  const average = (im, ratio) => { const c = document.createElement('canvas'); c.width = 48; c.height = 36; const h = c.getContext('2d', { willReadFrequently: true }); h.drawImage(im, 0, 0, 48, 36); const d = h.getImageData(0, 0, 48, 36).data; return ([px, py, w]) => { const r = [0, 0, 0], q = Math.min(1, w * ratio / A); let n = 0; for (let j = 0; j < 36; j++) for (let i = 0; i < 48; i++) if (Math.abs(i / 48 - px) < w / 2 && Math.abs(j / 36 - py) < q / 2){ for (let k = 0; k < 3; k++) r[k] += Math.pow(d[(j * 48 + i) * 4 + k] / 255, 2.2); n++; } return r.map(v => v / Math.max(1, n)); }; };
+    fragmentShader: `varying vec2 q; uniform sampler2D tI, tC; uniform vec3 uA; uniform float K, uOn, uText;
+      void main(){ vec3 c = texture2D(tI, vec2(uA.x + (q.x - .5) * uA.z, 1. - uA.y + (q.y - .5) * uA.z * K)).rgb; vec2 v = q - .5; c *= 1. - dot(v, v) * .22; c = c * uOn + vec3(.028, .03, .045) * (1. - uOn); vec4 w = texture2D(tC, q); gl_FragColor = vec4(c * (1. - w.a * uText) + w.rgb * uText, 1.); }` });
+  // idle: الستارة مغلقة. card: العنوان. play، pause، end. soon: لا فيلم بعد. fail: تعذّر الملف
+  let film = null, el = null, vt = null, node = null, an = null, wave = null, state = 'idle', run = 0, on = 0, cover = 1, pic = null, dead = false, id = 0, shown = null, tick = 0;
+  const tint = [0, 0, 0], goal = [0, 0, 0];
+  const set = s => { state = s; label(name()); };
+  const name = () => ({ idle: film?.src ? 'شغّل العرض' : 'افتح الستارة', soon: 'أغلق الستارة', card: 'إيقاف مؤقت', play: 'إيقاف مؤقت', pause: 'أكمل العرض', end: 'أعد العرض', fail: 'أعد المحاولة' })[state];
+  const write = (s1, s2) => { const key = s1 + s2; if (shown === key) return; shown = key; x.clearRect(0, 0, 1536, 798); x.direction = 'rtl'; x.textAlign = 'center'; x.shadowColor = 'rgba(0,0,0,.95)'; x.shadowBlur = 22; for (const [s, y, w, f, size, c] of [[s1, 390, 700, '"El Messiri"', 128, '#F6E9CC'], [s2, 505, 400, 'Amiri', 62, '#D9DEEE']]){ let px = size; do x.font = `${w} ${px}px ${f}`; while (x.measureText(s).width > 1420 && (px -= 2) > 20); x.fillStyle = c; for (let k = 0; k < 3; k++) x.fillText(s, 768, y); } tt.needsUpdate = true; };
+  // الصورة تملأ الشاشة، ويُقص الزائد من طرفيها
+  const fill = ratio => { F.K.value = ratio / A; const w = Math.min(1, A / ratio); F.uA.value.set(.5, .5, w); F.uB.value.copy(F.uA.value); };
+  // لون ضوء الشاشة على القاعة: متوسط الصورة نفسها، أربع مرات في الثانية
+  const sc = document.createElement('canvas'); sc.width = 16; sc.height = 9; const sx = sc.getContext('2d', { willReadFrequently: true });
+  const sample = im => { try { sx.drawImage(im, 0, 0, 16, 9); const d = sx.getImageData(0, 0, 16, 9).data; for (let k = 0; k < 3; k++){ let r = 0; for (let i = k; i < d.length; i += 4) r += (d[i] / 255) ** 2.2; goal[k] = r / 144; } } catch {} };
+  const use = t => { F.tI.value = F.tJ.value = t; };
+  const stop = () => { if (el){ el.pause(); el.removeAttribute('src'); el.load(); node?.forEach(n => n.disconnect()); vt?.dispose(); el = vt = node = an = null; } };
   async function load(f){
-    const id = ++run; const got = await Promise.all(f.images.map(async u => { const b = new Blob([await grab(u + V)]), im = await createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), up = await createImageBitmap(b), av = average(up, f.ratio); up.close(); const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return { t, av }; })), T = f.timed ? JSON.parse(new TextDecoder().decode(await grab('assets/films/films.json' + V)))[f.key].lines : f.lines;
-    if (dead || id !== run){ got.forEach(g => g.t.dispose()); return; }
-    for (const g of got) await api.upload(g.t); const old = pics; stop(); lit = false; on = 0; film = f; lines = T; pics = got; F.K.value = f.ratio / A; const fit = s => { const w = Math.min(s[2], A / f.ratio), q = w * f.ratio / A; return [clamp(s[0], w / 2, 1 - w / 2), clamp(s[1], q / 2, 1 - q / 2), w]; }; cut = f.shots.map(([i, a, b]) => ({ i, s: [fit(a), fit(b)] })); tints = cut.map(c => c.s.map(pics[c.i].av)); F.tI.value = F.tJ.value = pics[0].t; shown = null; old.forEach(p => p.t.dispose()); say('شغّل ' + f.short);
+    const me = ++id, b = new Blob([await grab(f.poster + V)]), im = await createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    if (dead || me !== id) return im.close(); stop(); pic?.t.dispose(); const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; sample(im); pic = { t, ratio: im.width / im.height, tint: [...goal] }; film = f; use(t); fill(pic.ratio); on = 0; cover = 1; await api.upload(t); set('idle');
   }
-  function ensure(){ if (el) return el; el = new Audio(new URL(film.audio + V, location.href)); el.preload = 'auto'; el.onended = () => { lit = false; say('أعد ' + film.short); }; el.onerror = () => { if (!dead && el){ lit = false; say('تعذّر الصوت'); } }; const c = api.audio.ctx; if (c){ const s = c.createMediaElementSource(el); an = c.createAnalyser(); an.fftSize = 512; wave = new Float32Array(512); s.connect(an); node = [s, an, ...places.map(p => { const n = api.audio.at(p, 7, .6); s.connect(n); n.connect(api.audio.out); return n; })]; } return el; }
-  function play(){ if (!film) return; const a = ensure(); if (a.ended) a.currentTime = 0; lit = true; a.play().then(() => say('إيقاف مؤقت')).catch(e => { if (e.name !== 'AbortError'){ lit = false; say('شغّل ' + film.short); } }); }
-  function pause(){ if (el && !el.paused){ el.pause(); say('أكمل ' + film.short); } }
-  return { material, load, play, pause, get film(){ return film; }, get el(){ return el; }, get lit(){ return lit; }, get label(){ return sayNow; }, set by(v){ byline = v; }, restore(){ if (film) F.K.value = film.ratio / A; },
-    toggle(){ el && !el.paused ? pause() : play(); },
-    // عدّ الشريط قبل الفيلم: v ثوانٍ باقية، أو null. وlevel قوة الصوت الآن
-    leader(v){ lead = v; if (v === null) shown = null; }, level(){ if (!an || el.paused) return 0; an.getFloatTimeDomainData(wave); let s = 0; for (let i = 0; i < 512; i += 2) s += wave[i] * wave[i]; return Math.min(1, Math.sqrt(s / 256) * 4.2); },
+  function ensure(){
+    if (el) return; el = document.createElement('video'); el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto'; el.src = film.src + V;
+    el.onended = () => set('end'); el.onerror = () => { if (el && !dead){ stop(); use(pic.t); fill(pic.ratio); set('fail'); } };
+    vt = new THREE.VideoTexture(el); vt.colorSpace = THREE.NoColorSpace; vt.generateMipmaps = false; vt.minFilter = vt.magFilter = THREE.LinearFilter;
+    const c = api.audio.ctx; if (c){ const s = c.createMediaElementSource(el); an = c.createAnalyser(); an.fftSize = 512; wave = new Float32Array(512); s.connect(an); node = [s, an, ...places.map(p => { const n = api.audio.at(p, 7, .6); s.connect(n); n.connect(api.audio.out); return n; })]; }
+  }
+  const roll = () => el?.play().catch(e => { if (e.name !== 'AbortError' && el && !dead) set('pause'); });
+  function play(){
+    if (!film) return; if (!film.src) return set('soon'); const fresh = state === 'idle' || state === 'end' || state === 'fail'; ensure();
+    if (!fresh){ set(run < TITLE ? 'card' : 'play'); if (run >= TITLE) roll(); return; }
+    // اللمسة تأذن للصوت: يبدأ الفيلم ويقف فورًا، ثم ينطلق من أوله بعد العنوان
+    run = 0; cover = 1; el.currentTime = 0; set('card'); const v = el; v.play().then(() => { if (v === el && state !== 'play'){ v.pause(); v.currentTime = 0; } }).catch(() => {});
+  }
+  function pause(){ if (state === 'play' || state === 'card'){ el?.pause(); set('pause'); } }
+  return { material, load, play, pause, get film(){ return film; }, get el(){ return el; }, get state(){ return state; }, get lit(){ return state === 'card' || state === 'play' || state === 'pause' || state === 'soon'; },
+    // ما يُكتب للزائر تحت الشاشة
+    get label(){ return { idle: 'المس الشاشة ليبدأ العرض', pause: 'المس الشاشة لتكمل', end: 'المس الشاشة ليُعاد العرض', soon: SOON, fail: 'تعذّر الفيلم. المس الشاشة لتعيد المحاولة' }[state] || ''; }, get button(){ return name(); },
+    toggle(){ state === 'play' || state === 'card' ? pause() : state === 'soon' ? set('idle') : play(); },
+    level(){ if (!an || el.paused) return 0; an.getFloatTimeDomainData(wave); let s = 0; for (let i = 0; i < 512; i += 2) s += wave[i] * wave[i]; return Math.min(1, Math.sqrt(s / 256) * 4.2); },
     // يعود بقوة الشاشة ولون ضوئها، ليضيء بها المكان
     update(dt, t){
-      F.t.value = t; if (!film) return { on: 0, tint: [0, 0, 0] }; const now = el?.currentTime || 0, playing = el && !el.paused && !el.ended, D = film.D, N = cut.length, i = Math.floor(now / D), p = (now % D) / D, mix = ease(clamp((now % D - (D - 2.6)) / 2.6)), a = cut[i % N], b = cut[(i + 1) % N], at = (s, q) => s[0].map((v, m) => lerp(v, s[1][m], q)); on += ((lit ? playing ? 1 : .55 : 0) - on) * (1 - Math.exp(-dt * 1.1));
-      F.tI.value = pics[a.i].t; F.tJ.value = pics[b.i].t; F.uA.value.fromArray(at(a.s, (p * D + 2.6) / (D + 2.6))); F.uB.value.fromArray(at(b.s, clamp((now % D - (D - 2.6)) / (D + 2.6)))); F.uMix.value = mix; const first = Math.min(3.4, lines[0][0] - .4), cover = lit && now < first ? 1 - ease(clamp((now - first + 2.4) / 2)) : 0; F.uOn.value = on * (1 - cover * .85);
-      if (lead !== null){ const n = Math.max(1, Math.ceil(lead)), k = 1 - (lead - Math.floor(lead)), q = Math.floor(k * 14); write('lead' + n + '|' + q, () => { x.shadowBlur = 0; x.fillStyle = '#d9cfb8'; x.fillRect(0, 0, 1536, 798); x.fillStyle = 'rgba(40,32,24,.32)'; x.beginPath(); x.moveTo(768, 399); x.arc(768, 399, 1000, -Math.PI / 2, -Math.PI / 2 - k * 6.2832, true); x.fill(); x.strokeStyle = '#2a2018'; x.lineWidth = 5; x.beginPath(); x.moveTo(0, 399); x.lineTo(1536, 399); x.moveTo(768, 0); x.lineTo(768, 798); x.stroke(); for (const r of [250, 300]){ x.beginPath(); x.arc(768, 399, r, 0, 7); x.stroke(); } x.fillStyle = '#1c140e'; x.font = '700 330px "El Messiri"'; x.fillText(n.toLocaleString('ar-EG'), 768, 512); x.fillStyle = 'rgba(30,20,10,.5)'; for (let j = 0; j < 16; j++) x.fillRect((q * 97 + j * 211) % 1536, (q * 61 + j * 137) % 798, 3, 3 + (j * 7) % 26); x.shadowBlur = 22; }); F.uText.value = 1; return { on: 0, lit: on, tint: [0, 0, 0] }; }
-      const ta = tints[i % N], tb = tints[(i + 1) % N], fl = 1 + .05 * Math.sin(t * 9) * Math.sin(t * 3.7);
-      if (now < first || !lit){ write('card' + film.key + byline, () => { text(film.title, 390, '700 128px "El Messiri"', '#F6E9CC'); text(byline || film.by, 505, '400 62px Amiri', '#D9DEEE'); }); F.uText.value = lit ? cover : 1; }
-      else { const l = lines.find(l => now >= l[0] && now < l[1]); if (l){ write(l[2], () => { const g = x.createLinearGradient(0, 480, 0, 798); g.addColorStop(0, 'rgba(6,8,20,0)'); g.addColorStop(.7, 'rgba(6,8,20,.76)'); x.shadowBlur = 0; x.fillStyle = g; x.fillRect(0, 480, 1536, 318); x.shadowBlur = 22; text(l[2], 706, '700 84px Amiri', '#FFF6E2'); }); F.uText.value = clamp(Math.min((now - l[0]) / .35, (l[1] - now) / .3)); } else F.uText.value = 0; }
-      return { on: F.uOn.value * fl, lit: on, tint: [0, 1, 2].map(m => lerp(lerp(ta[0][m], ta[1][m], p), tb[0][m], mix)) };
+      F.t.value = t; if (!film) return { on: 0, lit: 0, tint }; const a = dt => 1 - Math.exp(-dt);
+      if (state === 'card' && (run += dt) >= TITLE){ set('play'); roll(); }
+      const video = el && el.readyState >= 2 && el.videoWidth && run >= TITLE && state !== 'end' && state !== 'card'; if (video && F.tI.value !== vt){ use(vt); fill(el.videoWidth / el.videoHeight); cover = 1; } else if (!video && state !== 'pause' && F.tI.value !== pic.t){ use(pic.t); fill(pic.ratio); goal.splice(0, 3, ...pic.tint); }
+      if (video && state === 'play' && (tick += dt) > .25){ tick = 0; sample(el); }
+      cover = clamp(cover + (video ? -dt / 1.1 : dt / .8)); on += ({ card: .30, play: 1, pause: .5, soon: .42 }[state] || 0) ? (({ card: .30, play: video ? 1 : .30, pause: .5, soon: .42 })[state] - on) * a(dt * 1.8) : -on * a(dt * 1.4); for (let k = 0; k < 3; k++) tint[k] += (goal[k] - tint[k]) * a(dt * 5);
+      write(film.title, state === 'soon' ? SOON : film.by); F.uText.value = ease(cover); F.uOn.value = on; return { on, lit: on, tint };
     },
-    dispose(){ dead = true; run++; stop(); pics.forEach(p => p.t.dispose()); pics = []; tt.dispose(); } };
+    dispose(){ dead = true; id++; stop(); pic?.t.dispose(); pic = null; tt.dispose(); material.dispose(); } };
 }
 // زر على حامل، يُكتب عليه نص يتغير
 export function sign(w, run, canvas){ const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * .3125), new THREE.MeshBasicMaterial({ toneMapped: false })); m.userData.act = { kind: 'button', run }; let was = ''; m.userData.write = (t, hot) => { if (was === t + hot) return; was = t + hot; const old = m.material.map; m.material.map = canvas(512, 160, c => { c.fillStyle = hot ? '#ffb65c' : '#0b1030'; c.fillRect(0, 0, 512, 160); c.strokeStyle = '#d7a04c'; c.lineWidth = 8; c.strokeRect(8, 8, 496, 144); c.fillStyle = hot ? '#0b1030' : '#ffe9c4'; let px = 64; do c.font = `700 ${px}px "El Messiri"`; while (c.measureText(t).width > 450 && (px -= 2) > 20); c.fillText(t, 256, 100); }); m.material.needsUpdate = true; old?.dispose(); }; return m; }
