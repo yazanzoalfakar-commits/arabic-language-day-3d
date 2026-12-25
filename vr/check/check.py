@@ -4,7 +4,7 @@
 # لجلسة المحاكاة: npm i iwer ثم أضف مسار iwer.min.js بعد الرابط. المحاكي لا يثبت الأداء ولا الراحة على نظارة حقيقية.
 import sys, json
 MAX_TRI, MAX_CALLS = 300000, 150
-WANT = {'gate': 0, 'lobby': 0, 'artifacts': 20, 'scholars': 16, 'poets': 13, 'scripts': 9, 'eras': 8, 'achievements': 8, 'cinema': 0, 'tent': 0, 'games': 0, 'thanks': 0, 'court': 4}
+WANT = {'gate': 0, 'lobby': 0, 'artifacts': 20, 'scholars': 16, 'poets': 13, 'scripts': 9, 'eras': 8, 'achievements': 8, 'cinema': 0, 'games': 0, 'thanks': 0, 'court': 4}
 JS_PLACE = '''async () => {
   const M = museum, P = M.player, pl = M.place, r = { exhibits: pl.pieces ? pl.pieces.items.length : pl.stations ? pl.stations.length : pl.items ? pl.items.length : 0, loaded: pl.pieces ? pl.pieces.items.filter(i => i.loaded).length : null, tri: 0, calls: 0, doors: (pl.doors || []).length, lights: 0, boards: null, crossed: 0, tries: 0, far: 0 };
   M.root.traverse(o => { if (o.isLight && o.visible) r.lights++; });
@@ -51,7 +51,7 @@ JS_XR = '''async () => {
   L.updateAxes('thumbstick', 0, -1); for (let i = 0; i < 1500 && M.key === 'gate' && !M.busy; i++){ await wait(100); out.top = Math.max(out.top || 0, at()[1]); } L.updateAxes('thumbstick', 0, 0); await ready('lobby'); out.entered = [at(), ended];
   // دخول رأس الزائر في الجدار بحركته الحقيقية
   await M.travel('scripts'); await ready('scripts'); a = at(); const x0 = h.x, z0 = h.z; let worst = 0, dark = 0; for (let i = 0; i < 90; i++){ h.z -= .12; await wait(30); const p = at(); worst = Math.max(worst, Math.hypot(p[0], p[2])); } out.body = [a, at(), +worst.toFixed(2)]; h.x = x0; h.z = z0; await wait(300);
-  out.path = []; for (const k of ['artifacts', 'scholars', 'poets', 'cinema', 'tent', 'court', 'lobby']){ await M.travel(k); await ready(k); await wait(700); out.path.push([k, at()[1], Math.round(M.stats.triangles / 2), Math.round(M.stats.calls / 2), Math.round(M.took)]); if (k === 'cinema'){ const e = M.place.seats[70]; M.place.sit(e); await wait(1200); out.seat = [at(), !!P.seat]; } }
+  out.path = []; for (const k of ['artifacts', 'scholars', 'poets', 'cinema', 'court', 'lobby']){ await M.travel(k); await ready(k); await wait(700); out.path.push([k, at()[1], Math.round(M.stats.triangles / 2), Math.round(M.stats.calls / 2), Math.round(M.took)]); if (k === 'cinema'){ const e = M.place.seats[70]; M.place.sit(e); await wait(1200); out.seat = [at(), !!P.seat]; } }
   // جالس: ترتفع عينه إلى مستوى اللوحات
   h.y = 1.12; await M.travel('scripts'); await ready('scripts'); await wait(600); out.sitting = at()[1]; h.y = 1.7; out.ended = ended; out.still = M.renderer.xr.isPresenting; return out; }'''
 def xr(pg, base, iwer):

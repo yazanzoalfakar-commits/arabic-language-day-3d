@@ -148,7 +148,7 @@
 
 <script type="module">
 import { createStage } from './museum/stage.js?v=20261224-2';
-import { FILMS } from './museum/cinema.js?v=20261225-4';
+import { FILMS } from './museum/cinema.js?v=20261225-5';
 import { ARTIFACTS, SCHOLARS, POETS, SCRIPTS } from './museum/exhibits.js?v=20261224-2';
 import { ERAS, ACH, QUIZ, DAD, WORDS, DOTS } from './museum/pages.js?v=20261224-5';
 
@@ -902,7 +902,7 @@ document.querySelectorAll('.sec').forEach(b=>b.addEventListener('click',()=>swit
 
 /* ───────────── سينما الضاد: عروض لآثار من هذه القاعة ───────────── */
 // دور السينما نفسها التي في متحف النظارة (vr/)، تُفتح هنا داخل الصفحة
-let cineOpen = false, house = null; const cineUI = $('cine'), HOUSE = { 'موشح جادك الغيث': 'cine-muwashah', 'نونية ابن زيدون': 'cine-nuniyya', 'المعلقات': 'tent' };
+let cineOpen = false, house = null; const cineUI = $('cine'), HOUSE = { 'موشح جادك الغيث': 'cinema' };
 const houseReady = () => new Promise(ok => { const done = () => { removeEventListener('message', f); clearTimeout(t); ok(); }, t = setTimeout(done, 20000), f = e => { if (e.origin === location.origin && e.source === house?.contentWindow && e.data?.museum === 'ready') done(); }; addEventListener('message', f); });
 addEventListener('message', e => { if (e.origin !== location.origin || !house || e.source !== house.contentWindow) return; if (e.data?.museum === 'leave') closeCinema(); if (e.data?.museum === 'ready'){ const k = Object.keys(HOUSE).find(k => HOUSE[k] === e.data.key); listFilms(k); } });
 function listFilms(key){

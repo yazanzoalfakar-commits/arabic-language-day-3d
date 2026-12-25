@@ -9,26 +9,25 @@ import { grandPlace } from './places/grand.js';
 import { erasPlace } from './places/eras.js';
 import { gatePlace } from './places/gate.js';
 import { lobbyPlace } from './places/lobby.js';
-import { cinemaPlace } from './places/cinema.js';
 import { cinePlace } from './places/cine.js';
 import { courtPlace } from './places/court.js';
 import { gamesPlace } from './places/games.js';
 import { thanksPlace } from './places/thanks.js';
 
 const $ = id => document.getElementById(id), pause = ms => new Promise(r => setTimeout(r, ms));
-export const PLACES = { gate: gatePlace, lobby: lobbyPlace, cinema: cinemaPlace, 'cine-muwashah': () => cinePlace('muwashah'), 'cine-nuniyya': () => cinePlace('nuniyya'), tent: () => cinePlace('antarah'), court: courtPlace, artifacts: () => grandPlace('artifacts'), scholars: () => grandPlace('scholars'), poets: () => grandPlace('poets'), scripts: () => hallPlace('scripts'), eras: erasPlace, achievements: () => hallPlace('achievements'), games: gamesPlace, thanks: thanksPlace };
+export const PLACES = { gate: gatePlace, lobby: lobbyPlace, cinema: cinePlace, court: courtPlace, artifacts: () => grandPlace('artifacts'), scholars: () => grandPlace('scholars'), poets: () => grandPlace('poets'), scripts: () => hallPlace('scripts'), eras: erasPlace, achievements: () => hallPlace('achievements'), games: gamesPlace, thanks: thanksPlace };
 
 
 /* ───── العارض: بلا أنوار ولا ظلال ولا معالجة ألوان، فكل لون مخبوز ───── */
 const UA = navigator.userAgent, apple = 'xr' in navigator && /Macintosh/.test(UA) && !/Chrome/.test(UA), headset = apple || /OculusBrowser|Quest|Pico|Wolvic/i.test(UA), touch = !headset && matchMedia('(pointer: coarse)').matches;
-const canvas = $('scene'), renderer = new THREE.WebGLRenderer({ canvas, alpha: !headset, antialias: true, powerPreference: 'high-performance' }); let ratio = Math.min(devicePixelRatio, touch ? 1.75 : 1.5);
+const canvas = $('scene'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); let ratio = Math.min(devicePixelRatio, touch ? 1.75 : 1.5);
 renderer.setPixelRatio(ratio); renderer.setClearColor('#0b1030', 1); renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = false; renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor'); renderer.localClippingEnabled = true; setRenderer(renderer);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(68, 1, .05, 700);
 let menuG = null;
 const player = createPlayer({ renderer, scene, camera, canvas, audio, act, menu, over: () => menuG?.children });
 
 /* ───── الانتقال بين الأماكن ───── */
-// داخل صفحة المتحف: تُفتح دور السينما وحدها، وما عداها عودة إلى القاعة
+// داخل صفحة المتحف: تُفتح السينما وحدها، وما عداها عودة إلى القاعة
 const inside = parent !== window && new URLSearchParams(location.search).get('in') === 'museum', tell = (m, x) => parent.postMessage({ museum: m, ...x }, location.origin);
 if (inside) addEventListener('message', e => { if (e.origin === location.origin && e.source === parent && e.data?.museum === 'go') travel(e.data.to); });
 let now = null, root = null, busy = false, key = '', entered = false, note = null;
@@ -46,7 +45,7 @@ async function open(k, from){
   g.visible = true; await renderer.compileAsync(g, camera, scene); return { place, g };
 }
 async function travel(k, opt = {}){
-  if (busy || !PLACES[k]) return; if (inside && !/^(cine|tent)/.test(k)) return tell('leave'); busy = true; const from = key; player.freeze(true); audio.whoosh(); sheet(null); closeMenu(); $('read').hidden = true; let slow = 0;
+  if (busy || !PLACES[k]) return; if (inside && k !== 'cinema') return tell('leave'); busy = true; const from = key; player.freeze(true); audio.whoosh(); sheet(null); closeMenu(); $('read').hidden = true; let slow = 0;
   try {
     const t0 = performance.now(); await player.fade(1); slow = setTimeout(() => { say('جارٍ فتح المكان…'); }, 700); audio.clear();
     if (now){ player.leave(); now.dispose?.(); free(root); now = root = null; renderer.renderLists.dispose(); }           // تُحرَّر القاعة السابقة قبل تحميل التالية
@@ -129,6 +128,6 @@ const v3 = new THREE.Vector3(); export const app = { get place(){ return now; },
 
 (async () => {
   if (!renderer.getContext()){ fail('متصفحك لا يدعم العرض ثلاثي الأبعاد.'); return; }
-  await fonts(); renderer.setAnimationLoop(frame); const h = location.hash.slice(1); await travel(PLACES[h] ? h : PLACES.gate ? 'gate' : 'scripts'); $('go').disabled = false; $('go').textContent = headset ? 'بلا نظارة' : 'ادخل المتحف'; $('go-vr').focus?.();
+  await fonts(); renderer.setAnimationLoop(frame); const h0 = location.hash.slice(1), h = /^(cine-|tent$)/.test(h0) ? 'cinema' : h0; await travel(PLACES[h] ? h : PLACES.gate ? 'gate' : 'scripts'); $('go').disabled = false; $('go').textContent = headset ? 'بلا نظارة' : 'ادخل المتحف'; $('go-vr').focus?.();
 })().catch(e => { console.error(e); fail('تعذّر تجهيز المتحف. تأكد من اتصالك بالإنترنت ثم أعد تحميل الصفحة.'); });
 if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') window.museum = app;
