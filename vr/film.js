@@ -1,5 +1,5 @@
 // عارض السينما: فيديو من ملفاتنا على الشاشة المنحنية، بصوته ولون ضوئه. يعمل بالطريقة نفسها على الجوال والكمبيوتر وداخل النظارة، وينعكس في الحوض والمرايا.
-// لتركيب فيلم: bash work/reel.sh <muwashah|nuniyya|antarah> <ملف الفيديو>، ثم video: true في FILMS داخل museum/cinema.js. وما دام false تفتح لمسة الستارة اختيار فيديو من جهاز الزائر (own.js)، يبقى في جهازه ولا يُرفع.
+// لتركيب فيلم: bash work/reel.sh <muwashah|nuniyya|antarah> <ملف الفيديو>، ثم video: true في FILMS داخل museum/cinema.js. وما دام false يختار صاحب المتحف الفيديو من جهاز العرض برابط التجهيز vr/?change (own.js)، فيبقى في الجهاز ولا يُرفع، ومن ليس عنده فيديو يرى «قريبًا».
 import * as THREE from 'three';
 import { FILMS } from '../museum/cinema.js?v=20261225-2';
 import { V, clamp, lerp, ease, grab } from './kit.js';
@@ -11,7 +11,7 @@ export const NUNIYYA = F0('نونية ابن زيدون', 'nuniyya', 'إلى و�
 export const MUALLAQA = F0('المعلقات', 'antarah', 'من شعر الجاهلية', 'assets/films/antarah-3.webp');
 export const SOON = 'العرض الجديد قريبًا', TITLE = 3.6, HOLD = 1.2;                // مدة العنوان قبل الفيلم، وما يبقى منه فوق أول فيديو الجهاز، ليستر أزرار التسجيل دون أن ينقص الصوت
 
-export function projector({ api, aspect: A, places, label = () => {} }){
+export function projector({ api, setup = false, aspect: A, places, label = () => {} }){
   const F = { tI: { value: null }, tJ: { value: null }, tC: { value: null }, uA: { value: new THREE.Vector3(.5, .5, 1) }, uB: { value: new THREE.Vector3(.5, .5, 1) }, K: { value: 1 }, uMix: { value: 0 }, uOn: { value: 0 }, uText: { value: 1 }, t: { value: 0 } };
   const tc = document.createElement('canvas'); tc.width = 1536; tc.height = 798; const x = tc.getContext('2d'), tt = new THREE.CanvasTexture(tc); tt.premultiplyAlpha = true; tt.generateMipmaps = false; tt.minFilter = THREE.LinearFilter; F.tC.value = tt;
   const material = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: F, vertexShader: 'varying vec2 q; void main(){ q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -37,7 +37,7 @@ export function projector({ api, aspect: A, places, label = () => {} }){
     if (dead || me !== id) return im.close(); stop(); pic?.t.dispose(); const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; sample(im); pic = { t, ratio: im.width / im.height, tint: [...goal] }; film = f; use(t); fill(pic.ratio); on = 0; cover = 1; await api.upload(t); own = null; if (!f.src) own = await recall(f.key); if (dead || me !== id) return; set('idle');
   }
   function ensure(){
-    if (el) return; el = document.createElement('video'); el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto'; el.src = src();
+    if (el) return; el = document.createElement('video'); el.playsInline = true; el.disablePictureInPicture = el.disableRemotePlayback = true; el.setAttribute('playsinline', ''); el.preload = 'auto'; el.src = src();
     el.onended = () => set('end'); el.onerror = () => { if (el && !dead){ stop(); use(pic.t); fill(pic.ratio); set('fail'); } };
     vt = new THREE.VideoTexture(el); vt.colorSpace = THREE.NoColorSpace; vt.generateMipmaps = false; vt.minFilter = vt.magFilter = THREE.LinearFilter;
     const c = api.audio.ctx; if (c){ const s = c.createMediaElementSource(el); an = c.createAnalyser(); an.fftSize = 512; wave = new Float32Array(512); s.connect(an); node = [s, an, ...places.map(p => { const n = api.audio.at(p, 7, .6); s.connect(n); n.connect(api.audio.out); return n; })]; }
@@ -50,16 +50,18 @@ export function projector({ api, aspect: A, places, label = () => {} }){
     if (dead || f !== film || !got) return; stop(); use(pic.t); fill(pic.ratio); own = got; state = 'idle'; play();
   }
   function play(){
-    if (!film) return; if (!src()) return choose(); const fresh = state === 'idle' || state === 'soon' || state === 'end' || state === 'fail'; ensure();
+    if (!film) return; if (!src()) return setup ? choose() : set('soon'); const fresh = state === 'idle' || state === 'soon' || state === 'end' || state === 'fail'; ensure();
     if (!fresh){ set(run < TITLE ? 'card' : 'play'); if (run >= TITLE) roll(); return; }
     // اللمسة تأذن للصوت: يبدأ الفيلم ويقف فورًا، ثم ينطلق من أوله بعد العنوان
     run = 0; cover = 1; el.currentTime = 0; set('card'); const v = el; v.play().then(() => { if (v === el && state !== 'play'){ v.pause(); v.currentTime = 0; } }).catch(() => {});
   }
   function pause(){ if (state === 'play' || state === 'card'){ el?.pause(); set('pause'); } }
-  return { material, load, play, pause, get film(){ return film; }, get el(){ return el; }, get state(){ return state; }, get lit(){ return state === 'card' || state === 'play' || state === 'pause' || state === 'soon'; },
+  // عند الخروج: تُغلق الستارة ويعود الفيلم إلى أوله. فتح منتقي الملفات ليس خروجًا
+  function reset(){ if (!film || asking || state === 'idle') return; stop(); use(pic.t); fill(pic.ratio); hint = ''; run = 0; set('idle'); }
+  return { material, load, play, pause, reset, get film(){ return film; }, get el(){ return el; }, get state(){ return state; }, get lit(){ return state === 'card' || state === 'play' || state === 'pause' || state === 'soon'; },
     // ما يُكتب للزائر تحت الشاشة
-    get label(){ return { idle: src() ? 'المس الشاشة ليبدأ العرض' : 'المس الستارة واختر الفيديو من جهازك', pause: 'المس الشاشة لتكمل', end: 'المس الشاشة ليُعاد العرض', soon: asking ? '' : 'اختر الفيديو من جهازك', fail: 'تعذّر الفيلم. المس الشاشة لتعيد المحاولة' }[state] || ''; }, get button(){ return name(); }, get ready(){ return !!src(); }, get own(){ return !!own; }, choose,
-    toggle(){ state === 'play' || state === 'card' ? pause() : state === 'soon' && (asking || api.xr) ? asking || set('idle') : play(); },
+    get label(){ return { idle: src() ? 'المس الشاشة ليبدأ العرض' : setup ? 'المس الستارة واختر الفيديو من جهازك' : 'المس الستارة', pause: 'المس الشاشة لتكمل', end: 'المس الشاشة ليُعاد العرض', soon: asking ? '' : setup ? 'اختر الفيديو من جهازك' : SOON, fail: 'تعذّر الفيلم. المس الشاشة لتعيد المحاولة' }[state] || ''; }, get button(){ return name(); }, get ready(){ return !!src(); }, get own(){ return !!own; }, choose,
+    toggle(){ state === 'play' || state === 'card' ? pause() : state === 'soon' && (asking || api.xr || !setup) ? asking || set('idle') : play(); },
     level(){ if (!an || el.paused) return 0; an.getFloatTimeDomainData(wave); let s = 0; for (let i = 0; i < 512; i += 2) s += wave[i] * wave[i]; return Math.min(1, Math.sqrt(s / 256) * 4.2); },
     // يعود بقوة الشاشة ولون ضوئها، ليضيء بها المكان
     update(dt, t){

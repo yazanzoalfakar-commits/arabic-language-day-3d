@@ -97,7 +97,7 @@ $('go').onclick = enter;
 async function startXR(){
   audio.unlock(); try {
     const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: apple ? ['local-floor'] : ['local-floor', 'bounded-floor', 'hand-tracking', 'layers'] });
-    s.addEventListener('visibilitychange', () => { const h = s.visibilityState === 'hidden'; audio.pause(h); now?.hide?.(h); }); s.addEventListener('end', () => { closeMenu(); player.session(false); setTimeout(() => { size(); if (now) player.enter(now, { ...now.spawn }); player.fade(0); }, 60); });
+    s.addEventListener('visibilitychange', () => { const h = s.visibilityState === 'hidden'; audio.pause(h); now?.hide?.(h); }); s.addEventListener('end', () => { closeMenu(); now?.reset?.(); player.session(false); setTimeout(() => { size(); if (now) player.enter(now, { ...now.spawn }); player.fade(0); }, 60); });
     player.fade(1); renderer.xr.setFramebufferScaleFactor(1); await renderer.xr.setSession(s); renderer.xr.setFoveation(1); try { const f = s.supportedFrameRates; if (f?.length) await s.updateTargetFrameRate([...f].includes(72) ? 72 : Math.max(...f)); } catch (_){}
     renderer.xr.getReferenceSpace()?.addEventListener('reset', () => { player.measure(); }); $('read').hidden = true; sheet(null); enter(); await pause(350); if (now && !busy) player.enter(now, now.spawn); player.fade(0);
   } catch (e){ console.warn('xr', e); fail('تعذّر بدء جلسة النظارة. افتح الصفحة في متصفح النظارة عبر رابط https أو localhost.'); player.fade(0); }
@@ -109,7 +109,7 @@ $('how').textContent = headset ? 'أشر إلى الأرض واضغط الزنا
 // wide: السينما تتسع لشاشتها كلها والجوال بالطول
 function size(){ if (renderer.xr.isPresenting) return; renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; const base = camera.aspect < .8 ? 78 : 68; camera.fov = now?.wide ? Math.min(106, Math.max(base, Math.atan(now.wide / camera.aspect) * 360 / Math.PI)) : base; camera.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
-document.addEventListener('visibilitychange', () => { if (!renderer.xr.isPresenting) audio.pause(document.hidden); });
+document.addEventListener('visibilitychange', () => { if (!renderer.xr.isPresenting){ audio.pause(document.hidden); if (document.hidden) now?.reset?.(); } });
 
 /* ───── أزرار المكان على الشاشة، لمن يزور بلا نظارة ───── */
 let hudKey = '', hudN = 0; function hud(L){ const k = L.map(b => b[0]).join('|'); if (k === hudKey) return; hudKey = k; const H = $('hud'); H.hidden = !L.length; H.replaceChildren(...L.map(([t], i) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { audio.unlock(); audio.click(); now?.hud?.()[i]?.[1](); }; return b; })); }
