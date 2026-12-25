@@ -1,4 +1,4 @@
-// برج الحمام: الحروف طيور، وهذه الغرفة بيتها. ثلاث ألعاب، لكل لعبة فعل واحد: ترمي، وتركّب، وتصوّب
+// برج الحمام: الحروف طيور، وهذه الغرفة بيتها. أربع ألعاب، لكل لعبة فعل واحد: ترمي، وتركّب، وتصوّب، وتجيب
 // كل لعبة ملف في games/، وما يشتركن فيه هنا: المحطات، والجولة، والنتيجة، وحمل اللوح، واحتفال السرب
 import * as THREE from 'three';
 import { baked, dust, small, sky, time, clamp, lerp, ease, TAU } from '../kit.js';
@@ -9,7 +9,8 @@ import { createHands } from './games/hands.js';
 import { nestGame } from './games/nest.js';
 import { dotsGame } from './games/dots.js';
 import { postGame } from './games/post.js';
-export const ROUND = 120, PADS = { nest: { x: 0, z: 4.7, yaw: 0 }, dots: { x: -3.32, z: -3.32, yaw: Math.PI / 4 }, post: { x: 3.32, z: -3.32, yaw: -Math.PI / 4 } };
+import { quizGame } from './games/quiz.js';
+export const ROUND = 120, PADS = { nest: { x: 0, z: 4.7, yaw: 0 }, dots: { x: -3.32, z: -3.32, yaw: Math.PI / 4 }, post: { x: 3.32, z: -3.32, yaw: -Math.PI / 4 }, quiz: { x: 3.32, z: 3.32, yaw: -Math.PI * .75 } };
 const best = { get(k){ try { return +(localStorage.getItem('dad-games-' + k) || 0); } catch (_){ return 0; } }, set(k, v){ try { localStorage.setItem('dad-games-' + k, v); } catch (_){} } };
 const EDGE = a => { const s = TAU / 8, d = Math.abs(((a + s / 2) % s + s) % s - s / 2); return Math.cos(d); };
 
@@ -42,14 +43,14 @@ export function gamesPlace(){
   async function go(k){ if (busy) return; busy = true; stop(); await api.player.fade(1); const p = PADS[k]; api.player.enter(self, { ...p }); H.setPitch(0); shut(); open(k); await api.player.fade(0); busy = false; }
   R.go = go;
 
-  const self = { key: 'games', title: 'برج الحمام', wide: .62, files: ['assets/hall-7-games.glb', ...['bays', 'center', 'room', 'roof', 'out', 'land'].map(a => `assets/hall-7-games-${a}.webp`), ...KIT_FILES, ...DOOR_FILES], spawn: { ...PADS.nest },
+  const self = { key: 'games', title: 'مجلس الألعاب', wide: .62, files: ['assets/hall-7-games.glb', ...['bays', 'center', 'room', 'roof', 'out', 'land'].map(a => `assets/hall-7-games-${a}.webp`), ...KIT_FILES, ...DOOR_FILES], spawn: { ...PADS.nest },
     walk(x, z){ const d = Math.hypot(x, z), a = Math.atan2(x, z), n = d * EDGE(a), bay = Math.round(a / (TAU / 8)); if (d < 2.05 || n > (bay % 2 ? 6.75 : 6.1)) return null; const gx = Math.abs(x), gz = Math.abs(z - 6.35); return gx > .55 && gx < 1.25 && gz < .55 ? null : 0; }, base: () => 0, surface: (x, z) => S.length && Object.values(PADS).some(p => Math.hypot(x - p.x, z - p.z) < 1.05) ? 'carpet' : 'stone', hop: (h, x, z) => Math.hypot(x, z) < 6.8,
     get playing(){ return playing; }, get ready(){ return !busy && document.getElementById('start').hidden && !!now; },
     async build(g, a){
       api = a; root = g; await loadKit(); tune = tunes(api.audio); g.add(group); await room(g);
       F = createFlock([...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'].map(ch => ({ ch, size: .27 + Math.random() * .08 })).concat([{ ch: 'ض', hero: 1, color: COL.coral, size: .20 }, { ch: 'ظ', hero: 1, color: COL.teal, size: .23 }, { ch: '؟', hero: 1, color: COL.saf, size: .32 }], [...'نوسعمرله'].map(ch => ({ ch, size: .22 }))), { calm: api.reduced }); for (const b of F.birds) if (b.ch === '؟') b.o.y = 6.8; g.add(F.shadow, F.mesh);
       hint = trail(26); conf = confetti(170); card = sheet(2.5, 1.75, 1400); info = tag(2.1, .24, 1400); name = tag(.46, .15); call = tag(.62, .15); disc = sheet(.17, .17, 256, { flap: 0 }); g.add(hint.mesh, conf); group.add(card.mesh, info.mesh, disc.mesh); g.add(name.mesh, call.mesh); call.mesh.userData.act = { kind: 'button', run: () => { if (!playing && now) now.start(); } }; for (const s of [name, call, info]) s.mesh.renderOrder = 9; info.mesh.material.depthTest = false;
-      H = createHands(api, self); S = [nestGame(R), dotsGame(R), postGame(R)]; H.grabs = () => [...(now ? now.items() : []), ...(playing ? [] : pets())];
+      H = createHands(api, self); S = [nestGame(R), dotsGame(R), postGame(R), quizGame(R)]; { const m = S[3].mat; m.position.x = PADS.quiz.x; m.position.z = PADS.quiz.z; m.rotation.y = PADS.quiz.yaw; g.add(m); }; H.grabs = () => [...(now ? now.items() : []), ...(playing ? [] : pets())];
       for (const G of S){ const s = signs[G.key] = sheet(1.75, .70, 900), p = PADS[G.key]; s.mesh.position.set(p.x, 2.55, p.z).addScaledVector(v.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw)), G.key === 'nest' ? -.4 : 1.15); if (G.key === 'nest') s.mesh.position.x = 1.9; s.mesh.userData.act = { kind: 'button', run: () => go(G.key) }; g.add(s.mesh); sign(G.key); }
       const gate = await exitGate(), d = gate.userData.door; gate.position.set(0, 0, 6.35); gate.rotation.y = Math.PI; g.add(gate); this.doors = [d]; d.userData.near = 1.05; this.games = S; this.R = R; this.F = F;
     },
