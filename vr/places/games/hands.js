@@ -1,12 +1,11 @@
 // اليد: يد تحكم، أو يد مكشوفة تقرص، أو فأرة، أو إصبع على الشاشة. كلها «مؤشر» واحد يمسك ويحرّك ويترك
 import * as THREE from 'three';
 import { clamp, TAU } from '../../kit.js';
-import { clay, COL } from './kit.js';
-const v = new THREE.Vector3(), q = new THREE.Vector3(), ndc = new THREE.Vector2(), M = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
+const v = new THREE.Vector3(), q = new THREE.Vector3(), ndc = new THREE.Vector2(), UP = new THREE.Vector3(0, 1, 0);
 export function createHands(api, place){
   const { player, renderer, camera, scene } = api, canvas = renderer.domElement, ray = new THREE.Raycaster(), off = [], on = (t, e, f, o) => { t.addEventListener(e, f, o); off.push(() => t.removeEventListener(e, f, o)); };
   const mk = (id, xr) => ({ id, xr, pos: new THREE.Vector3(), o: new THREE.Vector3(), d: new THREE.Vector3(0, 0, -1), vel: new THREE.Vector3(), log: [], item: null, depth: .8, live: !xr, sx: 0, sy: 0, x: 0, y: 0, pv: [0, 0] });
-  const screen = mk('screen', false), P = [], joints = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), clay('#e9b48c'), 50); { const g = joints.geometry; g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); } joints.frustumCulled = false; joints.count = 0; joints.name = 'يد'; scene.add(joints); off.push(() => { joints.removeFromParent(); joints.geometry.dispose(); joints.material.dispose(); });
+  const screen = mk('screen', false), P = [];
   const H = { pointers: P, screen, buzz(a, ms){ for (const p of H.xr ? P : [screen]) H.pulse(p, a, ms); }, grabs: () => [], hover: null, onEmpty: null, get xr(){ return renderer.xr.isPresenting; }, pulse(p, a = .5, ms = 40){ if (!p) return; if (p.xr){ const g = p.h?.src?.gamepad; try { (g?.hapticActuators?.[0])?.pulse?.(a, ms); } catch (_){} } else if (!matchMedia('(prefers-reduced-motion: reduce)').matches && navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(ms * .5); } catch (_){} } };
   // أقرب شيء يُمسك: باللمس إن كان قريبًا من اليد، وإلا فبالإشارة إليه
   // والزناد في النظارة للانتقال والأبواب أولًا: لا يمسك طائرًا طليقًا (pet) إلا إن لم يكن الشعاع على أرض أو زر. وزر القبضة يمسكه دائمًا
@@ -17,7 +16,7 @@ export function createHands(api, place){
 
   let id = null, look = null, pit = 0;
   /* النظارة */
-  for (const h of player.hands){ const p = mk('h' + h.i, true); p.h = h; p.joint = renderer.xr.getHand(h.i); player.rig.add(p.joint); off.push(() => p.joint.removeFromParent()); P.push(p); for (const [a, b] of [['selectstart', 'selectend'], ['squeezestart', 'squeezeend']]){ on(h.c, a, () => { if (!p.item) { track(p); down(p, a === 'squeezestart'); } }); on(h.c, b, () => up(p)); } on(h.c, 'disconnected', () => { if (p.item){ const g = p.item; p.item = null; g.cancel?.(p); if (!place.playing) player.freeze(false); } }); }
+  for (const h of player.hands){ const p = mk('h' + h.i, true); p.h = h; p.joint = renderer.xr.getHand(h.i); P.push(p); for (const [a, b] of [['selectstart', 'selectend'], ['squeezestart', 'squeezeend']]){ on(h.c, a, () => { if (!p.item) { track(p); down(p, a === 'squeezestart'); } }); on(h.c, b, () => up(p)); } on(h.c, 'disconnected', () => { if (p.item){ const g = p.item; p.item = null; g.cancel?.(p); if (!place.playing) player.freeze(false); } }); }
   function track(p){ const h = p.h; p.live = !!h.src; if (!p.live) return; h.c.updateWorldMatrix(true, false); p.o.setFromMatrixPosition(h.c.matrixWorld); p.d.set(0, 0, -1).transformDirection(h.c.matrixWorld); const J = p.joint.joints, a = J?.['index-finger-tip'], b = J?.['thumb-tip']; p.bare = !!(h.src.hand && a?.visible !== false && a && b); if (p.bare) p.pos.setFromMatrixPosition(a.matrixWorld).add(v.setFromMatrixPosition(b.matrixWorld)).multiplyScalar(.5); else { const g = h.grip.parent; if (g.visible) p.pos.setFromMatrixPosition(g.matrixWorld).addScaledVector(p.d, .05); else p.pos.copy(p.o).addScaledVector(p.d, .35); } }
 
   /* الشاشة: السحب على شيء يمسكه، والسحب على الفراغ يلفّ النظر كالمعتاد */
@@ -28,7 +27,6 @@ export function createHands(api, place){
   H.setPitch = p => { pit = p; };
 
   H.update = dt => { const xr = H.xr; for (const p of xr ? P : [screen]){ if (xr) track(p); else if (p.item){ p.pos.copy(p.o).addScaledVector(p.d, p.depth); } if (p.item){ p.log.push({ t: performance.now(), p: p.pos.clone(), x: p.x, y: p.y }); if (p.log.length > 24) p.log.shift(); p.item.move?.(p, dt); } }
-    let n = 0; if (xr) for (const p of P) if (p.live && p.h.src.hand && p.joint.joints) for (const k in p.joint.joints){ const j = p.joint.joints[k]; if (j.visible === false || n >= 50) continue; const r = (j.jointRadius || .008) * .95; joints.setMatrixAt(n++, M.copy(j.matrixWorld).scale(v.set(r, r, r * 1.25))); } joints.count = n; if (n) joints.instanceMatrix.needsUpdate = true; joints.visible = n > 0;
     if (!xr) canvas.classList.toggle('hit', !!(H.hover || screen.item || player.pointing)); else H.hover = place.ready ? P.map(p => p.live && !p.item ? pick(p) : null).find(Boolean) || null : null; };
   H.dispose = () => off.forEach(f => f()); return H;
 }

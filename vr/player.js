@@ -1,6 +1,7 @@
 // الزائر: المشي والانتقال والالتفات، بالنظارة وبلوحة المفاتيح والماوس وباللمس، ومنع عبور الجدران
 import * as THREE from 'three';
 import { clamp, lerp, TAU } from './kit.js';
+import { createHands } from './hands.js';
 
 const UP = new THREE.Vector3(0, 1, 0), WALK = 1.9, EYE = 1.62, SEAT = 1.2, STEP = Math.PI / 6;
 export function createPlayer({ renderer, scene, camera, canvas, audio, act, menu, over }){
@@ -16,11 +17,12 @@ export function createPlayer({ renderer, scene, camera, canvas, audio, act, menu
   const ring = new THREE.Group(), rm = new THREE.MeshBasicMaterial({ color: '#ffd79a', transparent: true, opacity: .95, depthWrite: false, toneMapped: false }); ring.add(new THREE.Mesh(new THREE.RingGeometry(.2, .245, 40).rotateX(-Math.PI / 2), rm), new THREE.Mesh(new THREE.CircleGeometry(.05, 20).rotateX(-Math.PI / 2), rm)); ring.visible = false; ring.children.forEach(c => { c.renderOrder = 8; }); scene.add(ring);
   const dot = new THREE.Mesh(new THREE.SphereGeometry(.012, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff1cf', depthTest: false, transparent: true, toneMapped: false })); dot.renderOrder = 9; dot.visible = false; scene.add(dot);
   const SEG = 24, hands = [0, 1, 2, 3].map(i => { const c = renderer.xr.getController(i), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SEG * 6), 3)); const idx = []; for (let j = 0; j < SEG - 1; j++) idx.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 1, j * 2 + 3, j * 2 + 2); g.setIndex(idx); const l = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffd08a', transparent: true, opacity: .55, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); l.frustumCulled = false; l.visible = false; l.renderOrder = 8; scene.add(l);
-    const grip = new THREE.Mesh(new THREE.CapsuleGeometry(.016, .09, 4, 10).rotateX(Math.PI / 2 - .5), new THREE.MeshBasicMaterial({ color: '#c9a05a', toneMapped: false })), gs = renderer.xr.getControllerGrip(i); grip.visible = false; gs.add(grip); rig.add(c, gs);
+    const grip = new THREE.Object3D(), gs = renderer.xr.getControllerGrip(i); gs.add(grip); rig.add(c, gs);
     const h = { c, l, grip, src: null, hit: null, i, snap: true, tele: false, btn: false };
-    c.addEventListener('connected', e => { h.src = e.data; grip.visible = !e.data.hand && e.data.targetRayMode === 'tracked-pointer'; }); c.addEventListener('disconnected', () => { h.src = null; h.hit = null; l.visible = false; grip.visible = false; });
+    c.addEventListener('connected', e => { h.src = e.data; }); c.addEventListener('disconnected', () => { h.src = null; h.hit = null; l.visible = false; });
     // «select» تأتي من زناد يد التحكم، ومن قرصة اليد، ومن النظر والقرصة في آبل فيجن برو
     c.addEventListener('select', () => { if (frozen) return; aim(h); use(h.hit); }); return h; });
+  const flesh = createHands(renderer, rig, hands);
   const ray = new THREE.Raycaster();
   const ground = (x, z) => place ? place.walk(x, z) : null;
   // هل بين الزائر والهدف جدار أو معروض؟ فلا يقفز من خلفه
@@ -84,6 +86,7 @@ export function createPlayer({ renderer, scene, camera, canvas, audio, act, menu
     edgeTo = smooth && !frozen ? .92 : 0; const e = edge.material.uniforms.k; e.value += (edgeTo - e.value) * (1 - Math.exp(-dt * 9)); edge.visible = e.value > .01;
     if (!seat) rig.position.y += (floor + lift - rig.position.y) * (1 - Math.exp(-dt * 11)); else rig.position.y = boost; rig.updateMatrixWorld(true); headWorld();
     if (!seat && !frozen){ const d = Math.hypot(head.x - foot.x, head.z - foot.z); if (d > (xr() ? .62 : .72)){ if (d < 2.5) audio.step(place.surface?.(head.x, head.z)); foot.copy(head); } }
+    flesh.update(dt, xr());
     // المؤشرات
     let t = null; if (xr() && !frozen){ dot.visible = false; for (const h of hands){ const on = h.src && h.src.targetRayMode === 'tracked-pointer' && h.c.visible; h.l.visible = !!on; if (!on) continue; aim(h); draw(h); if (h.hit && (!t || h.hit.act)) t = h.hit; } } else { for (const h of hands) h.l.visible = false; if (!frozen && !drag?.moved) t = hover; }
     ring.visible = !!t?.ground && !seat; if (t?.ground){ ring.position.copy(t.ground); ring.position.y += .015; } dot.visible = xr() && !!t?.act; if (t?.act){ dot.position.copy(t.point); dot.scale.setScalar(clamp(t.dist * .45, 1, 4)); } hoverOn(t?.act); api.pointing = t?.act || null; api.aimed = t?.act ? t : null;
@@ -94,7 +97,7 @@ export function createPlayer({ renderer, scene, camera, canvas, audio, act, menu
 
   // عين طبيعية: الواقف على ارتفاعه الحقيقي، والجالس تُرفع عينه إلى ما يقارب الواقف حتى يرى اللوحات أمامه
   function measure(){ const y = camera.position.y; lift = y < 1.28 || y > 2.2 ? EYE - .07 - y : 0; }
-  const api = { update, rig, head, dir, hands, pointing: null, get seat(){ return seat; }, get floor(){ return floor; }, get lift(){ return lift; }, get yaw(){ return yaw; }, headWorld, sit, stand, move, turn, measure, trace, use, jump,
+  const api = { update, rig, head, dir, hands, flesh, pointing: null, get seat(){ return seat; }, get floor(){ return floor; }, get lift(){ return lift; }, get yaw(){ return yaw; }, headWorld, sit, stand, move, turn, measure, trace, use, jump,
     freeze(v){ frozen = v; if (v) auto = null; }, get frozen(){ return frozen; }, get veil(){ return veilK; }, fade(v){ veilTo = v; return new Promise(r => { const t0 = performance.now(), id = setInterval(() => { if (Math.abs(veilK - v) < .02 || performance.now() - t0 > 1500){ clearInterval(id); r(); } }, 16); }); },
     look(y, p = 0){ yaw = y; pitch = p; }, stepHeight(){ if (xr()){ lift = lift ? 0 : EYE - .07 - camera.position.y; } },
     enter(p, s){ place = p; seat = null; boost = null; auto = null; hover = null; hotDoor = null; pitch = s.pitch || 0; if (xr()){ measure(); dir.set(0, 0, -1).applyQuaternion(camera.quaternion); rig.rotation.y = s.yaw - Math.atan2(-dir.x, -dir.z); } else { rig.rotation.y = 0; lift = 0; yaw = s.yaw; camera.position.set(0, eye, 0); } rig.updateMatrixWorld(true); headWorld(); rig.position.x += s.x - head.x; rig.position.z += s.z - head.z; settle(ground(s.x, s.z) ?? 0); },

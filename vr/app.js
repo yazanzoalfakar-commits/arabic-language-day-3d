@@ -50,7 +50,7 @@ async function travel(k, opt = {}){
   try {
     const t0 = performance.now(); await player.fade(1); slow = setTimeout(() => { say('جارٍ فتح المكان…'); }, 700); audio.clear();
     if (now){ player.leave(); now.dispose?.(); free(root); now = root = null; renderer.renderLists.dispose(); }           // تُحرَّر القاعة السابقة قبل تحميل التالية
-    const { place, g } = await open(k, from); now = place; root = g; key = k; size(); const s = opt.spawn || place.arrive?.(from) || place.spawn; player.enter(place, s); await place.settle?.(); for (let i = 0; i < 3; i++) await frameDone();
+    const { place, g } = await open(k, from); now = place; root = g; key = k; size(); const s = opt.spawn || opt.home && place.spawn || place.arrive?.(from) || place.spawn; player.enter(place, s); await place.settle?.(); for (let i = 0; i < 3; i++) await frameDone();
     clearTimeout(slow); say(''); document.title = `${place.title} · متحف الضاد`; $('where').textContent = place.title; $('home').hidden = k === 'lobby' || k === 'gate'; document.body.dataset.place = k; history.replaceState(null, '', '#' + k);
     if (entered) place.sounds?.(audio); place.after?.(api); player.freeze(!entered); busy = false; ready(); if (renderer.xr.isPresenting) Q.begin(); api.took = performance.now() - t0; await player.fade(0); place.shown?.(api); if (inside){ enter(); tell('ready', { key: k }); }
     for (const n of place.next || []) for (const f of (PLACES[n]?.().files || [])) grab(f + V).catch(() => {});        // ما قد يزوره بعدها يُنزَّل بهدوء، ولا يُرسل إلى كرت الشاشة
@@ -88,10 +88,12 @@ $('close').onclick = () => { sheet(null); canvas.focus({ preventScroll: true });
 /* ───── قائمة داخل النظارة: زرّا B و Y ───── */
 function closeMenu(){ if (menuG){ menuG.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); menuG.removeFromParent(); menuG = null; } }
 function menu(){
-  if (busy || !now) return; audio.click(); if (menuG) return closeMenu(); menuG = new THREE.Group(); const items = [...(key !== 'lobby' && key !== 'gate' ? [['العودة إلى البهو', () => travel('lobby')]] : []), [player.lift ? 'العين على ارتفاعي الحقيقي' : 'ارفع نظري (للجالس)', () => { player.stepHeight(); }], [audio.on ? 'إيقاف الصوت' : 'تشغيل الصوت', () => setSound(!audio.on)], ['إغلاق القائمة', () => {}]];
+  if (busy || !now) return; audio.click(); if (menuG) return closeMenu(); menuG = new THREE.Group(); const items = [...(key !== 'lobby' && key !== 'gate' ? [['العودة إلى البهو', () => travel('lobby')]] : []), ['مكان البداية', start], [player.lift ? 'العين على ارتفاعي الحقيقي' : 'ارفع نظري (للجالس)', () => { player.stepHeight(); }], [audio.on ? 'إيقاف الصوت' : 'تشغيل الصوت', () => setSound(!audio.on)], ['إغلاق القائمة', () => {}]];
   items.forEach(([t, run], i) => { const back = new THREE.Mesh(new THREE.PlaneGeometry(.92, .15), new THREE.MeshBasicMaterial({ color: '#18204f', toneMapped: false })), l = label(t, .86, { h: .12, glow: false }); l.position.z = .004; l.renderOrder = 12; back.renderOrder = 11; back.material.depthTest = l.material.depthTest = false; back.material.transparent = true; back.position.y = (items.length / 2 - i - .5) * .18; back.add(l); back.userData.act = { kind: 'button', run: () => { closeMenu(); run(); } }; menuG.add(back); });
   menuG.position.copy(player.head).addScaledVector(player.dir.setY(0).normalize(), 1.35); menuG.position.y = player.head.y - .12; menuG.lookAt(player.head.x, menuG.position.y, player.head.z); scene.add(menuG);
 }
+// أول المتحف: الساحة على البحر، من أي مكان كان الزائر
+async function start(){ if (busy) return; if (key !== 'gate') return travel('gate', { home: true }); player.freeze(true); await player.fade(1); player.enter(now, now.spawn); player.freeze(false); player.fade(0); }
 function setSound(v){ audio.unlock(); audio.set(v); $('sound').setAttribute('aria-pressed', v); now?.muted?.(!v); }
 $('sound').setAttribute('aria-pressed', audio.on); $('sound').onclick = () => setSound(!audio.on); $('home').onclick = () => { audio.unlock(); travel('lobby'); };
 
@@ -142,7 +144,7 @@ function frame(){
   if (xr && entered && !busy) Q.tick(raw);
   if (!xr && entered && !busy && dt < .049){ avg += (raw - avg) * .03; if (++n > 120 && avg > 1 / 32 && ratio > 1){ ratio = Math.max(1, ratio - .25); size(); n = 0; avg = 1 / 60; } }
 }
-const v3 = new THREE.Vector3(); export const app = { get place(){ return now; }, get root(){ return root; }, get key(){ return key; }, get busy(){ return busy; }, get menu(){ return menuG; }, get took(){ return api.took; }, player, renderer, scene, camera, travel, stats, quality: Q, audio, enter, startXR, PLACES, THREE };
+const v3 = new THREE.Vector3(); export const app = { get place(){ return now; }, get root(){ return root; }, get key(){ return key; }, get busy(){ return busy; }, get menu(){ return menuG; }, get took(){ return api.took; }, player, renderer, scene, camera, travel, stats, quality: Q, start, menuOpen: menu, audio, enter, startXR, PLACES, THREE };
 
 (async () => {
   if (!renderer.getContext()){ fail('متصفحك لا يدعم العرض ثلاثي الأبعاد.'); return; }
