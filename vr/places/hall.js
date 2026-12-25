@@ -1,10 +1,10 @@
 // قاعتا الخط والإنجازات (والكبرى في grand.js): قوس مخبوز يُنسخ حول الدائرة، وأرض مصقولة، ومعروضات، وباب العودة إلى البهو في الوسط
 import * as THREE from 'three';
-import { SCRIPTS } from '../../museum/exhibits.js?v=20261224-2';
+import { SCRIPTS } from '../../museum/exhibits.js?v=20261225-1';
 import { baked, gloss, mirror, sky, glows, dust, TAU, small, canvas, texture } from '../kit.js';
 import { hang } from '../exhibits.js';
 import { exitGate } from '../door.js';
-import { ACH } from '../../museum/pages.js?v=20261224-5';
+import { ACH } from '../../museum/pages.js?v=20261225-1';
 
 // العصور والإنجازات صفحات طويلة: تُعرض على اللوحة صفحة بعد صفحة
 export const pages = (list, place) => list.map(e => { const P = [{ title: e.name, era: e.years, place, verse: e.quote ? `${e.quote}<small>${e.qby}</small>` : '', body: [e.lead], fact: e.fact || '', img: e.hero, cap: e.heroCap }, ...e.parts.map((p, i) => ({ title: p.h, era: e.name, place: e.years, body: [p.p, ...(i === e.parts.length - 1 ? e.marks.map(m => '• ' + m) : [])], img: p.img, cap: p.cap }))]; P.forEach((p, n) => Object.assign(p, { n, of: P.length })); return { ...P[0], short: e.name, pages: P, src: e, all: { ...P[0], body: [e.lead, ...e.parts.flatMap(p => [p.h + ': ' + p.p]), ...e.marks.map(m => '• ' + m)] } }; });

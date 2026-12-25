@@ -7,16 +7,19 @@ button,a{font:inherit;color:inherit}
 button{min-height:48px;padding:0 20px;border:0;border-radius:99px;background:#eef1fa;color:#0b1030;font-weight:600;cursor:pointer}
 button:disabled{opacity:.6;cursor:default}
 :focus-visible{outline:3px solid #ffb65c;outline-offset:3px}
-#start{position:fixed;inset:auto 0 0;padding:120px 24px max(28px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#0b1030e6 45%);text-align:center}
-#start h1{margin:0;font:700 clamp(2.4rem,7vw,4.4rem)/1.2 "El Messiri",serif}
-#start p{margin:8px auto;max-width:34em}
-#start .go{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:18px auto}
+/* شريط قصير أسفل الشاشة، حتى تبقى الضاد كلها ظاهرة فوقه */
+#start{position:fixed;inset:auto 0 0;padding:44px 24px max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#0b1030b8 40%,#0b1030e6);text-align:center}
+#start h1{margin:0;font:700 clamp(1.7rem,3.4vw,2.6rem)/1.2 "El Messiri",serif}
+#start p{margin:4px auto;max-width:46em}
+#start .go{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:8px auto}
 #go-vr{background:#ffb65c}
-#how{font-size:.95rem;color:#c9d1ea}
-#err{color:#ffc9b0}
+#how{font-size:.92rem;line-height:1.5;color:#dbe1f3}
+#err{position:fixed;z-index:5;left:50%;top:max(76px,calc(env(safe-area-inset-top) + 68px));transform:translateX(-50%);width:min(520px,calc(100vw - 32px));padding:16px 20px 18px;border-radius:18px;background:#0b1030f5;color:#fff;text-align:center;box-shadow:0 10px 40px #0008}
+#err p{margin:0 0 12px} #err button{margin:0 4px;min-height:44px} #err-x{background:#ffffff24;color:#fff}
 #bar{position:fixed;inset:max(12px,env(safe-area-inset-top)) 12px auto;display:flex;gap:8px;align-items:center;pointer-events:none}
 #bar strong{margin-inline-end:auto;font:700 1.25rem "El Messiri",serif;text-shadow:0 1px 8px #000a}
 #bar button{pointer-events:auto;min-height:44px;background:#0b1030cc;color:#eef1fa}
+#fs{display:grid;place-items:center;padding:0;width:44px}
 #bar button[aria-pressed=false]{text-decoration:line-through}
 #read{position:fixed;inset:auto auto max(28px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);max-width:calc(100vw - 40px);background:#ffb65c}
 #stick{position:fixed;left:24px;bottom:max(96px,calc(env(safe-area-inset-bottom) + 80px));width:124px;height:124px;border-radius:50%;border:2px solid #eef1fa66;background:#0b103055;touch-action:none}

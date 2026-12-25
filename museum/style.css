@@ -213,3 +213,6 @@ body.cinema .top,body.cinema .stagebar{display:none}
 }
 #panel.open{transform:none}
 @media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important} }
+/* ملء الشاشة وأعلى نتيجة */
+.top #fs-btn{opacity:1;visibility:visible} #fs-btn[hidden]{display:none} #fs-btn .fs-out,#fs-btn.on .fs-in{display:none} #fs-btn.on .fs-out{display:inline}
+.top-line{margin:10px auto!important;font-size:18px!important;font-weight:600;text-align:center} .quiz-wrap>.top-line{margin-inline:0!important;text-align:start}

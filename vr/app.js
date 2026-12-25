@@ -46,19 +46,23 @@ async function open(k, from){
   g.visible = true; await renderer.compileAsync(g, camera, scene); return { place, g };
 }
 async function travel(k, opt = {}){
-  if (busy || !PLACES[k]) return; if (inside && !/^(cine|tent)/.test(k)) return tell('leave'); busy = true; const from = key; player.freeze(true); audio.whoosh(); sheet(null); closeMenu(); $('read').hidden = true; let slow = 0;
+  if (busy || !PLACES[k]) return; if (!opt.keep) hush(); if (inside && !/^(cine|tent)/.test(k)) return tell('leave'); busy = true; const from = key; player.freeze(true); audio.whoosh(); sheet(null); closeMenu(); $('read').hidden = true; let slow = 0;
   try {
     const t0 = performance.now(); await player.fade(1); slow = setTimeout(() => { say('جارٍ فتح المكان…'); }, 700); audio.clear();
     if (now){ player.leave(); now.dispose?.(); free(root); now = root = null; renderer.renderLists.dispose(); }           // تُحرَّر القاعة السابقة قبل تحميل التالية
     const { place, g } = await open(k, from); now = place; root = g; key = k; size(); const s = opt.spawn || place.arrive?.(from) || place.spawn; player.enter(place, s); for (let i = 0; i < 3; i++) await frameDone();
     clearTimeout(slow); say(''); document.title = `${place.title} · متحف الضاد`; $('where').textContent = place.title; $('home').hidden = k === 'lobby' || k === 'gate'; document.body.dataset.place = k; history.replaceState(null, '', '#' + k);
-    if (entered) place.sounds?.(audio); place.after?.(api); player.freeze(!entered); busy = false; api.took = performance.now() - t0; await player.fade(0); place.shown?.(api); if (inside){ enter(); tell('ready', { key: k }); }
+    if (entered) place.sounds?.(audio); place.after?.(api); player.freeze(!entered); busy = false; ready(); api.took = performance.now() - t0; await player.fade(0); place.shown?.(api); if (inside){ enter(); tell('ready', { key: k }); }
     for (const n of place.next || []) for (const f of (PLACES[n]?.().files || [])) grab(f + V).catch(() => {});        // ما قد يزوره بعدها يُنزَّل بهدوء، ولا يُرسل إلى كرت الشاشة
-  } catch (e){ clearTimeout(slow); say(''); busy = false; console.error('تعذّر فتح المكان', k, e); fail('تعذّر فتح المكان. تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.'); if (from && from !== k && k !== 'lobby') return travel(from); player.freeze(false); player.fade(0); }
+  } catch (e){ clearTimeout(slow); say(''); busy = false; console.error('تعذّر فتح المكان', k, e); fail(why(e), k); if (from && from !== k) return travel(from, { keep: true }); player.freeze(false); player.fade(0); }
 }
 const frameDone = () => new Promise(r => { waiting.push(r); setTimeout(r, 200); }); let waiting = [];
 function say(t){ if (note){ note.material.map.dispose(); note.material.dispose(); note.geometry.dispose(); note.removeFromParent(); note = null; } if (!t) return; note = label(t, 1.1, { h: .16 }); note.material.depthTest = false; note.renderOrder = 1001; note.position.set(0, -.05, -1.6); camera.add(note); }
-function fail(t){ $('err').hidden = false; $('err').textContent = t; if (renderer.xr.isPresenting){ say(t); setTimeout(() => say(''), 3500); } }
+// رسالة الخطأ فوق كل شيء، قبل الدخول وبعده. again: المكان الذي يعيد الزر فتحه
+let again = ''; const hush = () => { $('err').hidden = true; };
+const why = e => navigator.onLine === false ? 'انقطع الاتصال بالإنترنت. تأكد من الشبكة ثم حاول مرة أخرى.' : /^4\d\d /.test(e?.message) ? 'هذا المكان غير متاح الآن، لأن أحد ملفاته غير موجود في الموقع.' : e instanceof TypeError && /fetch|network|load failed/i.test(e.message) ? 'تعذّر الوصول إلى الموقع. تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.' : 'تعذّر فتح المكان. حاول مرة أخرى.';
+$('err-go').onclick = () => { audio.unlock(); travel(again); canvas.focus({ preventScroll: true }); }; $('err-x').onclick = () => { hush(); canvas.focus({ preventScroll: true }); };
+function fail(t, k = ''){ again = k; $('err').hidden = false; $('err-t').textContent = t; $('err-go').hidden = !k; if (renderer.xr.isPresenting){ say(t); setTimeout(() => say(''), 3500); } }
 
 /* ───── الأفعال: باب، ومعروض، ومقعد، وزر ───── */
 function act(a, hit){
@@ -94,6 +98,9 @@ $('sound').setAttribute('aria-pressed', audio.on); $('sound').onclick = () => se
 /* ───── الدخول والجلسة ───── */
 function enter(){ if (entered) return; entered = true; audio.unlock(); $('start').hidden = true; $('bar').hidden = inside; $('stick').hidden = !touch; player.freeze(busy); if (!busy) now?.sounds?.(audio); canvas.focus({ preventScroll: true }); }
 $('go').onclick = enter;
+function ready(){ if (!$('go').disabled) return; $('go').disabled = false; $('go').textContent = headset ? 'بلا نظارة' : 'ادخل المتحف'; }          // لا يُفتح الزر قبل أن يجهز مكان
+{ const b = $('fs'), D = document, el = D.documentElement, full = () => D.fullscreenElement || D.webkitFullscreenElement; b.hidden = headset || !(D.fullscreenEnabled || D.webkitFullscreenEnabled);          // ملء الشاشة، ويختفي حيث لا يدعمه المتصفح
+  b.onclick = async () => { try { if (full()) await (D.exitFullscreen || D.webkitExitFullscreen).call(D); else await (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (e){ console.warn('fullscreen', e); } canvas.focus({ preventScroll: true }); }; }
 async function startXR(){
   audio.unlock(); try {
     const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: apple ? ['local-floor'] : ['local-floor', 'bounded-floor', 'hand-tracking', 'layers'] });
@@ -129,6 +136,6 @@ const v3 = new THREE.Vector3(); export const app = { get place(){ return now; },
 
 (async () => {
   if (!renderer.getContext()){ fail('متصفحك لا يدعم العرض ثلاثي الأبعاد.'); return; }
-  await fonts(); renderer.setAnimationLoop(frame); const h = location.hash.slice(1); await travel(PLACES[h] ? h : PLACES.gate ? 'gate' : 'scripts'); $('go').disabled = false; $('go').textContent = headset ? 'بلا نظارة' : 'ادخل المتحف'; $('go-vr').focus?.();
+  await fonts(); renderer.setAnimationLoop(frame); const h = location.hash.slice(1); await travel(PLACES[h] ? h : PLACES.gate ? 'gate' : 'scripts'); if (!now){ $('go').textContent = 'تعذّر الفتح'; } $('go-vr').focus?.();
 })().catch(e => { console.error(e); fail('تعذّر تجهيز المتحف. تأكد من اتصالك بالإنترنت ثم أعد تحميل الصفحة.'); });
 if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') window.museum = app;

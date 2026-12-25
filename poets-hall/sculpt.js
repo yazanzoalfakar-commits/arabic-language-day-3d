@@ -1,5 +1,5 @@
 // أدوات النحت: أشكال رياضية (SDF) تُمزج بنعومة ثم تتحول إلى مجسّم
-import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';   // رابط كامل كي يعمل داخل Worker أيضًا
+import * as THREE from '../vendor/three/three.module.min.js';   // مسار كامل لا اسم مختصر، كي يعمل داخل Worker أيضًا
 
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 export const lerp = (a, b, t) => a + (b - a) * t;

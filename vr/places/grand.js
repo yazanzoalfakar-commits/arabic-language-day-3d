@@ -1,6 +1,6 @@
 // القاعات الثلاث الكبرى. الشعراء: سوق عكاظ وقبة النابغة وبحور الشعر. العلماء: بيت الحكمة ودوائر الخليل وشجرة الاشتقاق. الآثار: حفرة تنقيب يصعد منها الرمل كلمةً تتبدل خطوطها
 import * as THREE from 'three';
-import { ARTIFACTS, SCHOLARS, POETS } from '../../museum/exhibits.js?v=20261224-2';
+import { ARTIFACTS, SCHOLARS, POETS } from '../../museum/exhibits.js?v=20261225-1';
 import { baked, grab, V, sky, glows, dust, flame, mirror, canvas, fit, wrap, flat, texture, time, TAU, small, clamp } from '../kit.js';
 import { hang } from '../exhibits.js';
 import { exitGate } from '../door.js';
@@ -45,7 +45,7 @@ function patches(H, map, cols, rows, cells, mat){                   // cells: [�
 const FEET = { 'مُسْتَفْعِلُنْ': '--u-', 'فاعِلُنْ': '-u-', 'فَعِلُنْ': 'uu-', 'فَعْلُنْ': '--', 'فَعولُنْ': 'u--', 'مَفاعيلُنْ': 'u---', 'مَفاعِلُنْ': 'u-u-', 'مُفاعَلَتُنْ': 'u-uu-', 'مُتَفاعِلُنْ': 'uu-u-', 'فاعِلاتُنْ': '-u--' };
 const [MS, FA, FI, FL, FU, MF, MQ, MW, MT, FT] = Object.keys(FEET);
 const BASIT = [2, 'البسيط', [MS, FA, MS, FI]], TAWIL = [0, 'الطويل', [FU, MF, FU, MQ]];
-const METERS = [BASIT, TAWIL, BASIT, BASIT, TAWIL, BASIT, [3, 'الوافر', [MW, MW, FU]], [4, 'الكامل', [MT, MT, MT]], [7, 'مجزوء الرمل', [FT, FT]], [10, 'الخفيف', [FT, MS, FT]], [6, 'تفعيلة الرجز', [MS, MS, MS]], [15, 'تفعيلة المتدارك', [FI, FL, FI, FL]], [14, 'تفعيلة المتقارب', [FU, FU, FU, FU]]];
+const KAMIL = [4, 'الكامل', [MT, MT, MT]], METERS = [BASIT, TAWIL, KAMIL, BASIT, TAWIL, BASIT, [3, 'الوافر', [MW, MW, FU]], KAMIL, [7, 'مجزوء الرمل', [FT, FT]], [10, 'الخفيف', [FT, MS, FT]], [6, 'تفعيلة الرجز', [MS, MS, MS]], [15, 'تفعيلة المتدارك', [FI, FL, FI, FL]], [14, 'تفعيلة المتقارب', [FU, FU, FU, FU]]];
 const SEAS = ['الطويل', 'المديد', 'البسيط', 'الوافر', 'الكامل', 'الهزج', 'الرجز', 'الرمل', 'السريع', 'المنسرح', 'الخفيف', 'المضارع', 'المقتضب', 'المجتث', 'المتقارب', 'المتدارك'];
 function leaves(H){                                                 // الصدر على المصراع الأيمن، والعجز على الأيسر
   const CW = 256, CH = 884, map = canvas(CW * 8, CH * 4, g => H.list.forEach((a, i) => { let [s, ...rest] = bare(a.verse), z = rest.join(' '); if (!z){ const q = s.split(' '), k = Math.ceil(q.length / 2); z = q.slice(k).join(' '); s = q.slice(0, k).join(' '); }

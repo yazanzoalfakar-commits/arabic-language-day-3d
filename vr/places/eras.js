@@ -4,7 +4,7 @@ import { baked, grab, V, glows, dust, flame, TAU, small, time, wrap, fit, flat, 
 import { photos } from '../exhibits.js';
 import { pages } from './hall.js';
 import { exitGate } from '../door.js';
-import { ERAS } from '../../museum/pages.js?v=20261224-5';
+import { ERAS } from '../../museum/pages.js?v=20261225-1';
 
 const S = .92, N = 8, R = 10, step = TAU / N, F = '"IBM Plex Sans Arabic"', LIST = pages(ERAS, 'العربية عبر العصور');
 const TW = 800, TH = 1380, GW = 640, GH = 1104, PW = 1.54, PH = 2.74;          // مقاس اللوحين بالبكسل، ثم بمقاس بلندر

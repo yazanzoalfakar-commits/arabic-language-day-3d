@@ -3,56 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>متحف الضاد: ادخل بالنظارة</title>
+<title>متحف الضاد: تجوّل في المتحف 3D</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1030'/%3E%3Ctext x='32' y='41' font-size='40' font-weight='700' text-anchor='middle' fill='%23ffb65c' font-family='Tahoma,Arial,sans-serif'%3Eض%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#0b1030">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=El+Messiri:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@600;700&family=Aref+Ruqaa:wght@700&family=Noto+Nastaliq+Urdu:wght@700&family=Noto+Sans+Nabataean&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261225-8">
-<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/",
-"./kit.js":"./kit.js?v=20261225-8",
-"./player.js":"./player.js?v=20261225-8",
-"./sound.js":"./sound.js?v=20261225-8",
-"./stage.js":"./stage.js?v=20261225-8",
-"./exhibits.js":"./exhibits.js?v=20261225-8",
-"./sea.js":"./sea.js?v=20261225-8",
-"./life.js":"./life.js?v=20261225-8",
-"./sun.js":"./sun.js?v=20261225-8",
-"./visor.js":"./visor.js?v=20261225-8",
-"./door.js":"./door.js?v=20261225-8",
-"./lens.js":"./lens.js?v=20261225-8",
-"./own.js":"./own.js?v=20261225-8",
-"./film.js":"./film.js?v=20261225-8",
-"./places/grand.js":"./places/grand.js?v=20261225-8",
-"./places/hall.js":"./places/hall.js?v=20261225-8",
-"./places/eras.js":"./places/eras.js?v=20261225-8",
-"./places/gate.js":"./places/gate.js?v=20261225-8",
-"./places/lobby.js":"./places/lobby.js?v=20261225-8",
-"./places/cinema.js":"./places/cinema.js?v=20261225-8",
-"./luxe.js":"./luxe.js?v=20261225-8",
-"./verses.js":"./verses.js?v=20261225-8",
-"./places/cine.js":"./places/cine.js?v=20261225-8",
-"./places/court.js":"./places/court.js?v=20261225-8",
-"./places/games.js":"./places/games.js?v=20261225-8",
-"./places/thanks.js":"./places/thanks.js?v=20261225-8"}}</script>
+<link rel="stylesheet" href="../vendor/fonts/fonts.css?v=1">
+<link rel="stylesheet" href="style.css?v=20261225-10">
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/",
+"./kit.js":"./kit.js?v=20261225-10",
+"./player.js":"./player.js?v=20261225-10",
+"./sound.js":"./sound.js?v=20261225-10",
+"./stage.js":"./stage.js?v=20261225-10",
+"./exhibits.js":"./exhibits.js?v=20261225-10",
+"./sea.js":"./sea.js?v=20261225-10",
+"./life.js":"./life.js?v=20261225-10",
+"./sun.js":"./sun.js?v=20261225-10",
+"./visor.js":"./visor.js?v=20261225-10",
+"./door.js":"./door.js?v=20261225-10",
+"./lens.js":"./lens.js?v=20261225-10",
+"./own.js":"./own.js?v=20261225-10",
+"./film.js":"./film.js?v=20261225-10",
+"./places/grand.js":"./places/grand.js?v=20261225-10",
+"./places/hall.js":"./places/hall.js?v=20261225-10",
+"./places/eras.js":"./places/eras.js?v=20261225-10",
+"./places/gate.js":"./places/gate.js?v=20261225-10",
+"./places/lobby.js":"./places/lobby.js?v=20261225-10",
+"./places/cinema.js":"./places/cinema.js?v=20261225-10",
+"./luxe.js":"./luxe.js?v=20261225-10",
+"./verses.js":"./verses.js?v=20261225-10",
+"./places/cine.js":"./places/cine.js?v=20261225-10",
+"./places/court.js":"./places/court.js?v=20261225-10",
+"./places/games.js":"./places/games.js?v=20261225-10",
+"./places/thanks.js":"./places/thanks.js?v=20261225-10"}}</script>
 </head>
 <body>
 <canvas id="scene" tabindex="0" aria-label="متحف الضاد، مشهد ثلاثي الأبعاد"></canvas>
 
 <main id="start">
   <h1>متحف الضاد</h1>
-  <p>امشِ في المتحف بنفسك: اصعد الدرج، وادخل من الباب، واقترب من المعروضات.</p>
   <p class="go"><button id="go-vr" hidden>ادخل بالنظارة</button><button id="go" disabled>جارٍ التجهيز…</button></p>
   <p id="how"></p>
-  <p id="err" role="alert" hidden></p>
   <a href="../">العودة إلى الموقع</a>
 </main>
+<div id="err" role="alert" hidden><p id="err-t"></p><button id="err-go">حاول مرة أخرى</button><button id="err-x">إغلاق</button></div>
 
 <header id="bar" hidden>
   <strong id="where"></strong>
   <button id="home">البهو</button>
   <button id="sound" aria-pressed="true">الصوت</button>
   <button id="vr2" hidden>النظارة</button>
+  <button id="fs" hidden aria-label="ملء الشاشة" title="ملء الشاشة"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </header>
 <button id="read" hidden></button>
 <div id="hud" hidden></div>
@@ -63,6 +62,6 @@
   <img id="s-img" alt="">
   <div id="s-text"></div>
 </section>
-<script type="module" src="app.js?v=20261225-8"></script>
+<script type="module" src="app.js?v=20261225-10"></script>
 </body>
 </html>

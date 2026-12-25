@@ -6,9 +6,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1030'/%3E%3Ctext x='32' y='41' font-size='40' font-weight='700' text-anchor='middle' fill='%23ffb65c' font-family='Tahoma,Arial,sans-serif'%3Eض%3C/text%3E%3C/svg%3E">
 <title>اللغة العربية والتنوع الثقافي — اليوم العالمي للغة العربية</title>
 <meta name="description" content="اللغة العربية والتنوع الثقافي: الاحتفاء بالحوار والتفاهم. رحلة ثلاثية الأبعاد بين آثار اللغة العربية: المعلقات، نقش النمارة، معجم العين، موشحات الأندلس وغيرها.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=El+Messiri:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./vendor/fonts/fonts.css?v=1">
 <meta name="theme-color" content="#0B1030">
 <meta property="og:type" content="website">
 <meta property="og:title" content="متحف الضاد">
@@ -17,10 +15,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <script>if(!location.hash){const l=document.createElement("link");l.rel="preload";l.as="image";l.crossOrigin="";l.href="museum/gate-sky.webp?v=20261224-1";document.head.append(l)}</script>
 <link rel="stylesheet" href="museum/pages.css?v=20261224-1">
-<link rel="stylesheet" href="museum/style.css?v=20261225-1">
+<link rel="stylesheet" href="museum/style.css?v=20261225-2">
 <style>.g-vr{pointer-events:auto;display:inline-flex;align-items:center;min-height:48px;margin:8px 6px 0;padding:0 22px;border:1px solid rgba(238,241,250,.55);border-radius:99px;color:#eef1fa;font:500 1rem "IBM Plex Sans Arabic",sans-serif;text-decoration:none;vertical-align:middle}.g-vr:hover,.g-vr:focus-visible{background:rgba(238,241,250,.14)}</style>
 <script type="importmap">
-{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }
+{ "imports": { "three": "./vendor/three/three.module.min.js" } }
 </script>
 </head>
 <body>
@@ -32,7 +30,7 @@
     <h1>متحف <span>الضاد</span></h1>
     <p class="g-theme">اللغة العربية والتنوع الثقافي: الاحتفاء بالحوار والتفاهم</p>
     <button id="enter" disabled><i class="dot"></i><span>جارٍ فتح المتحف…</span></button>
-    <a id="enter-vr" class="g-vr" href="vr/">ادخل المتحف بالنظارة</a>
+    <a id="enter-vr" class="g-vr" href="vr/">تجوّل في المتحف 3D</a>
   </div>
   <div class="g-foot">
     <p><b>لماذا ١٨ ديسمبر؟</b> في هذا اليوم من عام ١٩٧٣ اعتمدت الجمعية العامة للأمم المتحدة العربية لغةً رسمية سادسة لها.</p>
@@ -56,7 +54,7 @@
     <button class="sec" data-sec="thanks" role="tab" aria-selected="false">شكر وتقدير</button>
     <div class="menu-extra">
       <button id="tour-menu"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><span class="tour-lbl">جولة تلقائية</span></button>
-      <button id="vr-menu" onclick="location.href='vr/'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3.5L12 14.8 8.5 18H5a2 2 0 0 1-2-2z"/></svg><span>المشي بالنظارة</span></button>
+      <button id="vr-menu" onclick="location.href='vr/'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3.5L12 14.8 8.5 18H5a2 2 0 0 1-2-2z"/></svg><span>تجوّل في المتحف 3D</span></button>
     </div>
   </div>
   <div class="tools">
@@ -70,6 +68,7 @@
       <svg class="s-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
       <span class="mb-lbl sr-only">الصوت</span>
     </button>
+    <button id="fs-btn" class="tool" hidden title="ملء الشاشة" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="fs-in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="fs-out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
     <button id="menu-btn" class="tool" aria-expanded="false" aria-label="أقسام المتحف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="m1" d="M4 8h16"/><path class="m2" d="M4 16h16"/></svg></button>
     <div class="logo-tab"><img class="school-logo" src="assets/school-logo.png" alt="شعار مدارس الفرسان الأهلية" width="138" height="237"></div>
   </div>
@@ -149,8 +148,8 @@
 <script type="module">
 import { createStage } from './museum/stage.js?v=20261224-2';
 import { FILMS } from './museum/cinema.js?v=20261225-3';
-import { ARTIFACTS, SCHOLARS, POETS, SCRIPTS } from './museum/exhibits.js?v=20261224-2';
-import { ERAS, ACH, QUIZ, DAD, WORDS, DOTS } from './museum/pages.js?v=20261224-5';
+import { ARTIFACTS, SCHOLARS, POETS, SCRIPTS } from './museum/exhibits.js?v=20261225-1';
+import { ERAS, ACH, QUIZ, DAD, WORDS, DOTS } from './museum/pages.js?v=20261225-1';
 
 /* ───────────── المؤثرات الصوتية: تسجيلات حقيقية (ملكية عامة) من ويكيميديا كومنز ─────────────
    صوت الزر: File:Dipswitch on off.ogg */
@@ -158,8 +157,18 @@ const SFX = (() => {
   const SRC = {
     click: { url:'https://upload.wikimedia.org/wikipedia/commons/transcoded/0/00/Dipswitch_on_off.ogg/Dipswitch_on_off.ogg.mp3', before:.006, after:.09, vol:.55 }
   };
-  const MAP = { click:'click' };          // صوت نقرة الأزرار فقط
-  const PRIO = { click:0, page:1 };
+  const MAP = { click:'click', correct:'correct', wrong:'wrong', fanfare:'fanfare' };          // نقرة الأزرار، ونتيجة الإجابة، ونهاية اللعبة. ما عداها صامت عمدًا
+  const PRIO = { click:0, page:1, correct:2, wrong:2, fanfare:3 };
+  // نغمات تُصنع بالكود بلا ملفات: [التردد، البداية، المدة، الشدة]
+  const NOTES = { click:[[1900, 0, .03, .05]], correct:[[659.3, 0, .22, .13], [987.8, .09, .38, .12]], wrong:[[233.1, 0, .22, .13], [185, .12, .34, .12]], fanfare:[[523.3, 0, .28, .11], [659.3, .12, .28, .11], [784, .24, .32, .11], [1046.5, .38, .8, .12]] };
+  function notes(k){
+    const t = ctx.currentTime + .01;
+    for (const [f, at, len, vol] of NOTES[k]) for (const [m, a] of [[1, 1], [2, .22]]){          // النغمة وضعفها، فتقرب من صوت جرس خشبي هادئ
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f * m;
+      g.gain.setValueAtTime(0, t + at); g.gain.linearRampToValueAtTime(vol * a, t + at + .012); g.gain.exponentialRampToValueAtTime(.0001, t + at + len);
+      o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + len + .02);
+    }
+  }
   let ctx = null, out = null, bufs = {}, queue = [], timer = 0, lastPage = 0, loading = false;
   let on = true; try { on = localStorage.getItem('sfx') !== '0'; } catch (e) {}
   // قصّ الجزء الأقوى من التسجيل حول ذروته، مع تلاشٍ ناعم في الطرفين
@@ -182,13 +191,13 @@ const SFX = (() => {
     if (!ctx){
       if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return false;
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-      ctx = new AC(); out = ctx.createGain(); out.gain.value = .8; out.connect(ctx.destination); load();
+      ctx = new AC(); out = ctx.createGain(); out.gain.value = on ? .8 : 0; out.connect(ctx.destination); load();
     }
     if (ctx.state === 'suspended') ctx.resume();
     return true;
   }
   function fire(k){
-    if (!bufs[k]) return;
+    if (!bufs[k]) return notes(k);          // النقرة أيضًا لها نغمة بديلة إن تعذّر تحميل تسجيلها
     if (k === 'page'){ const now = performance.now(); if (now - lastPage < 140) return; lastPage = now; }
     const s = ctx.createBufferSource(), g = ctx.createGain();
     s.buffer = bufs[k]; g.gain.value = SRC[k].vol;
@@ -201,10 +210,20 @@ const SFX = (() => {
     if (ready()) try { fire(best); } catch (e) {}
   }
   function play(name){ const k = MAP[name]; if (!on || !k) return; queue.push(k); if (!timer) timer = setTimeout(flush, 0); }
-  function setOn(v){ on = v; try { localStorage.setItem('sfx', v ? '1' : '0'); } catch (e) {} if (v){ queue = []; ready(); } }
+  function setOn(v){ on = v; if (out) out.gain.value = v ? .8 : 0; try { localStorage.setItem('sfx', v ? '1' : '0'); } catch (e) {} if (v){ queue = []; ready(); } }
   return { play, setOn, get on(){ return on; } };
 })();
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) SFX.play('click'); }, true);
+
+/* ───────────── أعلى نتيجة: تُحفظ في جهاز الزائر وحده ───────────── */
+const TOP = (() => {
+  let mem = {}; try { mem = JSON.parse(localStorage.getItem('dhad-top')) || {}; } catch (e) {}
+  const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]), get = k => Number.isInteger(mem[k]) && mem[k] > 0 ? mem[k] : 0;
+  return { get,
+    // يحفظ النتيجة إن كانت الأعلى، ويرجع سطرها لشاشة النهاية
+    end(k, score, n){ const was = get(k); if (score > was){ mem[k] = score; try { localStorage.setItem('dhad-top', JSON.stringify(mem)); } catch (e) {} } return score > 0 && was && score > was ? `<p class="top-line">رقم جديد! كانت أعلى نتيجة لك ${ar(was)} من ${ar(n)}.</p>` : get(k) ? `<p class="top-line">أعلى نتيجة لك: ${ar(get(k))} من ${ar(n)}</p>` : ''; },
+    line(k, n){ return get(k) ? `أعلى نتيجة لك: ${ar(get(k))} من ${ar(n)}` : ''; } };
+})();
 
 /* ───────────── المحتوى ───────────── */
 // بيانات المعروضات في museum/exhibits.js لأن تجربة النظارة تقرؤها أيضًا
@@ -354,7 +373,7 @@ function startQuiz(){ qOrder = shuffle(QUIZ.map((_,i)=>i)); qi = 0; qScore = 0; 
 function showQ(){
   const Q = QUIZ[qOrder[qi]], opts = shuffle(Q.o.map((t,k)=>({t, right:k===0})));
   quizBody.innerHTML = `<div class="quiz-prog"><span>السؤال ${toAr(qi+1)} من ${toAr(QUIZ.length)}</span><span>النتيجة: ${toAr(qScore)}</span></div>
-    <div class="quiz-bar"><i style="width:${qi/QUIZ.length*100}%"></i></div>
+    <div class="quiz-bar"><i style="width:${qi/QUIZ.length*100}%"></i></div>${qi === 0 && TOP.get('quiz') ? `<p class="top-line">${TOP.line('quiz', QUIZ.length)}</p>` : ''}
     <h3 class="quiz-q">${Q.q}</h3>
     <div class="quiz-opts">${opts.map((o,k)=>`<button class="quiz-opt" data-r="${o.right?1:0}"><span class="mk">${LETTERS_AR[k]}</span><span>${o.t}</span></button>`).join('')}</div>
     <div id="quiz-fb" aria-live="polite"></div>`;
@@ -380,7 +399,7 @@ function showEnd(){
   const n = QUIZ.length, pct = qScore/n;
   const msg = pct===1 ? 'ممتاز! أجبت عن كل الأسئلة إجابة صحيحة، أنت خبير في العربية.' : pct>=.8 ? 'رائع جدًا! معلوماتك عن العربية قوية.' : pct>=.5 ? 'جيد! تعرف الكثير، وتستطيع أن تعرف أكثر بزيارة أقسام المتحف.' : 'بداية طيبة! تجوّل في أقسام المتحف ثم أعد المحاولة.';
   quizBody.innerHTML = `<div class="quiz-end"><div class="quiz-prog" style="justify-content:center">انتهى الاختبار</div>
-    <div class="quiz-score">${toAr(qScore)}<small> / ${toAr(n)}</small></div><p>${msg}</p>
+    <div class="quiz-score">${toAr(qScore)}<small> / ${toAr(n)}</small></div>${TOP.end('quiz', qScore, n)}<p>${msg}</p>
     <div class="acts"><button class="quiz-btn" id="quiz-again">أعد الاختبار</button><button class="quiz-btn ghost" id="quiz-back">العودة إلى المتحف</button></div></div>`;
   document.getElementById('quiz-again').onclick = startQuiz;
   document.getElementById('quiz-back').onclick = closeQuiz;
@@ -426,7 +445,7 @@ document.getElementById('thanks-close').onclick = closeThanks;
 
 /* ───────────── الألعاب ───────────── */
 const GameDad = (() => {
-  const R = DAD;
+  const R = DAD, KEY = 'dad';
   const T = 20000;
   const toAr = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   const I = {
@@ -454,6 +473,7 @@ const GameDad = (() => {
       <p>تُسمّى العربية «لغة الضاد»، وقد التبس هذا الحرف بالظاء منذ القدم حتى ألّف العلماء كتبًا في التفريق بينهما.</p>
       <p>سِر مع الشعراء والعلماء من الجاهلية إلى اليوم، واختر الحرف الناقص في كل بيت.</p>
       <div class="g-chips"><span class="g-chip">${I.flag} ${toAr(R.length)} محطات</span><span class="g-chip">${I.clock} ${toAr(T/1000)} ثانية لكل محطة</span><span class="g-chip">${I.fire} سلسلة الإجابات الصحيحة</span></div>
+      ${TOP.get(KEY) ? `<p class="top-line">${TOP.line(KEY, R.length)}</p>` : ''}
       <button class="gbtn" id="game-go">ابدأ الرحلة ${I.next}</button></div>`;
     document.getElementById('game-go').onclick = run;
   }
@@ -520,6 +540,7 @@ const GameDad = (() => {
     body.innerHTML = `<div class="g-end"><div class="orn"></div>
       <div class="score">${toAr(score)}<small> / ${toAr(n)}</small></div>
       <div class="rank">${rank}</div>
+      ${TOP.end(KEY, score, n)}
       ${path()}
       <p>${score === n ? 'أتممت الرحلة بلا خطأ، وهذا إتقان يليق بلغة الضاد.' : 'أحسنت! أعد الرحلة لتثبّت الفرق بين الحرفين.'}${best > 2 ? ` أطول سلسلة إجابات صحيحة: ${toAr(best)}.` : ''}</p>
       <p>يوافق ١٨ ديسمبر ذكرى اعتماد الأمم المتحدة العربيةَ لغةً رسمية فيها عام ١٩٧٣ م.</p>
@@ -539,7 +560,7 @@ const GameDad = (() => {
 })();
 
 const GameWords = (() => {
-  const R = WORDS;
+  const R = WORDS, KEY = 'words';
   const toAr = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   const shuffle = a => { a = a.slice(); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
   const I = {
@@ -570,6 +591,7 @@ const GameWords = (() => {
       <p>حملت التجارة والعلم والأندلس مئات الكلمات العربية إلى لغات العالم، فصارت في الإنجليزية والإسبانية والفرنسية والإيطالية.</p>
       <p>ترى كلمة أجنبية، فاختر أصلها العربي، ثم اعرف متى سافرت وكيف وصلت.</p>
       <div class="g-chips"><span class="g-chip">${I.flag} ${toAr(R.length)} كلمة</span><span class="g-chip">${I.globe} الإنجليزية والإسبانية</span><span class="g-chip">${I.fire} سلسلة الإجابات الصحيحة</span></div>
+      ${TOP.get(KEY) ? `<p class="top-line">${TOP.line(KEY, R.length)}</p>` : ''}
       <button class="gbtn" id="game-go">ابدأ الرحلة ${I.next}</button></div>`;
     document.getElementById('game-go').onclick = run;
   }
@@ -621,6 +643,7 @@ const GameWords = (() => {
     body.innerHTML = `<div class="g-end"><div class="orn"></div>
       <div class="score">${toAr(score)}<small> / ${toAr(n)}</small></div>
       <div class="rank">${rank}</div>
+      ${TOP.end(KEY, score, n)}
       ${path()}
       <p>${score === n ? 'عرفت أصل كل كلمة، وهذا يليق بلغة سافرت كلماتها إلى العالم.' : 'أحسنت! أعد الرحلة لتعرف بقية الأصول.'}${best > 2 ? ` أطول سلسلة إجابات صحيحة: ${toAr(best)}.` : ''}</p>
       <p>يوافق ١٨ ديسمبر ذكرى اعتماد الأمم المتحدة العربيةَ لغةً رسمية فيها عام ١٩٧٣ م.</p>
@@ -637,7 +660,7 @@ const GameWords = (() => {
 
 const GameDots = (() => {
   // s: الجملة و{} مكان الكلمة، r: الكلمة بلا نقاط، pre/suf: ما يسبقها ويلحقها، o: الصحيحة أولًا ثم كلمات لها الرسم نفسه، n: لماذا لا تصلح غيرها
-  const R = DOTS;
+  const R = DOTS, KEY = 'dots';
   const toAr = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   const shuffle = a => { a = a.slice(); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
   const I = {
@@ -667,6 +690,7 @@ const GameDots = (() => {
       <p>كانت العربية تُكتب أولًا بلا نقاط، فتتشابه كلمات كثيرة في الرسم: «ٮحر» قد تكون بحرًا أو نحرًا أو بخرًا. فكيف كان العرب يقرؤونها؟ <b>من معنى الجملة.</b></p>
       <p>في كل سؤال جملة فيها كلمة بلا نقاط. اختر الكلمة التي يستقيم بها المعنى.</p>
       <div class="g-chips"><span class="g-chip">${I.flag} ${toAr(R.length)} كلمة</span><span class="g-chip">${I.eye} المعنى يكشف الكلمة</span><span class="g-chip">${I.fire} سلسلة الإجابات الصحيحة</span></div>
+      ${TOP.get(KEY) ? `<p class="top-line">${TOP.line(KEY, R.length)}</p>` : ''}
       <button class="gbtn" id="game-go">ابدأ القراءة ${I.next}</button></div>`;
     document.getElementById('game-go').onclick = run;
   }
@@ -694,6 +718,7 @@ const GameDots = (() => {
     const tg = document.getElementById('g-tgt'); tg.textContent = cur.pre + a + (cur.suf || ''); tg.classList.add(right ? 'ok' : 'bad');
     document.getElementById('g-card').classList.add(right ? 'ok' : 'bad');
     res[i] = right ? 1 : 0;
+    SFX.play(right ? 'correct' : 'wrong');
     if (right){ score++; streak++; best = Math.max(best, streak); buzz(15); } else { streak = 0; buzz([30, 40, 30]); }
     body.querySelector('.g-hud').outerHTML = hud();
     body.querySelector('.g-path').outerHTML = path();
@@ -709,12 +734,14 @@ const GameDots = (() => {
     setTimeout(() => nx.scrollIntoView({block:'nearest', behavior: calm ? 'auto' : 'smooth'}), 60);
   }
   function end(){
+    SFX.play('fanfare');
     const n = R.length;
     const rank = score === n ? 'قارئ المخطوطات' : score >= 10 ? 'تلميذ أبي الأسود' : score >= 6 ? 'قارئ واعد' : 'مبتدئ في القراءة';
     i = n;
     body.innerHTML = `<div class="g-end"><div class="orn"></div>
       <div class="score">${toAr(score)}<small> / ${toAr(n)}</small></div>
       <div class="rank">${rank}</div>
+      ${TOP.end(KEY, score, n)}
       ${path()}
       <p>${score === n ? 'قرأت كل الكلمات بلا نقاط كما كان يقرأ العرب الأوائل!' : 'أحسنت! أعد المحاولة لتتدرّب على قراءة الرسم القديم.'}${best > 2 ? ` أطول سلسلة إجابات صحيحة: ${toAr(best)}.` : ''}</p>
       <p>لهذا وضع أبو الأسود الدؤلي نقاط الإعراب، ثم وضع تلميذاه نصر بن عاصم ويحيى بن يعمر نقاط الحروف، فلم تعد الكلمات تلتبس.</p>
@@ -730,9 +757,9 @@ const GameDots = (() => {
 })();
 
 const GAMES = [
-  { key:'dad', icon:'ض', title:'ضاد أم ظاء؟', desc:'رحلة عبر العصور مع الشعراء والعلماء: اختر الحرف الناقص في كل بيت قبل أن ينتهي الوقت.', meta:['١٠ محطات','٢٠ ثانية لكل محطة'], game:GameDad },
-  { key:'dots', icon:'ٮٮٮ', am:true, title:'قبل النقاط', desc:'جملة فيها كلمة مكتوبة بلا نقاط كما كانت العربية تُكتب قديمًا: اقرأ المعنى واختر الكلمة الصحيحة.', meta:['١٢ كلمة','رسم بلا نقاط'], game:GameDots },
-  { key:'words', icon:'Aa', lat:true, title:'كلمات سافرت', desc:'كلمات إنجليزية وإسبانية أصلها عربي: اختر الأصل، واعرف متى سافرت الكلمة وكيف وصلت.', meta:['١٥ كلمة','٤ خيارات'], game:GameWords },
+  { key:'dad', icon:'ض', title:'ضاد أم ظاء؟', desc:'رحلة عبر العصور مع الشعراء والعلماء: اختر الحرف الناقص في كل بيت قبل أن ينتهي الوقت.', meta:['١٠ محطات','٢٠ ثانية لكل محطة'], game:GameDad, n:DAD.length },
+  { key:'dots', icon:'ٮٮٮ', am:true, title:'قبل النقاط', desc:'جملة فيها كلمة مكتوبة بلا نقاط كما كانت العربية تُكتب قديمًا: اقرأ المعنى واختر الكلمة الصحيحة.', meta:['١٢ كلمة','رسم بلا نقاط'], game:GameDots, n:DOTS.length },
+  { key:'words', icon:'Aa', lat:true, title:'كلمات سافرت', desc:'كلمات إنجليزية وإسبانية أصلها عربي: اختر الأصل، واعرف متى سافرت الكلمة وكيف وصلت.', meta:['١٥ كلمة','٤ خيارات'], game:GameWords, n:WORDS.length },
 ];
 const gamesEl = document.getElementById('games'), gameBody = document.getElementById('game-body'), gamesList = document.getElementById('games-list');
 let gamesOpen = false, gameNow = null;
@@ -741,7 +768,7 @@ function showHub(){
   stopGame();
   gameBody.innerHTML = `<p class="ghub-lead">العب وتعلّم: ألعاب قصيرة عن العربية وحروفها وشعرائها.</p>
     <div class="ghub">${GAMES.map(x=>`<button class="ghub-card" data-g="${x.key}"><span class="ghub-pic" aria-hidden="true"><img src="museum/game-${x.key}.webp?v=20261224-1" alt="" width="900" height="640" loading="lazy"></span>
-      <span><h3>${x.title}</h3><p>${x.desc}</p><span class="ghub-meta">${(x.meta||[]).map(m=>`<span>${m}</span>`).join('')}</span><span class="go">ابدأ اللعب ←</span></span></button>`).join('')}</div>`;
+      <span><h3>${x.title}</h3><p>${x.desc}</p><span class="ghub-meta">${[...(x.meta||[]), ...(TOP.get(x.key) ? [TOP.line(x.key, x.n)] : [])].map(m=>`<span>${m}</span>`).join('')}</span><span class="go">ابدأ اللعب ←</span></span></button>`).join('')}</div>`;
   gameBody.querySelectorAll('.ghub-card').forEach(b=>b.onclick=()=>playGame(b.dataset.g));
 }
 function playGame(k){
@@ -977,6 +1004,12 @@ addEventListener('keydown', e=>{
   if (e.key==='ArrowLeft') goTo(current+1);
   if (e.key==='Enter' && document.activeElement===document.body) openPanel(current);
 });
+
+/* ───────────── ملء الشاشة ───────────── */
+{ const b = $('fs-btn'), D = document, el = D.documentElement, now = () => D.fullscreenElement || D.webkitFullscreenElement;
+  if (D.fullscreenEnabled || D.webkitFullscreenEnabled){ b.hidden = false;          // يبقى مخفيًا حيث لا يدعمه المتصفح، كالآيفون
+    b.onclick = async () => { try { if (now()) await (D.exitFullscreen || D.webkitExitFullscreen).call(D); else await (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (e){ console.warn('fullscreen', e); } };
+    const paint = () => { const on = !!now(); b.classList.toggle('on', on); b.title = on ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'; b.setAttribute('aria-label', b.title); }; D.addEventListener('fullscreenchange', paint); D.addEventListener('webkitfullscreenchange', paint); } }
 
 /* ───────────── القائمة والرأس ───────────── */
 const menuBtn = $('menu-btn'), secs = document.querySelector('.sections');
