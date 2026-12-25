@@ -39,7 +39,8 @@ export function polished(map, { S, P1, TOP, CZ, lite, ...extra }){
     .replace('#include <opaque_fragment>', `vec3 dv = cameraPosition - wp; float ds = length(dv); dv /= ds; vec3 c = pow(outgoingLight, vec3(.4545)), fn = normalize(cross(dFdx(wp), dFdy(wp))); if (dot(fn, dv) < 0.) fn = -fn;
       const float P1 = ${f(P1)}, DZ = P1 / ${STEPS}., DY = ${f(TOP)} / ${STEPS}., HW = ${f(2.045 * S)}; float mx = max(c.r, max(c.g, c.b)), sat = (mx - min(c.r, min(c.g, c.b))) / max(mx, .05), px = length(fwidth(wp)), ax = abs(wp.x);
       bool on = wp.z > .02 && wp.z < P1 + .03 && ax < ${f(2.07 * S)}, tread = on && fn.y > .8, rise = on && ax < HW && (fn.z > .8 || fn.y < .8 && ax < .26);
-      { float vv = mod(wp.y, DY) / ${f(.2015 * S)}; if (on && ax < .2 && vv > .05 && vv < .97){ rise = true; tread = false; } }          // الحرف المجسم القديم يذوب في لوحه من كل وجه float gold = smoothstep(.42, .66, sat) * smoothstep(.02, .16, c.r - c.b) * smoothstep(.0, .06, c.r - c.g + .10), wet = 0.;
+      // الحرف المجسم القديم يذوب في لوحه من كل وجه
+      { float vv = mod(wp.y, DY) / ${f(.2015 * S)}; if (on && ax < .2 && vv > .05 && vv < .97){ rise = true; tread = false; } } float gold = smoothstep(.42, .66, sat) * smoothstep(.02, .16, c.r - c.b) * smoothstep(.0, .06, c.r - c.g + .10), wet = 0.;
       vec3 n = fn; float gls = 0., rim = 0.;
       if (rise){ float i = floor(wp.y / DY + .001), v = (wp.y - i * DY) / ${f(.2015 * S)}; if (v < 1.0){ gold = 0.; fn = vec3(0., 0., 1.); n = fn;          // القائمة: زليج ولوح الحرف
           vec2 q = vec2(wp.x / ${f(.2015 * S)} * .5, (mod(floor(i / 2.), 4.) + 1. - clamp(v, .01, .99)) / 4.); vec3 z = pow(texture2D(zl, q).rgb, vec3(.4545)); float L = dot(pow(textureLod(map, vMapUv, 4.5).rgb, vec3(.4545)), vec3(.35, .45, .20)); float ao = smoothstep(-.05, .35, v) * mix(1., .70, smoothstep(.70, 1.0, v)); vec3 k = z * (.42 + .95 * L) * mix(.72, 1.06, ao);
