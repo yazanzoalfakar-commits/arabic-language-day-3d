@@ -4,7 +4,7 @@ import { model, texture, grab, V, glows, dust, flame, TAU, small, time, wrap, fi
 import { photos } from '../exhibits.js';
 import { pages } from './hall.js';
 import { luxe } from '../luxe.js';
-import { under, gild, skirt } from '../shine.js';
+import { under, gild, eraWall, eraSky, eraBase, goldBark } from '../shine.js';
 import { exitGate } from '../door.js';
 import { ERAS } from '../../museum/pages.js?v=20261225-1';
 
@@ -14,10 +14,12 @@ const DOOR = { a: 5.5 * step, r: 3.05 }, CORE = 1.5 * S, WALK = 8.75 * S, FROM =
 const river = (v, t) => { const a = v * step, r = 1.5 + 8.2 * t, b = a + .3 * Math.sin(TAU * t) * (1 - t); return [-r * Math.sin(b), -r * Math.cos(b)]; };
 
 // الأرض: لازورد داكن مصقول كالماء الساكن بنقشه نفسه، ومن كل باب لسان ضوء بلون عصره (لونه مأخوذ من صورة المشهد نفسه)
-const FLOOR = `vec2 gq = vec2(p.x, -p.y) * .23630 + .5, px = fwidth(gq); float t0 = texture2D(gi, gq).r, wd = clamp(max(px.x, px.y) * 14., .04, .5), g = smoothstep(.5 - wd, .5 + wd, t0), nr = smoothstep(.010, .002, max(px.x, px.y)), ed = smoothstep(.14, .0, abs(t0 - .5)) * nr;
-  vec3 nv = mix(vec3(.0030, .0058, .034), vec3(.0075, .0135, .068), v) + vein * vec3(.030, .032, .055), ln2 = mix(vec3(.020, .040, .190), vec3(.034, .060, .225), v); c = mix(nv, ln2, g) * (1. - ed * .5) + ed * vec3(.05, .034, .012);
+const FLOOR = `vec2 gq = vec2(p.x, -p.y) * .23630 + .5, px = fwidth(gq); float t0 = texture2D(gi, gq).r, wd = clamp(max(px.x, px.y) * 14., .04, .5), g = smoothstep(.5 - wd, .5 + wd, t0), nr = smoothstep(.010, .002, max(px.x, px.y)), ed = smoothstep(.26, .06, abs(texture2D(gi, gq, 2.5).r - .5)) * smoothstep(.014, .003, max(px.x, px.y));
+  vec3 nv = mix(vec3(.0045, .0085, .046), vec3(.011, .021, .098), v) + vein * vec3(.045, .046, .070), ln2 = mix(vec3(.014, .030, .150), vec3(.026, .052, .215), v); float rr0 = length(p), band = smoothstep(7.42, 7.45, rr0) * smoothstep(8.37, 8.34, rr0); c = mix(nv, ln2, g) * (1. - ed * .4); float gl0 = ed * .34;
+  { float a7 = atan(p.x, p.y) * 40. / 6.2831853, ia = floor(a7), big = step(.5, mod(ia, 2.)); vec2 s7 = abs(vec2((fract(a7) - .5) * rr0 * .1570796, rr0 - 7.895)); float d7 = min(max(s7.x, s7.y), (s7.x + s7.y) * .7071), z7 = mix(.17, .27, big); vec3 iv = mix(vec3(.62, .54, .42), vec3(.46, .37, .26), v) - vein * .16; c = mix(c, iv, band); c = mix(c, mix(vec3(.010, .030, .16), vec3(.012, .13, .15), big), band * smoothstep(z7 + .008, z7 - .004, d7)); gl0 = mix(gl0, max(ln(d7 - z7, .012), smoothstep(.07, .06, d7)), band); }
+  gl0 = max(gl0, max(ln(rr0 - 7.43, .022), ln(rr0 - 8.36, .022))); gl0 = max(gl0, max(ln(rr0 - 2.05, .018), ln(rr0 - 2.20, .007))); c = mix(c, vec3(.62, .37, .10), gl0 * .85);
   float R9 = ${(R * S).toFixed(3)}, an = atan(-p.x, -p.y), st = 6.2831853 / 8., id = floor(an / st + .5), da = an - id * st, rr = length(p), al2 = rr * cos(da), lat = rr * sin(da), s9 = max(R9 - al2, 0.), hw = 1.15 + .24 * s9; vec3 dr = vec3(-sin(id * st) * (R9 + 1.), 2.1, -cos(id * st) * (R9 + 1.)) - ec; vec3 ec9 = pow(textureLod(eL, dr, 6.).rgb, vec3(2.2)); l += ec9 / (max(ec9.r, max(ec9.g, ec9.b)) * .6 + .12) * smoothstep(hw, hw * .45, abs(lat)) * exp(-s9 * .50) * 2.6;
-  ref = mix(.36, .26, g) + .52 * f;`;
+  ref = mix(mix(.33, .24, g), .18, band) * (1. - gl0 * .5) + .50 * f;`;
 
 /* ───── الرسم على اللوحين ───── */
 // الصورة كاملة بلا قص، ووراءها نسخة معتمة منها تملأ الفراغ
@@ -72,15 +74,15 @@ export function erasPlace(){
     walk(x, z){ const d = Math.hypot(x, z), a = x - gx, b = z - gz, lx = a * Math.cos(ga) - b * Math.sin(ga), lz = a * Math.sin(ga) + b * Math.cos(ga); return d < WALK && d > CORE && !(Math.abs(lx) < .98 && Math.abs(lz) < .42) ? 0 : null; }, base: () => 0, hop: (h, x, z) => Math.hypot(x, z) < WALK, surface: () => 'marble',
     async build(root, api){
       const names = [...at, 'room', 'center'], [m, buf, FL, ...T] = await Promise.all([model(file, { normals: true }), grab(`assets/${file}.json${V}`), texture(`assets/${file}-floor.webp`, { srgb: false }), ...names.map(a => texture(`assets/${file}-${a}.webp`))]), hall = new THREE.Group(); hall.scale.setScalar(S); hall.name = 'القاعة'; root.add(hall);
-      const mat = Object.fromEntries(names.map((a, i) => [a, flat(T[i])]));
-      L = await luxe({ lite: !!(api.headset || small), U: { lamp: { value: 1 }, glow: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) } }, gain: 1.25, box: [[-9.4, 0, -9.4], [9.4, 8.6, 9.4]], center: [0, 2.3, 0], ball: R * S + .25, pats: { g: { img: 'girih' } }, texs: [FL], dual: false });
-      const gold = Object.fromEntries(at.map((a, i) => [a, gild(L.E, T[i], { base: .9 })])), bark = gild(L.E, T[3], { bark: true, base: 1. }); for (const k in m) if (!/m$/.test(k) || k === 'room') m[k].geometry.deleteAttribute('normal');
-      for (let i = 0; i < N; i++) for (const e of ['', 'm']){ const b = m['bay' + i + e]; if (!b) continue; b.material = (e ? gold : mat)[at[i < 4 ? 0 : 1]]; b.name = (e ? 'ذهب' : 'باب') + i; b.rotation.y = -i * step; hall.add(b); }
-      m.room.material = mat.room; m.center.material = mat.center; m.centerm.material = bark; m.centerm.name = 'الشجرة'; const lv = leaves(JSON.parse(new TextDecoder().decode(buf))); hall.add(m.room, m.center, m.centerm, lv); const riv = rivers(); hot = riv.userData.hot; hall.add(riv);
+
+      L = await luxe({ lite: !!(api.headset || small), U: { lamp: { value: 1 }, glow: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) } }, gain: 1.25, box: [[-9.4, 0, -9.4], [9.4, 8.6, 9.4]], center: [0, 2.3, 0], ball: R * S + .25, pats: { g: { img: 'girih' }, l: { img: 'lace' } }, texs: [FL], dual: false });
+      const gold = Object.fromEntries(at.map((a, i) => [a, gild(L.E, T[i], { base: .9 })])), bark = goldBark(L.E, T[3]), wall = Object.fromEntries(at.map((a, i) => [a, eraWall(L.E, T[i], L.P.girih, L.P.lace, S, R, !!(api.headset || small))])), solid = [];
+      for (let i = 0; i < N; i++) for (const e of ['', 'm']){ const b = m['bay' + i + e]; if (!b) continue; b.material = (e ? gold : wall)[at[i < 4 ? 0 : 1]]; b.name = (e ? 'ذهب' : 'باب') + i; b.rotation.y = -i * step; hall.add(b); solid.push(b); }
+      m.room.material = eraSky(L.E, (R + .1) * S, 8.4 * S, 4.4 * S); m.center.material = eraBase(L.E, T[3], S); m.centerm.material = bark; m.centerm.name = 'الشجرة'; const lv = leaves(JSON.parse(new TextDecoder().decode(buf))); hall.add(m.room, m.center, m.centerm, lv); const riv = rivers(); hot = riv.userData.hot; hall.add(riv);
       const f = flame(.55, .85); f.position.set(-.75, .1, -(R + 1.5)); hall.add(f);
       const plane = new THREE.PlaneGeometry(PW, PH);
       LIST.forEach((a, v) => { const an = v * step, g = new THREE.Group(); g.rotation.y = an; hall.add(g); const it = { i: v, a, an, page: 0, lit: .8, pos: new THREE.Vector3(-Math.sin(an) * R * S, 1.6, -Math.cos(an) * R * S) }; items.push(it);
-        for (const [n, x, w, h] of [['text', 3.05, TW, TH], ['pics', -3.05, GW, GH]]){ const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const q = new THREE.Mesh(plane, flat(t)); q.position.set(x, 2.145, -(R - .075)); q.name = n === 'text' ? 'لوحة الكلام' : 'لوحة الصور'; g.add(q); it[n] = { mesh: q, c, g: c.getContext('2d'), t }; }
+        for (const [n, x, w, h] of [['text', 3.05, TW, TH], ['pics', -3.05, GW, GH]]){ const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const q = new THREE.Mesh(plane, flat(t)); q.position.set(x, 2.145, -(R - .075)); q.name = n === 'text' ? 'لوحة الكلام' : 'لوحة الصور'; g.add(q); solid.push(q); it[n] = { mesh: q, c, g: c.getContext('2d'), t }; }
         it.draw = () => { it.ok = textBoard(it.text.g, a.pages[it.page]); it.text.t.needsUpdate = true; }; it.drawPics = () => { it.okPics = gallery(it.pics.g, a.pages); it.pics.t.needsUpdate = true; }; it.draw(); it.drawPics();
         const go = p => { it.page = p % a.pages.length; it.draw(); api.audio.open(); };
         // زر الصفحة يقلبها. وعلى الشاشة: بقية اللوحة تفتح صفحة القراءة. وفي النظارة: كل صورة تفتح كلامها
@@ -90,8 +92,10 @@ export function erasPlace(){
       root.add(glows(LIST.flatMap((_, v) => { const a = v * step, p = (x, y, r, s) => [(x * Math.cos(a) - r * Math.sin(a)) * S, y * S, (-x * Math.sin(a) - r * Math.cos(a)) * S, s]; return [p(0, 7.3, 9.6, 1.5 * (v + 2) / 10), ...(v ? [] : [p(-.75, .5, 11.4, 1.6)])]; }), { size: 1.5, power: .3, color: '#ffd9a0' }));
       root.add(dust(small ? 90 : 170, 7.6, 6.5, { color: '#ffd79a', power: .6 }));
       const gate = await exitGate(); gate.position.set(gx, 0, gz); gate.rotation.y = ga; root.add(gate); this.doors = [gate.userData.door]; this.dynamic = [];
-      // الأرض: تحتها صورة الأبواب من المكعب، ثم الشجرة وأوراقها وباب العودة مقلوبة، ثم الرخام فوقها
-      const fl = m.floor; fl.material = L.floor(0, `vec2(p.x / ${(22 * S).toFixed(3)} + .5, .5 + p.y / ${(22 * S).toFixed(3)})`, FLOOR, { gi: L.P.girih }); fl.name = 'أرض القاعة'; fl.renderOrder = 1; L.shoot(api.renderer, root, [m.center, m.centerm, lv, riv, gate], api.headset || small ? 512 : 768); hall.add(fl); root.add(skirt(L.E, R * S + .1)); lv.add(lv.userData.twin); under(root, [m.center, m.centerm, gate.userData.frame], { y: 0, fade: .16, order: -10 });
+      // الأرض: تحتها المكان نفسه مقلوبًا: الأبواب بمشاهدها ولوحاتها والقبة والشجرة وباب العودة، ثم الرخام المصقول فوقها
+      const fl = m.floor; fl.material = L.floor(0, `vec2(p.x / ${(22 * S).toFixed(3)} + .5, .5 + p.y / ${(22 * S).toFixed(3)})`, FLOOR, { gi: L.P.girih }); fl.name = 'أرض القاعة'; fl.renderOrder = 1; L.shoot(api.renderer, root, [m.center, m.centerm, lv, riv, gate], api.headset || small ? 512 : 768); hall.add(fl); lv.add(lv.userData.twin); // الأقرب يُرسم أولًا فلا يُحسب ما وراءه
+      const rank = o => /^لوحة/.test(o.name) ? 1 : /^ذهب/.test(o.name) ? 2 : 3; solid.sort((a, b) => rank(a) - rank(b)); [gate.userData.frame, m.centerm, m.center, ...solid, m.room].forEach((o, i) => o.traverse(q => { if (!q.renderOrder && !q.material?.transparent) q.renderOrder = -1 + i * .01; }));
+      under(root, [gate.userData.frame, m.centerm, m.center, ...solid, m.room], { y: 0, fade: .055, order: -10 });
     },
     // الصور محفوظة مع الموقع. كل عصر يُرسم حين تصل صوره
     async after(api, n = 0){ try { for (const it of items){ if (it.loaded) continue; await photos(it.a.pages); await Promise.all(it.a.pages.map(async p => { if (p.photo && !p.pic) p.pic = await bitmap(p.photo); })); if (dead) return; it.draw(); it.drawPics(); await api.upload(it.text.t); await api.upload(it.pics.t); it.loaded = true; } } catch (e){ console.warn('صور العصور', e.message); if (!dead && n < 4) setTimeout(() => { if (!dead) this.after(api, n + 1); }, 2000 * (n + 1)); } },
