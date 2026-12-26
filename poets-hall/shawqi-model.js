@@ -2,7 +2,7 @@
 // الوحدة: سنتيمتر، والوجه نحو ‎+z، ويمينه نحو ‎-x
 import * as THREE from '../vendor/three/three.module.min.js';
 import { lerp, smooth, rng, addMorphs } from './sculpt.js?v=20261225-1';
-import { MORPHS, makeArm, canvasTex, speckle, threads, envTex, pores, detail, makeEyes, animate, loadBaked, morphFrom, shapeLids } from './mutanabbi-model.js?v=20261225-1';
+import { MORPHS, limb, makeArm, canvasTex, grainTex, speckle, threads, envTex, pores, detail, makeEyes, animate, loadBaked, morphFrom, shapeLids } from './mutanabbi-model.js?v=20261226-1';
 
 const HEAD = [0, 157, 2.5], BROWS = 1150, MOUSTACHE = 4000;
 const armR = makeArm(-1, [-24.2, 108.5, 1], [.1, .3, .95], [.62, .75, -.1]);
@@ -21,7 +21,7 @@ export async function buildShawqi(progress = () => {}, { light = false } = {}){
   const root = new THREE.Group(); root.scale.setScalar(.0097);
   const add = (parent, g, m, shadow = true) => { const o = new THREE.Mesh(g, m); o.castShadow = shadow; o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
   const R = rng(1868), env = envTex(), std = o => new THREE.MeshStandardMaterial(o), paint = o => std({ vertexColors: true, ...o });
-  const weaveT = canvasTex(128, 128, threads(4), { data: true }), poreT = canvasTex(256, 256, pores, { data: true });
+  const { weaveT, poreT } = grainTex();
   const skin = k => detail(paint({ roughness: .52, envMap: env, envMapIntensity: .3 }), poreT, .24, .03, .1, k);
   const M = {
     skin: skin(true), face: skin('face'), beard: detail(paint({ roughness: .85 }), poreT, .5, .1, .8), hair: paint({ roughness: .58, side: THREE.DoubleSide }),
@@ -42,7 +42,7 @@ export async function buildShawqi(progress = () => {}, { light = false } = {}){
     const P = sleeve.attributes.position, n = P.count, I = new Uint16Array(n * 4), W = new Float32Array(n * 4);
     for (let i = 0; i < n; i++){ const w = smooth(-6, 7, A.loc(P.getX(i), P.getY(i), P.getZ(i))[1]); I[i * 4 + 1] = 1; W[i * 4] = 1 - w; W[i * 4 + 1] = w; }
     sleeve.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); sleeve.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4));
-    const m = new THREE.SkinnedMesh(sleeve, M.suit); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; body.add(m); root.updateMatrixWorld(true); m.bind(new THREE.Skeleton([root0, fore]));
+    const m = new THREE.SkinnedMesh(sleeve, limb(M.suit)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; body.add(m); root.updateMatrixWorld(true); m.bind(new THREE.Skeleton([root0, fore]));
     const f = new THREE.Group(); f.quaternion.copy(A.quat); fore.add(f); add(f, cuff, M.shirt);
     const h = new THREE.Group(); h.position.y = 25; f.add(h); add(h, hand, M.skin); if (extra) extra(h); return { fore, h, A };
   };

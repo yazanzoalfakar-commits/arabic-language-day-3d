@@ -1,6 +1,8 @@
 // أدوات مشتركة بين الأماكن: تحميل المجسمات المخبوزة، والسماء، والكتابة العربية على canvas، والأبواب، والغبار، ووهج الفوانيس
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { wrap, fit } from './boards.js';
+export { wrap, fit };
 
 export const V = '?v=23', TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 export const NIGHT = '#0b1030', LAMP = '#ffb65c', time = { value: 0 };          // وقت واحد لكل المؤثرات
@@ -25,9 +27,7 @@ export async function baked(place, atlases){ const [m, ...t] = await Promise.all
 /* ───── كتابة عربية على canvas ───── */
 export const FONTS = ['700 60px "El Messiri"', '600 60px "El Messiri"', '400 40px Amiri', '700 40px Amiri', '500 40px "IBM Plex Sans Arabic"', '600 40px "IBM Plex Sans Arabic"', '400 40px "IBM Plex Sans Arabic"'];
 export const fonts = () => Promise.race([Promise.all(FONTS.map(f => document.fonts.load(f, 'متحف الضاد'))), new Promise(r => setTimeout(r, 6000))]);
-export function wrap(g, text, max){ const out = []; let l = ''; for (const w of text.split(/\s+/)){ const n = l ? l + ' ' + w : w; if (l && g.measureText(n).width > max){ out.push(l); l = w; } else l = n; } if (l) out.push(l); return out; }
 export function canvas(w, h, draw, o = {}){ const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; draw(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; Object.assign(t, o); return t; }
-export function fit(g, text, font, px, max, min = 20){ do g.font = font.replace('PX', px + 'px'); while (g.measureText(text).width > max && (px -= 2) > min); return px; }
 export function label(text, w, { h = .22, color = '#ffe9c4', font = '700 PX "El Messiri"', glow = true } = {}){
   const W = 1024, H = Math.round(W * h / w), t = canvas(W, H, g => { const px = fit(g, text, font, Math.round(H * .62), W - 50); g.fillStyle = color; if (glow){ g.shadowColor = 'rgba(255,150,50,.75)'; g.shadowBlur = H * .14; } g.fillText(text, W / 2, H / 2 + px * .3); });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), flat(t, { transparent: true, depthWrite: false })); m.renderOrder = 3; return m;
@@ -44,14 +44,15 @@ export function gloss(R, { color = '#07060a', base = .05, rough = 0, y = 0 } = {
 export function mirror(root, objs, y = 0){ const g = new THREE.Group(); g.name = 'انعكاس'; g.scale.y = -1; g.position.y = 2 * y; for (const o of objs){ const u = o.userData; o.userData = {}; o.updateMatrix(); const c = o.clone(); o.userData = u; c.matrixAutoUpdate = false; c.matrix = o.matrix; if (o.isInstancedMesh) c.instanceMatrix = o.instanceMatrix; u.twin = c; g.add(c); } root.add(g); return g; }
 
 /* ───── السماء ───── */
-export function sky({ stops, moon = null, stars = 1, mirror = false }){
-  const S = [...stops, ...Array(6 - stops.length).fill(stops.at(-1))], m = new THREE.Mesh(new THREE.SphereGeometry(300, 40, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { t: time, c: { value: S.map(s => new THREE.Color(s[1]).convertLinearToSRGB()) }, p: { value: S.map(s => s[0]) }, m: { value: (moon?.dir || new THREE.Vector3(0, -1, 0)).clone().normalize() }, ms: { value: moon?.size || 0 }, mt: { value: moon?.map || null }, st: { value: stars } },
+// cap: ما يُرسم من القبة من سمتها نزولًا (راديان)، للأماكن المسقوفة التي لا يُرى فيها إلا أعلاها
+export function sky({ stops, moon = null, stars = 1, mirror = false, cap = Math.PI }){
+  const S = [...stops, ...Array(6 - stops.length).fill(stops.at(-1))], m = new THREE.Mesh(new THREE.SphereGeometry(300, 40, 24, 0, TAU, 0, cap), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { t: time, c: { value: S.map(s => new THREE.Color(s[1]).convertLinearToSRGB()) }, p: { value: S.map(s => s[0]) }, m: { value: (moon?.dir || new THREE.Vector3(0, -1, 0)).clone().normalize() }, ms: { value: moon?.size || 0 }, mt: { value: moon?.map || null }, st: { value: stars } },
     vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
     fragmentShader: `varying vec3 d; uniform vec3 c[6], m; uniform float p[6], t, ms, st; uniform sampler2D mt; float h(vec3 q){ return fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
       void main(){ vec3 n = normalize(d);${mirror ? ' n.y = abs(n.y);' : ''} float e = max(n.y, 0.); vec3 k = c[0]; for (int i = 0; i < 5; i++) k = mix(k, c[i + 1], smoothstep(p[i], p[i + 1] + 1e-4, e));
         vec3 g = n * 90., id = floor(g), f = fract(g) - .5; float r = h(id), s = step(.965, r) * smoothstep(.26 * (.5 + r * .5), .02, length(f - (vec3(h(id + 1.), h(id + 2.), h(id + 3.)) - .5) * .5)); k += st * s * vec3(.8, .88, 1.) * (.55 + .45 * sin(t * (1. + fract(r * 91.) * 2.) + r * 400.)) * smoothstep(.02, .25, n.y);
         if (ms > 0.){ vec3 rt = normalize(cross(vec3(0., 1., 0.), m)), up = cross(m, rt); vec2 q = vec2(dot(n, rt), dot(n, up)) / ms; float R = length(q) + step(dot(n, m), 0.) * 99.; k += vec3(.34, .42, .75) * (.10 / (1. + R * R * .3)) + vec3(.4, .5, .9) * .3 * exp(-R * .8); k = mix(k, texture2D(mt, vec2(-q.x, q.y) * .49 + .5).rgb * 1.08, smoothstep(1.02, .97, R)); }
-        gl_FragColor = vec4(k + (h(vec3(gl_FragCoord.xy, 1.)) - .5) / 255., 1.); }` })); m.frustumCulled = false; m.renderOrder = -10; m.name = 'سماء'; return m;
+        gl_FragColor = vec4(k + (h(vec3(gl_FragCoord.xy, 1.)) - .5) / 255., 1.); }` })); m.frustumCulled = false; m.renderOrder = cap < 3 ? -10 : 40; m.name = 'سماء'; return m;          // آخر المصمت: فلا يُحسب منها إلا ما يظهر
 }
 
 /* ───── نقاط مضيئة: وهج المصابيح يرتعش، وغبار من حروف يسبح في الضوء ───── */
@@ -90,6 +91,17 @@ export function flame(w = .9, h = 1.2){
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: time }, vertexShader: 'varying vec2 u; varying float k; void main(){ u = uv; vec4 o = modelMatrix * vec4(0., 0., 0., 1.); k = o.x + o.z * 1.7; vec3 d = cameraPosition - o.xyz; vec2 f = normalize(d.xz); vec4 p = o + vec4(f.y * position.x, position.y, -f.x * position.x, 0.); gl_Position = projectionMatrix * viewMatrix * p; }',
     fragmentShader: `varying vec2 u; varying float k; uniform float t; float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
       void main(){ vec2 p = vec2(u.x * 2. - 1., u.y); float w = n(vec2(p.x * 3. + k, p.y * 3. - t * 2.6)) * .6 + n(vec2(p.x * 7. + k, p.y * 6. - t * 4.5)) * .4; p.x += (w - .5) * p.y * 1.1; float b = 1. - abs(p.x) / (.62 * pow(1. - p.y, .75) * (.35 + min(1., p.y * 6.) * .65) + .001), f = smoothstep(0., .55, b * (.55 + w * .9) - p.y * .35) * smoothstep(0., .05, p.y); gl_FragColor = vec4(mix(vec3(1., .22, .03), vec3(1., .82, .38), smoothstep(.35, 1., f * (1.15 - p.y))) * f, 1.); }` })); m.frustumCulled = false; m.renderOrder = 6; m.name = 'لهب'; return m;
+}
+
+/* ───── الأقواس المنسوخة حول القاعة: يُرسم منها ما أمام الزائر وصورته في الأرض، والأقرب أولًا ───── */
+export function ringCull(root){
+  const G = new Map(); root.updateMatrixWorld(true); root.traverse(o => { if (o.isInstancedMesh && (o.instanceMatrix.full?.n ?? o.count) > 5 && /^(أقواس|باطن القوس|قواعد)/.test(o.name)) (G.get(o.instanceMatrix) || G.set(o.instanceMatrix, []).get(o.instanceMatrix)).push(o); }); if (!G.size) return null;
+  const L = [], M = new THREE.Matrix4(), F = new THREE.Frustum(), S = new THREE.Sphere(), P = new THREE.Vector3();
+  // الأصل محفوظ مع المصفوفة نفسها، لأن هذه تُستدعى مرة ثانية عند دخول النظارة وقد حُذف منها ما خلف الزائر
+  for (const [at, set] of G){ const { n, src } = at.full ||= { n: set[0].count, src: at.array.slice() }, balls = []; for (const o of set){ o.geometry.boundingSphere || o.geometry.computeBoundingSphere(); for (let i = 0; i < n; i++) balls.push(new THREE.Sphere().copy(o.geometry.boundingSphere).applyMatrix4(M.fromArray(src, i * 16)).applyMatrix4(o.matrixWorld)); o.frustumCulled = false; } L.push({ at, set, n, src, balls, key: '', all: true }); }
+  // slack: زيادة تكفي أسرع التفاتة بين إطارين
+  return (cam, slack = .35) => { F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); P.setFromMatrixPosition(cam.matrixWorld);
+    for (const g of L){ const on = []; for (let i = 0; i < g.n; i++) for (let k = 0; k < g.set.length; k++){ const b = g.balls[k * g.n + i]; S.center.copy(b.center); S.radius = b.radius + slack; if (F.intersectsSphere(S)){ on.push([b.center.distanceToSquared(P), i]); break; } } on.sort((a, b) => a[0] - b[0]); const key = on.map(e => e[1]).join(); if (key === g.key) continue; g.key = key; on.forEach(([, i], j) => { for (let q = 0; q < 16; q++) g.at.array[j * 16 + q] = g.src[i * 16 + q]; }); g.at.needsUpdate = true; for (const o of g.set){ o.count = on.length; o.visible = on.length > 0; } } };
 }
 
 /* ───── تحرير الذاكرة ───── */

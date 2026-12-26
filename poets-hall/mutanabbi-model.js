@@ -229,23 +229,27 @@ export function envTex(){                                      // انعكاسا
   t.mapping = THREE.EquirectangularReflectionMapping; return t;
 }
 export function pores(g, w, h){ g.fillStyle = '#8a8a8a'; g.fillRect(0, 0, w, h); const R = rng(77); for (let i = 0; i < 2600; i++){ const v = 95 + R() * 85 | 0; g.fillStyle = `rgba(${v},${v},${v},.5)`; g.beginPath(); g.arc(R() * w, R() * h, 1 + R() * 3, 0, 7); g.fill(); } for (let i = 0; i < 1500; i++){ g.fillStyle = 'rgba(40,40,40,.45)'; g.beginPath(); g.arc(R() * w, R() * h, .7 + R() * .8, 0, 7); g.fill(); } }
+// نسيج القماش ومسام الجلد: صورتان واحدتان لكل الشعراء، لا تُرسمان لكل واحد من جديد
+let grain = null; export const grainTex = () => grain ||= { weaveT: canvasTex(128, 128, threads(4), { data: true }), poreT: canvasTex(256, 256, pores, { data: true }) };
+// نسخة من الخامة للأكمام المتحركة: لو اشتركت مع الثوب الثابت لأُعيد تجهيزها في كل إطار
+const limbs = new WeakMap(); export const limb = m => { let c = limbs.get(m); if (!c){ c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; limbs.set(m, c); } return c; };
 // تفاصيل دقيقة (نسيج أو مسام) بإسقاط ثلاثي المحاور: بلا فواصل ولا تمطّط. skin: احمرار خفيف عند حدود الظل كالجلد الحقيقي
 export function detail(m, tex, scale, depth, tint, skin, extra = ''){       // extra: سطور تلوين إضافية
   m.onBeforeCompile = s => {
-    s.uniforms.dT = { value: tex };
+    s.uniforms.dT = { value: tex }; s.uniforms.dK = { value: new THREE.Vector3(scale, depth * .01, tint) };          // المقادير متغيرات لا أرقام داخل الكود: فتشترك خامات الشعراء في برنامج واحد بدل برنامج لكل خامة
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDP; varying vec3 vDN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDP = position; vDN = normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D dT; varying vec3 vDP; varying vec3 vDN; float dH;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D dT; uniform vec3 dK; varying vec3 vDP; varying vec3 vDN; float dH;')
       .replace('#include <map_fragment>', `#include <map_fragment>
-        { vec3 w = pow(abs(normalize(vDN)), vec3(4.)); w /= w.x + w.y + w.z; vec3 p = vDP * ${scale.toFixed(3)}; dH = texture2D(dT, p.zy).r * w.x + texture2D(dT, p.xz).r * w.y + texture2D(dT, p.xy).r * w.z; diffuseColor.rgb *= 1. + (dH - .5) * ${tint.toFixed(3)}; ${extra} }`)
+        { vec3 w = pow(abs(normalize(vDN)), vec3(4.)); w /= w.x + w.y + w.z; vec3 p = vDP * dK.x; dH = texture2D(dT, p.zy).r * w.x + texture2D(dT, p.xz).r * w.y + texture2D(dT, p.xy).r * w.z; diffuseColor.rgb *= 1. + (dH - .5) * dK.z; ${extra} }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection; vec2 g = vec2(dFdx(dH), dFdy(dH)) * ${(depth * .01).toFixed(6)}; normal = normalize(abs(det) * normal - sign(det) * (g.x * r1 + g.y * r2)); }`);
+        { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection; vec2 g = vec2(dFdx(dH), dFdy(dH)) * dK.y; normal = normalize(abs(det) * normal - sign(det) * (g.x * r1 + g.y * r2)); }`);
     // face: ضوء الخلفية لا يتسرب إلى مقدمة الوجه، فالرأس يحجبه
     const K = 'getSpotLightInfo( spotLight, geometryPosition, directLight );', B = THREE.ShaderChunk.lights_fragment_begin;
     if (skin === 'face' && B.includes(K)) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', B.replace(K, K + ' directLight.color *= mix(1., smoothstep(-.4, .2, directLight.direction.z), smoothstep(1.5, 4.5, vDP.z));'));
     if (skin) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         { float l = dot(reflectedLight.directDiffuse, vec3(.33)) / max(dot(diffuseColor.rgb, vec3(.33)), .02); reflectedLight.directDiffuse *= mix(vec3(1.35, .88, .74), vec3(1.), smoothstep(0., .55, l)); }`);
   };
-  m.customProgramCacheKey = () => [scale, depth, tint, skin, extra].join(); return m;
+  m.customProgramCacheKey = () => ['detail', skin, extra].join(); return m;
 }
 export const cyl = k => (x, y, z) => [Math.atan2(x, z) / (Math.PI * 2), y / k];
 export const cSkin = new THREE.Color('#a8744f'), cShade = new THREE.Color('#7d5038'), cRed = new THREE.Color('#ad6048'), cPalm = new THREE.Color('#bd8a68'), cNail = new THREE.Color('#ba8c70'), cLip = new THREE.Color('#8c4a3e'), cDark = new THREE.Color('#1a0b08'), cHair = new THREE.Color('#1b130e');
@@ -302,7 +306,7 @@ export function rigArm({ add, root, body, mantle, braid, shirt, skin, cuff = 7 }
     const n = g.attributes.position.count, P = g.attributes.position, I = new Uint16Array(n * 4), W = new Float32Array(n * 4);
     for (let i = 0; i < n; i++){ const w = A.bend(P.getX(i), P.getY(i), P.getZ(i)); I[i * 4 + 1] = 1; W[i * 4] = 1 - w; W[i * 4 + 1] = w; }
     g.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4));
-    const m = new THREE.SkinnedMesh(g, mantle); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; body.add(m); root.updateMatrixWorld(true); m.bind(new THREE.Skeleton([root0, fore]));
+    const m = new THREE.SkinnedMesh(g, limb(mantle)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; body.add(m); root.updateMatrixWorld(true); m.bind(new THREE.Skeleton([root0, fore]));
     const f = new THREE.Group(); f.quaternion.copy(A.quat); fore.add(f);
     const C = [[17.3, .02], [17.5, .2], [19, .22], [20.6, .22], [21.6, .16], [21.85, -.3], [21.7, -.9], [20.6, -1.15]];
     add(f, sheet(96, 7, (i, j) => A.at(C[j][0], i / 96 * Math.PI * 2, C[j][1]), { closed: true, ru: cuff }), braid);
@@ -355,9 +359,11 @@ export function animate({ root, body, head, morph, eyes, right, left, R, ph = 0,
 /* ═════════════ المجسّم المحسّن في بلندر ═════════════ */
 // ملفات ‎*-body.bin.gz: وصف JSON ثم مصفوفات مضغوطة. وإن تعذّر تحميله نُحت المجسّم بالكود كما كان
 const TYPES = { '<u2': Uint16Array, '<u4': Uint32Array, '<i1': Int8Array, '<u1': Uint8Array };
+const BAKED = '?v=20261225-1';                              // نسخة ملفات المجسمات وحدها: تُرفع إذا تغيّر ملف منها
+export const bakedURL = (name, lite) => new URL(`./${name}-${lite ? 'lite' : 'body'}.bin.gz${BAKED}`, import.meta.url);
 export async function loadBaked(name, lite){                 // lite: نسخة أخف للجوال والآيباد والنظارة
   try {
-    const r = await fetch(new URL(`./${name}-${lite ? 'lite' : 'body'}.bin.gz` + new URL(import.meta.url).search, import.meta.url)); if (!r.ok) return null;
+    const r = await fetch(bakedURL(name, lite)); if (!r.ok) return null;
     let buf = await r.arrayBuffer(); const h = new Uint8Array(buf, 0, 2);
     if (h[0] === 0x1f && h[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     const n = new DataView(buf).getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), out = {};
@@ -391,7 +397,7 @@ export async function buildMutanabbi(progress = () => {}, { light = false } = {}
   const root = new THREE.Group(); root.scale.setScalar(.0097);
   const add = (parent, g, m, shadow = true) => { const o = new THREE.Mesh(g, m); o.castShadow = shadow; o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
   const R = rng(303), env = envTex(), V = (...a) => new THREE.Vector3(...a);
-  const std = o => new THREE.MeshStandardMaterial(o), weaveT = canvasTex(128, 128, threads(4), { data: true }), poreT = canvasTex(256, 256, pores, { data: true });
+  const std = o => new THREE.MeshStandardMaterial(o), { weaveT, poreT } = grainTex();
   const M = {
     skin: detail(std({ vertexColors: true, roughness: .52, envMap: env, envMapIntensity: .3 }), poreT, .22, .035, .1, true), face: detail(std({ vertexColors: true, roughness: .52, envMap: env, envMapIntensity: .3 }), poreT, .22, .035, .1, 'face'),
     beard: detail(std({ vertexColors: true, roughness: .85 }), poreT, .5, .1, 1.2),

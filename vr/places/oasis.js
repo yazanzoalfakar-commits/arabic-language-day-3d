@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { model, texture, grab, glows, canvas, fit, flat, time, small, clamp, lerp, V, TAU } from '../kit.js';
 
 export const WATER = -.025, FIRE = new THREE.Vector3(4.1, .10, -4.1), DAD = new THREE.Vector3(-4.35, .62, -4.35);
-const HALL = '../poets-hall/', MOON = new THREE.Vector3(-.80, .40, .45).normalize(), GLOW = new THREE.Vector3(.70, .06, -.70).normalize();
+const HALL = '../poets-hall/'; export const PLACE_URL = HALL + 'place.bin.gz?v=20261222-20'; const MOON = new THREE.Vector3(-.80, .40, .45).normalize(), GLOW = new THREE.Vector3(.70, .06, -.70).normalize();
 const HASH = 'float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + 1.), f.x), f.y); }';
 // السماء دالة واحدة: للقبة، ولضباب البعيد، وللماء
 const v3 = v => `vec3(${v.x.toFixed(4)}, ${v.y.toFixed(4)}, ${v.z.toFixed(4)})`;
@@ -26,7 +26,7 @@ async function image(path, to){ if (!to) return texture(path); const im = await 
 
 export async function createOasis({ root, api, lite, reduced, names }){
   const R = api.renderer, t = time, poets = { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, G = new THREE.Group(), under = new THREE.Group(); G.name = 'الغدير'; under.name = 'انعكاس'; under.scale.y = -1; under.position.y = 2 * WATER; root.add(G, under);
-  const pixU = { value: .002 }; const kinds = ['near', 'gates', 'rock', 'land', 'reed'], [m, geo, ...tex] = await Promise.all([model('court2'), unpack(HALL + 'place.bin.gz?v=20261222-20'), ...kinds.map(k => image(`assets/court2-${k}.webp`, lite && k !== 'near' && k !== 'reed' ? 2048 : 0))]), T = Object.fromEntries(kinds.map((k, i) => [k, tex[i]]));
+  const pixU = { value: .002 }; const kinds = ['near', 'gates', 'rock', 'land', 'reed'], [m, geo, ...tex] = await Promise.all([model('court2'), unpack(PLACE_URL), ...kinds.map(k => image(`assets/court2-${k}.webp`, lite && k !== 'near' && k !== 'reed' ? 2048 : 0))]), T = Object.fromEntries(kinds.map((k, i) => [k, tex[i]]));
   /* ── المخبوز: صورته كما هي، ومعها رجفة النار، وضوء الشاعر وظله، وضباب البعيد ── */
   const solid = (map, flip, o = {}) => new THREE.ShaderMaterial({ side: o.side || THREE.FrontSide, transparent: !!o.path, depthWrite: !o.path, uniforms: { map: { value: map }, t, poets }, defines: { ...(flip ? { FLIP: 1 } : {}), ...(o.path ? { PATH: 1 } : {}) },
     vertexShader: `varying vec2 u; varying vec3 w; uniform float t; void main(){ u = uv; vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz;
@@ -60,7 +60,7 @@ export async function createOasis({ root, api, lite, reduced, names }){
       vec3 stars(vec3 n, float s, float k){ vec3 a = abs(n); vec2 p = a.x > a.y && a.x > a.z ? n.yz / a.x : a.y > a.z ? n.xz / a.y : n.xy / a.z; float f = a.x > a.y && a.x > a.z ? 1. : a.y > a.z ? 2. : 3.; p = p * s + f * 17.3 + (n.x + n.y + n.z > 0. ? 0. : 31.); vec2 i = floor(p), q = fract(p) - .5; float r = h21(i), z = h21(i + 7.1); if (r > k) return vec3(0.); vec2 o = (vec2(h21(i + 3.), h21(i + 5.)) - .5) * .7; float l = length(q - o), w = s * pix * .85; float b = pow(z, 5.) * 1.3 + .22; return mix(vec3(.75, .85, 1.), vec3(1., .88, .72), h21(i + 9.)) * b * exp(-l * l / (w * w)) * (.78 + .22 * sin(t * (1. + 3. * z) + r * 90.)); }
       void main(){ vec3 n = normalize(d); n.y = abs(n.y); vec3 c = skyc(n); float up = smoothstep(.06, .42, n.y), dk = up * (1. - .85 * pow(max(dot(n, ${v3(GLOW)}), 0.), 3.));
         c += stars(n, 34., .20) * dk + stars(n, 80., .16) * dk * .55; vec3 ax = normalize(vec3(.55, .30, .78)); float b = dot(n, ax), mw = exp(-b * b * 26.); vec2 g = vec2(atan(n.x, n.z) * 3., n.y * 4.); float cl = vn(g * 1.6 + 3.) * .6 + vn(g * 4.7) * .4; c += (vec3(.13, .13, .20) * mw * (.35 + 1.1 * cl) - vec3(.05, .05, .06) * exp(-b * b * 210.) * vn(g * 3.)) * dk;
-        vec3 r = normalize(cross(vec3(0., 1., 0.), ${v3(MOON)})), u = cross(${v3(MOON)}, r); float a = distance(n, ${v3(MOON)}), e = distance(n, normalize(${v3(MOON)} + r * .013 + u * .008)); c = mix(c, vec3(1., .95, .84), (1. - smoothstep(.0255, .0275, a)) * smoothstep(.0235, .0255, e)); c += vec3(.42, .42, .46) * exp(-a * 13.) * .45; gl_FragColor = vec4(c + (h21(gl_FragCoord.xy * .37) - .5) / 200., 1.); }` })); dome.renderOrder = -40; dome.frustumCulled = false; dome.name = 'سماء'; G.add(dome);
+        vec3 r = normalize(cross(vec3(0., 1., 0.), ${v3(MOON)})), u = cross(${v3(MOON)}, r); float a = distance(n, ${v3(MOON)}), e = distance(n, normalize(${v3(MOON)} + r * .013 + u * .008)); c = mix(c, vec3(1., .95, .84), (1. - smoothstep(.0255, .0275, a)) * smoothstep(.0235, .0255, e)); c += vec3(.42, .42, .46) * exp(-a * 13.) * .45; gl_FragColor = vec4(c + (h21(gl_FragCoord.xy * .37) - .5) / 200., 1.); }` })); dome.renderOrder = 40; dome.frustumCulled = false; dome.name = 'سماء'; G.add(dome);
 
   /* ── سطح الماء ── */
   const grabT = { value: null }, useGrab = { value: 0 }, res = { value: new THREE.Vector2(1, 1) }, rings = { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector3(0, 0, -99)) };
@@ -91,7 +91,11 @@ export async function createOasis({ root, api, lite, reduced, names }){
   many('flag', 'flag', [[-2.35, 5.0, -7.7, .5], [2.35, 5.0, -7.7, .5]], false);
   const dad = many('dad', 'dad', [[0, 0, 0, 0]]), birds = many('falcon', 'falcon', [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], false), RIDE = lite ? [0] : [0, 2, 4], LOAD = lite ? [1] : [1, 3], riders = many('camel_rider', 'camel', RIDE.map(() => [0, 0, 0, 0]), false), loads = many('camel_cargo', 'camel', LOAD.map(() => [0, 0, 0, 0]), false);
   // ارتفاع الكثبان على طريق القافلة، يُقاس مرة
-  const far = 24, HN = 96, hs = new Float32Array(HN); { const ray = new THREE.Raycaster(), q = new THREE.Vector3(), dn = new THREE.Vector3(0, -1, 0), s = m.land.material.side; m.land.material.side = THREE.DoubleSide; m.land.updateMatrixWorld(true); for (let i = 0; i < HN; i++){ const a = i / HN * TAU; ray.set(q.set(Math.sin(a) * far, 40, -Math.cos(a) * far), dn); hs[i] = ray.intersectObject(m.land)[0]?.point.y ?? 0; } m.land.material.side = s; }
+  const far = 24, HN = 96, hs = new Float32Array(HN); {          // مرور واحد على المثلثات القريبة من الدائرة، بدل شعاع لكل موضع
+    m.land.updateMatrixWorld(true); const P = m.land.geometry.attributes.position, I = m.land.geometry.index.array, v = new THREE.Vector3(), W = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) v.fromBufferAttribute(P, i).applyMatrix4(m.land.matrixWorld).toArray(W, i * 3);
+    hs.fill(-1e9); const px = [], pz = []; for (let i = 0; i < HN; i++){ px.push(Math.sin(i / HN * TAU) * far); pz.push(-Math.cos(i / HN * TAU) * far); }
+    for (let t = 0; t < I.length; t += 3){ const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ax = W[a], az = W[a + 2], bx = W[b], bz = W[b + 2], cx = W[c], cz = W[c + 2], x0 = Math.min(ax, bx, cx), x1 = Math.max(ax, bx, cx), z0 = Math.min(az, bz, cz), z1 = Math.max(az, bz, cz); if (x0 > far || x1 < -far || z0 > far || z1 < -far) continue; const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(d) < 1e-9) continue;
+      for (let i = 0; i < HN; i++){ const x = px[i], z = pz[i]; if (x < x0 || x > x1 || z < z0 || z > z1) continue; const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, w = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d; if (u < -1e-5 || w < -1e-5 || u + w > 1.00001) continue; hs[i] = Math.max(hs[i], u * W[a + 1] + w * W[b + 1] + (1 - u - w) * W[c + 1]); } } for (let i = 0; i < HN; i++) if (hs[i] < -1e8) hs[i] = 0; }
   const ground = a => { const k = ((a / TAU % 1) + 1) % 1 * HN, i = k | 0; return lerp(hs[i % HN], hs[(i + 1) % HN], k - i); };
 
   /* ── الأسماء على الصخور ── */

@@ -13,9 +13,9 @@
 <meta property="og:description" content="اللغة العربية والتنوع الثقافي: الاحتفاء بالحوار والتفاهم">
 <meta property="og:image" content="https://yazanzoalfakar-commits.github.io/arabic-language-day-3d/museum/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<script>if(!location.hash){const l=document.createElement("link");l.rel="preload";l.as="image";l.crossOrigin="";l.href="museum/gate-sky.webp?v=20261224-1";document.head.append(l)}</script>
-<link rel="stylesheet" href="museum/pages.css?v=20261224-1">
-<link rel="stylesheet" href="museum/style.css?v=20261225-14">
+<script>if(!location.hash){const l=document.createElement("link");l.rel="preload";l.as="fetch";l.crossOrigin="anonymous";l.href="museum/gate-sky.webp?v=20261224-2";document.head.append(l)}</script>
+<link rel="stylesheet" href="museum/pages.css?v=20261226-1">
+<link rel="stylesheet" href="museum/style.css?v=20261226-1">
 <style>.g-by{text-wrap:balance}.g-by b{white-space:nowrap}.g-vr{pointer-events:auto;display:inline-flex;align-items:center;min-height:48px;margin:8px 6px 0;padding:0 22px;border:1px solid rgba(238,241,250,.55);border-radius:99px;color:#eef1fa;font:500 1rem "IBM Plex Sans Arabic",sans-serif;text-decoration:none;vertical-align:middle}.g-vr:hover,.g-vr:focus-visible{background:rgba(238,241,250,.14)}</style>
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.min.js" } }
@@ -147,7 +147,7 @@
 </aside>
 
 <script type="module">
-import { createStage } from './museum/stage.js?v=20261224-2';
+import { createStage } from './museum/stage.js?v=20261226-1';
 import { FILMS } from './museum/cinema.js?v=20261225-5';
 import { ARTIFACTS, SCHOLARS, POETS, SCRIPTS } from './museum/exhibits.js?v=20261225-1';
 import { ERAS, ACH, QUIZ, DAD, WORDS, DOTS } from './museum/pages.js?v=20261225-1';
@@ -187,13 +187,11 @@ const SFX = (() => {
       .then(ab => new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no)))
       .then(a => { bufs[k] = trim(a, s.before, s.after); }).catch(() => {}));
   }
+  // الصوت يُجهَّز بهدوء قبل أول ضغطة، فلا تقف الصورة لحظة الدخول
+  function warm(){ if (ctx) return true; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false; try { ctx = new AC(); } catch (e) { return false; } out = ctx.createGain(); out.gain.value = on ? .8 : 0; out.connect(ctx.destination); return true; }
   function ready(){
-    if (!on) return false;
-    if (!ctx){
-      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return false;
-      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-      ctx = new AC(); out = ctx.createGain(); out.gain.value = on ? .8 : 0; out.connect(ctx.destination); load();
-    }
+    if (!on || navigator.userActivation && !navigator.userActivation.hasBeenActive || !warm()) return false;
+    load();
     if (ctx.state === 'suspended') ctx.resume();
     return true;
   }
@@ -212,7 +210,7 @@ const SFX = (() => {
   }
   function play(name){ const k = MAP[name]; if (!on || !k) return; queue.push(k); if (!timer) timer = setTimeout(flush, 0); }
   function setOn(v){ on = v; if (out) out.gain.value = v ? .8 : 0; try { localStorage.setItem('sfx', v ? '1' : '0'); } catch (e) {} if (v){ queue = []; ready(); } }
-  return { play, setOn, get on(){ return on; } };
+  return { play, setOn, warm, get on(){ return on; } };
 })();
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) SFX.play('click'); }, true);
 
@@ -803,6 +801,10 @@ async function irisClose(title, sub){
   iris.querySelector('.ir-t').textContent = title || ''; iris.querySelector('.ir-s').textContent = sub || '';
   iris.className = 'shut'; await pause(reduced ? 10 : 620);
 }
+// ينتظر حتى تنتظم الإطارات: أول رسم لصفحة أو قاعة ثقيل، فيُترك يكتمل والستار مغلق
+const calm = (max = 500) => reduced || document.hidden ? Promise.resolve() : new Promise(ok => { const t0 = performance.now(), id = setTimeout(ok, max + 100); let l = t0, good = 0; const f = () => { const n = performance.now(); good = n - l < 40 ? good + 1 : 0; l = n; if (good > 3 || n - t0 > max){ clearTimeout(id); ok(); } else requestAnimationFrame(f); }; requestAnimationFrame(f); });
+// الستار نفسه يُرسم مرة خفيًا أثناء التحميل، فلا تتعثر أول حركة له
+async function irisDry(){ iris.querySelector('.ir-t').textContent = secTitle('scholars'); iris.querySelector('.ir-s').textContent = SEC_SUB.scholars; iris.className = 'shut dry'; await pause(140); if (iris.className === 'shut dry') iris.className = ''; }
 async function irisOpen(){ iris.className = 'shut wide'; await pause(reduced ? 10 : 750); if (iris.className === 'shut wide') iris.className = ''; }
 // طور القمر: من هلال إلى بدر
 function phase(f){ const r = 15, k = r * Math.abs(1 - 2 * f); return `<svg class="ph" viewBox="-18 -18 36 36" aria-hidden="true"><circle r="${r}" class="ph-d"/><path class="ph-l" d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${k.toFixed(2)} ${r} 0 0 ${f < .5 ? 0 : 1} 0 ${-r}Z"/></svg>`; }
@@ -814,9 +816,10 @@ async function switchSection(key){
   if (SECTIONS[key] && key === SECTION && !over) return;
   secBusy = true;
   try {
-    const t0 = performance.now(); await irisClose(secTitle(key), SEC_SUB[key]);
-    if (SECTIONS[key]){ if (!(key === SECTION && over)) await stage.want(key).catch(() => {}); await pause(Math.max(0, (reduced ? 0 : 1250) - (performance.now() - t0))); closeOver(); await doSwitch(key); stage.paused = false; stage.reveal(2300); await irisOpen(); }
-    else { await pause(reduced ? 0 : 450); await doSwitch(key); if (key !== 'hall') await irisOpen(); }
+    const t0 = performance.now(), until = ms => pause(Math.max(0, (reduced ? 0 : ms) - (performance.now() - t0))); await irisClose(secTitle(key), SEC_SUB[key]); if (key === 'hall'){ await until(1070); await doSwitch(key); return; }
+    // يتبدل المكان والستار مغلق، ثم يُفتح في وقته المعتاد
+    if (SECTIONS[key]){ if (!(key === SECTION && over)) await stage.want(key).catch(() => {}); closeOver(); await doSwitch(key); stage.paused = false; await until(1200); await calm(); stage.reveal(2300); await irisOpen(); }
+    else { await doSwitch(key); await until(1020); await calm(); await irisOpen(); }
   } finally { secBusy = false; }
 }
 function closeOver(){ if (erasOpen) closeEras(); if (quizOpen) closeQuiz(); if (thanksOpen) closeThanks(); if (gamesOpen) closeGames(); }
@@ -1042,8 +1045,8 @@ addEventListener('pageshow', e => { if (e.persisted){ iris.className = ''; secBu
     if (first !== hk) await doSwitch(hk); const h = doSwitch(first, true).then(() => { if (first !== hk){ history.replaceState(null, '', '#'+hk); document.querySelectorAll('.sec').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===hk)); } });
     if (first === hk){ await h; stage.reveal(2400); } else await pause(700); moveDot(); measure(); await irisOpen(); loadRest(); return;
   }
-  const label = enter.querySelector('span'), hallReady = stage.want('artifacts').catch(() => {});
-  try { await stage.loadGate(); stage.rise(); } catch (e){ console.warn('gate', e); }
+  irisDry(); const label = enter.querySelector('span'), hallReady = stage.want('artifacts').catch(() => {});
+  try { SFX.warm(); await stage.loadGate(); stage.rise().then(() => { if (!entered) return stage.prep('artifacts', ARTIFACTS); }).catch(() => {}); } catch (e){ console.warn('gate', e); }
   setTimeout(() => document.body.classList.add('lit'), reduced ? 0 : 1900);
   enter.disabled = false; label.textContent = 'ادخل المتحف';
   enter.onclick = async () => {

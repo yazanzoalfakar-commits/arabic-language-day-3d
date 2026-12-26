@@ -13,5 +13,7 @@ export function createLens(){
         vec3 o2 = b; if (w > .01) o2 = mix(o2, soft(clamp(u - s.xy * .095 / vec2(r, 1.), .001, .999), .012) * (1.04 + .08 * smoothstep(.3, .9, length(s.xy))) + .018, min(w, .90));
         gl_FragColor = vec4(o2, 1.); }` })); m.frustumCulled = false; sc.add(m);
   return { get amount(){ return amt; }, wet(k){ amt = Math.min(.65, Math.max(amt, k)); }, update(dt){ amt = Math.max(0, amt - dt * .22); },
+    // يُجهَّز وراء الستارة، فلا تقف الصورة مع أول موجة
+    async warm(renderer){ await renderer.compileAsync(sc, cam).catch(() => {}); const was = amt; amt = .03; this.render(renderer); amt = was; },
     render(renderer){ if (amt < .02) return; renderer.getDrawingBufferSize(size); if (!tex || tex.image.width !== size.x || tex.image.height !== size.y){ tex?.dispose(); tex = new THREE.FramebufferTexture(size.x, size.y); tex.minFilter = tex.magFilter = THREE.LinearFilter; U.map.value = tex; } renderer.copyFramebufferToTexture(tex); U.a.value = amt; U.r.value = size.x / size.y; const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(sc, cam); renderer.autoClear = ac; }, dispose(){ tex?.dispose(); m.geometry.dispose(); m.material.dispose(); } };
 }

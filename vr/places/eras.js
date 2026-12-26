@@ -1,6 +1,8 @@
 // عبر العصور: ثمانية أبواب، وراء كل باب مشهد مجسم من عصره، وعلى جانبيه لوحان: كلام بصورته، وصور بأسمائها. وفي الوسط شجرة أوراقها حروف
 import * as THREE from 'three';
-import { model, texture, grab, V, glows, dust, flame, TAU, small, time, wrap, fit, flat, lerp, clamp, canvas } from '../kit.js';
+import { model, texture, grab, V, glows, dust, flame, TAU, small, time, flat, lerp, clamp, canvas } from '../kit.js';
+import { TW, TH, GW, GH } from '../boards.js';
+import { scribe, slate, lay } from '../scribe.js';
 import { photos } from '../exhibits.js';
 import { pages } from './hall.js';
 import { luxe } from '../luxe.js';
@@ -8,8 +10,8 @@ import { under, gild, eraWall, eraSky, eraBase, goldBark } from '../shine.js';
 import { exitGate } from '../door.js';
 import { ERAS } from '../../museum/pages.js?v=20261225-1';
 
-const S = .92, N = 8, R = 10, step = TAU / N, F = '"IBM Plex Sans Arabic"', LIST = pages(ERAS, 'العربية عبر العصور');
-const TW = 800, TH = 1380, GW = 640, GH = 1104, PW = 1.54, PH = 2.74;          // مقاس اللوحين بالبكسل، ثم بمقاس بلندر
+const S = .92, N = 8, R = 10, step = TAU / N, LIST = pages(ERAS, 'العربية عبر العصور');
+const PW = 1.54, PH = 2.74;          // مقاس اللوحين بمقاس بلندر
 const DOOR = { a: 5.5 * step, r: 3.05 }, CORE = 1.5 * S, WALK = 8.75 * S, FROM = { a: 3.5 * step, r: 6.5 };
 const river = (v, t) => { const a = v * step, r = 1.5 + 8.2 * t, b = a + .3 * Math.sin(TAU * t) * (1 - t); return [-r * Math.sin(b), -r * Math.cos(b)]; };
 
@@ -21,31 +23,8 @@ const FLOOR = `vec2 gq = vec2(p.x, -p.y) * .23630 + .5, px = fwidth(gq); float t
   float R9 = ${(R * S).toFixed(3)}, an = atan(-p.x, -p.y), st = 6.2831853 / 8., id = floor(an / st + .5), da = an - id * st, rr = length(p), al2 = rr * cos(da), lat = rr * sin(da), s9 = max(R9 - al2, 0.), hw = 1.15 + .24 * s9; vec3 dr = vec3(-sin(id * st) * (R9 + 1.), 2.1, -cos(id * st) * (R9 + 1.)) - ec; vec3 ec9 = pow(textureLod(eL, dr, 6.).rgb, vec3(2.2)); l += ec9 / (max(ec9.r, max(ec9.g, ec9.b)) * .6 + .12) * smoothstep(hw, hw * .45, abs(lat)) * exp(-s9 * .50) * 2.6;
   ref = mix(mix(.33, .24, g), .18, band) * (1. - gl0 * .5) + .50 * f;`;
 
-/* ───── الرسم على اللوحين ───── */
-// الصورة كاملة بلا قص، ووراءها نسخة معتمة منها تملأ الفراغ
-function picture(g, im, x, y, w, h){
-  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = '#141c44'; g.fillRect(x, y, w, h);
-  if (im){ const c = Math.max(w / im.width, h / im.height) * 1.15, k = Math.min(w / im.width, h / im.height), W = im.width * k, H = im.height * k; if (W < w - 2 || H < h - 2){ g.filter = 'blur(18px)'; g.globalAlpha = .45; g.drawImage(im, x + (w - im.width * c) / 2, y + (h - im.height * c) / 2, im.width * c, im.height * c); g.filter = 'none'; g.globalAlpha = 1; } g.drawImage(im, x + (w - W) / 2, y + (h - H) / 2, W, H); }
-  g.restore();
-}
-const credit = a => a.by ? `${a.by} · ${a.lic}` : a.img.startsWith('File:') ? 'ويكيميديا كومنز' : '';
-const base = (g, w, h) => { g.fillStyle = '#0b1030'; g.fillRect(0, 0, w, h); g.direction = 'rtl'; };
-function textBoard(g, a){
-  const M = 58, w = TW - M * 2, X = TW - M, foot = 118, top = 520; base(g, TW, TH); picture(g, a.pic, 0, 0, TW, 452);
-  g.fillStyle = '#0b1030'; g.fillRect(0, 452, TW, 4); g.fillStyle = '#d7a04c'; g.fillRect(0, 454, TW, 4); g.textAlign = 'right'; g.font = `500 25px ${F}`; g.fillStyle = '#c9d1ea'; let y = 494; { let t = a.cap || ''; while (t && g.measureText(t).width > w) t = t.replace(/\s*\S+\s*…?$/, '…'); g.fillText(t, X, y); }
-  const V_ = (a.verse || '').split(/<br>|<small>/).map(s => s.replace(/<[^>]+>/g, '').trim()).filter(Boolean); let s = 56, L;
-  for (; s > 25; s--){ g.font = `400 ${s}px ${F}`; L = { b: a.body.map(p => wrap(g, p, w)) }; g.font = '700 66px "El Messiri"'; L.t = wrap(g, a.title, w); L.q = Math.max(42, s); g.font = `700 ${L.q}px Amiri`; L.v = V_.flatMap(v => wrap(g, v, w)); L.h = top + L.t.length * 78 + 56 + L.b.flat().length * s * 1.52 + L.b.length * s * .34 + (L.v.length ? L.v.length * L.q * 1.42 + 30 : 0); if (L.h <= TH - foot) break; }
-  y = top; for (const t of L.t){ y += 66; g.font = '700 66px "El Messiri"'; g.fillStyle = '#fff1d6'; g.fillText(t, X, y); y += 12; } y += 34; g.font = `500 31px ${F}`; g.fillStyle = '#ffb65c'; g.fillText(a.n ? `${a.era} · ${a.place}` : a.era, X, y); y += 22;
-  g.font = `400 ${s}px ${F}`; g.fillStyle = '#e6eaf8'; for (const p of L.b){ for (const t of p){ y += s * 1.1; g.fillText(t, X, y); y += s * .42; } y += s * .34; }
-  if (L.v.length){ y += 10; g.fillStyle = '#1b2350'; g.fillRect(M - 16, y, w + 32, L.v.length * L.q * 1.42 + 20); g.textAlign = 'center'; g.font = `700 ${L.q}px Amiri`; g.fillStyle = '#ffe2ae'; for (const t of L.v){ y += L.q * 1.12; g.fillText(t, TW / 2, y); y += L.q * .3; } }
-  g.fillStyle = '#ffb65c'; g.beginPath(); g.roundRect(M, TH - 92, 296, 66, 33); g.fill(); g.textAlign = 'center'; g.font = '600 34px "El Messiri"'; g.fillStyle = '#0b1030'; g.fillText('الصفحة التالية', M + 148, TH - 47);
-  g.textAlign = 'right'; g.font = `500 30px ${F}`; g.fillStyle = '#c9d1ea'; g.fillText(`${(a.n + 1).toLocaleString('ar-EG')} من ${a.of.toLocaleString('ar-EG')}`, X, TH - 48); return L.h <= TH - foot;
-}
-function gallery(g, P){                                            // صور الأجزاء الثلاثة، وتحت كل صورة اسمها وصاحبها
-  base(g, GW, GH); const h = GH / 3; let ok = true; P.slice(1).forEach((a, i) => { const y = i * h + 14; picture(g, a.pic, 34, y, GW - 68, h - 104); g.strokeStyle = '#d7a04c'; g.lineWidth = 4; g.strokeRect(34, y, GW - 68, h - 104);
-    let s = 25, L; do { g.font = `500 ${s}px ${F}`; L = wrap(g, a.cap || a.title, GW - 84); } while (L.length > 2 && --s > 18); if (L.length > 2) ok = false; g.textAlign = 'right'; g.fillStyle = '#fff1d6'; L.forEach((t, j) => g.fillText(t, GW - 42, y + h - 104 + 30 + j * (s + 4))); const c = credit(a); if (c && L.length < 3){ fit(g, c, `400 PX ${F}`, 17, GW - 90, 12); g.direction = 'ltr'; g.textAlign = 'left'; g.fillStyle = '#9fb0de'; g.fillText(c, 42, y + h - 104 + 30 + L.length * (s + 4) - 2); g.direction = 'rtl'; } }); return ok;
-}
-async function bitmap(url){ const r = await fetch(url); if (!r.ok) throw new Error(r.status + ' ' + url); return createImageBitmap(await r.blob()); }
+/* ───── اللوحان: يُكتبان في خيط وحدهما (boards.js)، ثم يُرسلان إلى كرت الشاشة ───── */
+const address = p => p.photo ? new URL(p.photo, location.href).href : null, plain = p => ({ title: p.title, era: p.era, place: p.place, body: p.body, verse: p.verse, cap: p.cap, img: p.img, by: p.by, lic: p.lic, n: p.n, of: p.of, photo: address(p) });
 
 /* ───── أوراق الشجرة: كل حرف معلق بخيطه، يتمايل ويلمع ───── */
 function leaves(J){
@@ -80,10 +59,12 @@ export function erasPlace(){
       for (let i = 0; i < N; i++) for (const e of ['', 'm']){ const b = m['bay' + i + e]; if (!b) continue; b.material = (e ? gold : wall)[at[i < 4 ? 0 : 1]]; b.name = (e ? 'ذهب' : 'باب') + i; b.rotation.y = -i * step; hall.add(b); solid.push(b); }
       m.room.material = eraSky(L.E, (R + .1) * S, 8.4 * S, 4.4 * S); m.center.material = eraBase(L.E, T[3], S); m.centerm.material = bark; m.centerm.name = 'الشجرة'; const lv = leaves(JSON.parse(new TextDecoder().decode(buf))); hall.add(m.room, m.center, m.centerm, lv); const riv = rivers(); hot = riv.userData.hot; hall.add(riv);
       const f = flame(.55, .85); f.position.set(-.75, .1, -(R + 1.5)); hall.add(f);
-      const plane = new THREE.PlaneGeometry(PW, PH);
+      const plane = new THREE.PlaneGeometry(PW, PH), first = [];
       LIST.forEach((a, v) => { const an = v * step, g = new THREE.Group(); g.rotation.y = an; hall.add(g); const it = { i: v, a, an, page: 0, lit: .8, pos: new THREE.Vector3(-Math.sin(an) * R * S, 1.6, -Math.cos(an) * R * S) }; items.push(it);
-        for (const [n, x, w, h] of [['text', 3.05, TW, TH], ['pics', -3.05, GW, GH]]){ const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const q = new THREE.Mesh(plane, flat(t)); q.position.set(x, 2.145, -(R - .075)); q.name = n === 'text' ? 'لوحة الكلام' : 'لوحة الصور'; g.add(q); solid.push(q); it[n] = { mesh: q, c, g: c.getContext('2d'), t }; }
-        it.draw = () => { it.ok = textBoard(it.text.g, a.pages[it.page]); it.text.t.needsUpdate = true; }; it.drawPics = () => { it.okPics = gallery(it.pics.g, a.pages); it.pics.t.needsUpdate = true; }; it.draw(); it.drawPics();
+        for (const [n, x] of [['text', 3.05], ['pics', -3.05]]){ const t = slate(), q = new THREE.Mesh(plane, flat(t)); q.position.set(x, 2.145, -(R - .075)); q.name = n === 'text' ? 'لوحة الكلام' : 'لوحة الصور'; g.add(q); solid.push(q); it[n] = { mesh: q, t }; }
+        // turn: آخر طلب هو المعتبر، فلا تظهر صفحة قديمة بعد جديدة
+        const put = async (n, kind, data) => { const me = it[n].turn = (it[n].turn || 0) + 1, r = await scribe(kind, data).catch(e => { console.warn('لوحة العصر', e.message); return null; }); if (!r) return false; if (dead || me !== it[n].turn){ r.image?.close?.(); return r.info; } await api.upload(lay(it[n].t, r.image)); return r.info; };
+        it.draw = async () => { it.ok = await put('text', 'text', plain(a.pages[it.page])); }; it.drawPics = async () => { it.okPics = await put('pics', 'gallery', a.pages.slice(1).map(plain)); }; first.push(it.draw(), it.drawPics());
         const go = p => { it.page = p % a.pages.length; it.draw(); api.audio.open(); };
         // زر الصفحة يقلبها. وعلى الشاشة: بقية اللوحة تفتح صفحة القراءة. وفي النظارة: كل صورة تفتح كلامها
         it.text.mesh.userData.act = { kind: 'panel', it, run: h => { const u = h?.uv; if (api.xr || (u && u.y < .085 && u.x < .5)) go(it.page + 1); else api.read(it); } };
@@ -91,21 +72,21 @@ export function erasPlace(){
       });
       root.add(glows(LIST.flatMap((_, v) => { const a = v * step, p = (x, y, r, s) => [(x * Math.cos(a) - r * Math.sin(a)) * S, y * S, (-x * Math.sin(a) - r * Math.cos(a)) * S, s]; return [p(0, 7.3, 9.6, 1.5 * (v + 2) / 10), ...(v ? [] : [p(-.75, .5, 11.4, 1.6)])]; }), { size: 1.5, power: .3, color: '#ffd9a0' }));
       root.add(dust(small ? 90 : 170, 7.6, 6.5, { color: '#ffd79a', power: .6 }));
-      const gate = await exitGate(); gate.position.set(gx, 0, gz); gate.rotation.y = ga; root.add(gate); this.doors = [gate.userData.door]; this.dynamic = [];
+      const gate = await exitGate(); await Promise.all(first); gate.position.set(gx, 0, gz); gate.rotation.y = ga; root.add(gate); this.doors = [gate.userData.door]; this.dynamic = [];
       // الأرض: تحتها المكان نفسه مقلوبًا: الأبواب بمشاهدها ولوحاتها والقبة والشجرة وباب العودة، ثم الرخام المصقول فوقها
       const fl = m.floor; fl.material = L.floor(0, `vec2(p.x / ${(22 * S).toFixed(3)} + .5, .5 + p.y / ${(22 * S).toFixed(3)})`, FLOOR, { gi: L.P.girih }); fl.name = 'أرض القاعة'; fl.renderOrder = 1; L.shoot(api.renderer, root, [m.center, m.centerm, lv, riv, gate], api.headset || small ? 512 : 768); hall.add(fl); lv.add(lv.userData.twin); // الأقرب يُرسم أولًا فلا يُحسب ما وراءه
       const rank = o => /^لوحة/.test(o.name) ? 1 : /^ذهب/.test(o.name) ? 2 : 3; solid.sort((a, b) => rank(a) - rank(b)); [gate.userData.frame, m.centerm, m.center, ...solid, m.room].forEach((o, i) => o.traverse(q => { if (!q.renderOrder && !q.material?.transparent) q.renderOrder = -1 + i * .01; }));
       under(root, [gate.userData.frame, m.centerm, m.center, ...solid, m.room], { y: 0, fade: .055, order: -10 });
     },
     // الصور محفوظة مع الموقع. كل عصر يُرسم حين تصل صوره
-    async after(api, n = 0){ try { for (const it of items){ if (it.loaded) continue; await photos(it.a.pages); await Promise.all(it.a.pages.map(async p => { if (p.photo && !p.pic) p.pic = await bitmap(p.photo); })); if (dead) return; it.draw(); it.drawPics(); await api.upload(it.text.t); await api.upload(it.pics.t); it.loaded = true; } } catch (e){ console.warn('صور العصور', e.message); if (!dead && n < 4) setTimeout(() => { if (!dead) this.after(api, n + 1); }, 2000 * (n + 1)); } },
+    async after(api, n = 0){ try { for (const it of items){ if (it.loaded) continue; await photos(it.a.pages); if (dead) return; await it.draw(); await it.drawPics(); it.loaded = true; } } catch (e){ console.warn('صور العصور', e.message); if (!dead && n < 4) setTimeout(() => { if (!dead) this.after(api, n + 1); }, 2000 * (n + 1)); } },
     targets(){ return [...items.flatMap(i => [i.text.mesh, i.pics.mesh]), ...this.doorMeshes]; },
     update(dt, t, P, api){ let best = null, bd = 5.6; for (const it of items){ const x = it.pos.x - P.head.x, z = it.pos.z - P.head.z, d = Math.hypot(x, z); if (d < bd && (x * P.dir.x + z * P.dir.z) / d > .5){ bd = d; best = it; } } holder = P.pointing?.kind === 'panel' ? P.pointing.it : best; api.near(holder);
       for (const it of items){ const d = Math.hypot(P.head.x - it.pos.x, P.head.z - it.pos.z), k = 1 - Math.exp(-dt * 4); it.lit = lerp(it.lit, it === holder ? 1 : clamp(1.1 - (d - 3) * .04, .78, 1), k); it.text.mesh.material.color.setScalar(it.lit); it.pics.mesh.material.color.setScalar(it.lit); hot[it.i] = lerp(hot[it.i], it === holder ? 1 : 0, k); } },
     hud(){ return holder ? [['الصفحة التالية', () => holder && holder.text.mesh.userData.act.run({ uv: { x: 0, y: 0 } })]] : []; },
     sounds(A){ A.bed({ freq: 210, gain: .04, rate: .05 }); A.hum([110, 164.8, 220], .01); A.crackle([-.75 * S, .5, -(R + 1.5) * S], .12); A.drops([-Math.sin(4 * step) * 11.5, .8, -Math.cos(4 * step) * 11.5]); A.every(5, 12, o => A.burst(o, { f: 2900, q: 12, g: .05, d: .5 }), () => [0, 5, 0]); },
     // للفحص الآلي: هل يكتمل نص كل صفحات كل لوحة؟
-    complete(){ let n = 0; for (const it of items){ const was = it.page; let ok = it.okPics; for (it.page = 0; it.page < it.a.pages.length; it.page++){ it.draw(); ok &&= it.ok; } it.page = was; it.draw(); if (ok) n++; } return n; },
-    dispose(){ dead = true; L?.dispose(); L = null; for (const it of items) for (const p of it.a.pages){ p.pic?.close?.(); p.pic = null; } }
+    async complete(){ let n = 0; for (const it of items){ let ok = it.okPics; for (const p of it.a.pages) ok &&= (await scribe('text', plain(p))).info; if (ok) n++; } return n; },
+    dispose(){ dead = true; L?.dispose(); L = null; }
   };
 }

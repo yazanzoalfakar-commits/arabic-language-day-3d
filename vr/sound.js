@@ -1,17 +1,17 @@
 // كل الأصوات المحيطة مولّدة بالكود: لا ملفات فيها. والموشح وحده من site/museum/cinema
 let ctx = null, out, wet, on = true; try { on = localStorage.getItem('sfx') !== '0'; } catch (_){}
 const noiseBuf = s => { const b = ctx.createBuffer(1, ctx.sampleRate * s, ctx.sampleRate), d = b.getChannelData(0); let br = 0; for (let i = 0; i < d.length; i++){ const w = Math.random() * 2 - 1; br = (br + .02 * w) / 1.02; d[i] = w * .35 + br * 2.2; } const n = ctx.sampleRate * .2 | 0; for (let i = 0; i < n; i++){ const k = i / n; d[i] = d[i] * k + d[d.length - n + i] * (1 - k); } return b; };
-let noise = null, live = [], stepT = 0;
+let noise = null, live = [], stepT = 0; const ear = [1e6, 0, 0, 0, 0, 0];
 export const audio = {
   get ctx(){ return ctx; }, get on(){ return on; }, get out(){ return out; },
-  unlock(){                                            // داخل ضغطة الزائر
-    if (!ctx){ const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ctx = new AC(); out = ctx.createGain(); out.gain.value = on ? 1 : 0; const c = ctx.createDynamicsCompressor(); out.connect(c); c.connect(ctx.destination); noise = noiseBuf(4);
-      const ir = ctx.createBuffer(2, ctx.sampleRate * 1.6, ctx.sampleRate); for (let k = 0; k < 2; k++){ const d = ir.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); } const r = ctx.createConvolver(); r.buffer = ir; wet = ctx.createGain(); wet.gain.value = .25; wet.connect(r); r.connect(out); }
-    if (ctx.state === 'suspended') ctx.resume();
-  },
+  // يُجهَّز كل شيء أثناء التحميل، فلا تقف الصورة لحظة الدخول
+  prepare(){ if (ctx) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ctx = new AC(); out = ctx.createGain(); out.gain.value = on ? 1 : 0; const c = ctx.createDynamicsCompressor(); out.connect(c); c.connect(ctx.destination); noise = noiseBuf(4);
+      const ir = ctx.createBuffer(2, ctx.sampleRate * 1.6, ctx.sampleRate); for (let k = 0; k < 2; k++){ const d = ir.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); } const r = ctx.createConvolver(); r.buffer = ir; wet = ctx.createGain(); wet.gain.value = .25; wet.connect(r); r.connect(out); },
+  unlock(){ this.prepare(); if (ctx?.state === 'suspended') ctx.resume(); },          // داخل ضغطة الزائر
   set(v){ on = v; try { localStorage.setItem('sfx', v ? '1' : '0'); } catch (_){} if (out) out.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, .05); },
   pause(v){ if (ctx) v ? ctx.suspend() : ctx.resume(); },
-  listen(p, f, u){ if (!ctx) return; const L = ctx.listener, t = ctx.currentTime; if (L.positionX){ const s = (a, v) => a.setTargetAtTime(v, t, .02); s(L.positionX, p.x); s(L.positionY, p.y); s(L.positionZ, p.z); s(L.forwardX, f.x); s(L.forwardY, f.y); s(L.forwardZ, f.z); s(L.upX, u.x); s(L.upY, u.y); s(L.upZ, u.z); } else { L.setPosition(p.x, p.y, p.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); } },
+  // لا يُرسل موضع الأذن إلا إن تغيّر، ولا قبل أن يعمل الصوت
+  listen(p, f, u){ if (ctx?.state !== 'running') return; const d = Math.abs(p.x - ear[0]) + Math.abs(p.y - ear[1]) + Math.abs(p.z - ear[2]) + (Math.abs(f.x - ear[3]) + Math.abs(f.y - ear[4]) + Math.abs(f.z - ear[5])) * .5; if (d < .012) return; ear[0] = p.x; ear[1] = p.y; ear[2] = p.z; ear[3] = f.x; ear[4] = f.y; ear[5] = f.z; const L = ctx.listener, t = ctx.currentTime; if (L.positionX){ const s = (a, v) => a.setTargetAtTime(v, t, .02); s(L.positionX, p.x); s(L.positionY, p.y); s(L.positionZ, p.z); s(L.forwardX, f.x); s(L.forwardY, f.y); s(L.forwardZ, f.z); s(L.upX, u.x); s(L.upY, u.y); s(L.upZ, u.z); } else { L.setPosition(p.x, p.y, p.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); } },
   at([x, y, z], ref = 1.5, roll = 1.2){ const p = ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = roll; p.positionX ? (p.positionX.value = x, p.positionY.value = y, p.positionZ.value = z) : p.setPosition(x, y, z); return p; },
   // ضجيج مصفّى يتموّج: ريح أو ماء أو همس غرفة
   bed({ freq = 400, q = .6, gain = .05, sway = .4, rate = .08, pos = null, type = 'bandpass', ref }){

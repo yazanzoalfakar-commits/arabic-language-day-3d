@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { canvas, time, small, TAU } from './kit.js';
 import { MOON, SUN, SKYT, DUSK } from './sea.js';
+import { GRAIN, NT } from './grain.js';
 
 const STEPS = 28, ABC = [...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'];
 // أربعة نقوش زليج، كل صف نقش يتكرر أفقيًا: نجمة ثمانية تتشابك أضلاعها، وبينها قطع ملونة، وفواصل بيضاء رفيعة
@@ -21,7 +22,7 @@ function letters(){ const W = small ? 1024 : 2048, w = W / 7, h = w * .46, H = 4
       let px = h * .78; g.font = `700 ${px}px Amiri`; const m = g.measureText(ch), up = m.actualBoundingBoxAscent, dn = m.actualBoundingBoxDescent, k = Math.min(1.25, h * .60 / (up + dn)); px *= k; g.font = `700 ${px}px Amiri`; const by = y + (up - dn) * k / 2; g.fillStyle = 'rgba(4,8,30,.7)'; g.fillText(ch, x + w * .007, by + w * .009); const gl = g.createLinearGradient(0, y - h * .3, 0, y + h * .3); gl.addColorStop(0, '#fff3c4'); gl.addColorStop(1, '#eeb543'); g.fillStyle = gl; g.fillText(ch, x, by); }), { flipY: false });
   t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 16; return t; }
 
-const NS = `float sh1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float sn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(sh1(i), sh1(i + vec2(1, 0)), f.x), mix(sh1(i + vec2(0, 1)), sh1(i + 1.), f.x), f.y); } 
+const NS = `float sh1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float sn1(vec2 p){ return nt(p); }
 #ifdef LITE
 float sfb(vec2 p){ return sn1(p) * .66 + sn1(p * 2.3 + 7.) * .34; }
 #else
@@ -31,11 +32,17 @@ float sfb(vec2 p){ return sn1(p) * .5 + sn1(p * 2.1 + 7.) * .27 + sn1(p * 4.3 + 
 // S: مقياس المبنى، P1: أول الدرج، TOP: ارتفاع المنصة. extra: مستويات القص
 export function polished(map, { S, P1, TOP, CZ, lite, ...extra }){
   const zl = zellige(), lt = letters(), f = v => v.toFixed(5), m = new THREE.MeshBasicMaterial({ map, toneMapped: false, ...extra }); if (lite) m.defines = { LITE: 1 }; m.userData.free = () => { zl.dispose(); lt.dispose(); };
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, { sunD: { value: SUN }, skyT: SKYT, md: { value: MOON }, t: time, zl: { value: zl }, lt: { value: lt } });
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, { sunD: { value: SUN }, skyT: SKYT, md: { value: MOON }, t: time, zl: { value: zl }, lt: { value: lt } }, GRAIN);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wp;').replace('#include <project_vertex>', '#include <project_vertex>\nwp = (modelMatrix * vec4(transformed, 1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 wp; uniform vec3 md; uniform float t; uniform sampler2D zl, lt; ${DUSK} ${NS}
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 wp; uniform vec3 md; uniform float t; uniform sampler2D zl, lt; ${DUSK} ${NT} ${NS}
       // عروق الرخام: خطان متعرجان، عريض باهت ورفيع أغمق
-      vec3 veins(vec2 g){ vec2 q = g + 1.3 * vec2(sfb(g * .9), sfb(g * .9 + 5.)); float a = 1. - abs(sfb(q * .8) * 2.4 - 1.2), b = 1. - abs(sfb(q * 2.1 + 11.) * 2.4 - 1.2), k = sn1(g * 1.7 + 20.); return vec3(smoothstep(.72, 1., a) * .42 * k, smoothstep(.955, 1., b) * .65 * smoothstep(.25, .8, k), sfb(g * 3.)); }`)
+      vec3 veins(vec2 g){
+      #ifdef LITE
+        vec2 q = g + 1.3 * (nt2(g * .9) * .66 + nt2(g * 2.07 + 7.) * .34);
+      #else
+        vec2 q = g + 1.3 * vec2(sfb(g * .9), sfb(g * .9 + 5.));
+      #endif
+        float a = 1. - abs(sfb(q * .8) * 2.4 - 1.2), b = 1. - abs(sfb(q * 2.1 + 11.) * 2.4 - 1.2), k = sn1(g * 1.7 + 20.); return vec3(smoothstep(.72, 1., a) * .42 * k, smoothstep(.955, 1., b) * .65 * smoothstep(.25, .8, k), nt(g * 3.) * .6 + nt(g * 7.1) * .4); }`)
     .replace('#include <opaque_fragment>', `vec3 dv = cameraPosition - wp; float ds = length(dv); dv /= ds; vec3 c = pow(outgoingLight, vec3(.4545)), fn = normalize(cross(dFdx(wp), dFdy(wp))); if (dot(fn, dv) < 0.) fn = -fn;
       const float P1 = ${f(P1)}, DZ = P1 / ${STEPS}., DY = ${f(TOP)} / ${STEPS}., HW = ${f(2.045 * S)}; float mx = max(c.r, max(c.g, c.b)), sat = (mx - min(c.r, min(c.g, c.b))) / max(mx, .05), px = length(fwidth(wp)), ax = abs(wp.x);
       bool on = wp.z > .02 && wp.z < P1 + .03 && ax < ${f(2.07 * S)}, tread = on && fn.y > .8, rise = on && ax < HW && (fn.z > .8 || fn.y < .8 && ax < .26);
@@ -49,8 +56,8 @@ export function polished(map, { S, P1, TOP, CZ, lite, ...extra }){
       if (tread){          // الدرجة: رخام أبيض بعروق، أغمق قليلًا عند القائمة، ومبلل قرب الماء
         float i = floor((P1 - wp.z) / DZ), fz = fract((P1 - wp.z) / DZ); vec2 g = wp.xz * vec2(1., 1.) + i * vec2(3.7, 1.9); vec3 ve = px < .05 ? veins(g * 1.5) * smoothstep(.05, .008, px) : vec3(0.); wet = smoothstep(${f(1.42 * S)}, ${f(2.0 * S)}, ax + .16 * (sn1(wp.xz * 5.) - .5)); float jt = min(abs(fract(wp.x / .82 + .5 * mod(i, 2.)) - .5), 1.); jt = smoothstep(.0022 + px * .7, .0004, abs(jt - .5) * .82) * min(1., .003 / max(px, .0005));
         if (gold < .4){ c = mix(c, vec3(dot(c, vec3(.33))), .35) * vec3(1.10, 1.07, 1.02); c *= 1. - vec3(.20, .17, .13) * ve.x - vec3(.36, .31, .24) * ve.y; c *= .95 + .10 * ve.z; c *= 1. - .30 * jt; c *= 1. - wet * .22; }
-        vec2 w1 = vec2(sn1(wp.xz * 9.), sn1(wp.xz * 9. + 4.)) - .5, w2 = vec2(sn1(wp.xz * 26. + t * .9), sn1(wp.xz * 26. - t * .8)) - .5; n = normalize(vec3(w1.x * .012 + w2.x * .10 * wet, 1., w1.y * .012 + w2.y * .10 * wet)); gls = 1.; rim = smoothstep(.10, .0, fz); }
-      else if (fn.y > .8 && !on && gold < .4){ gls = .62; vec2 w1 = vec2(sn1(wp.xz * 7.), sn1(wp.xz * 7. + 4.)) - .5; n = normalize(vec3(w1.x * .016, 1., w1.y * .016)); if (sat < .16 && px < .05) c *= 1. - .22 * veins(wp.xz * 1.2).y * smoothstep(.05, .01, px) * smoothstep(.16, .05, sat); }
+        vec2 w1 = nt2(wp.xz * 9.) - .5, w2 = wet > 0. ? vec2(sn1(wp.xz * 26. + t * .9), sn1(wp.xz * 26. - t * .8)) - .5 : vec2(0.); n = normalize(vec3(w1.x * .012 + w2.x * .10 * wet, 1., w1.y * .012 + w2.y * .10 * wet)); gls = 1.; rim = smoothstep(.10, .0, fz); }
+      else if (fn.y > .8 && !on && gold < .4){ gls = .62; vec2 w1 = nt2(wp.xz * 7.) - .5; n = normalize(vec3(w1.x * .016, 1., w1.y * .016)); if (sat < .16 && px < .05) c *= 1. - .22 * veins(wp.xz * 1.2).y * smoothstep(.05, .01, px) * smoothstep(.16, .05, sat); }
       // الألواح الجانبية بجانب السلسبيل: زليج أخضر مائل مع الدرج بدل التخريم المموّه
       if (abs(fn.x) > .8 && wp.z > .0 && wp.z < P1 + .4 && ax > ${f(2.35 * S)} && ax < ${f(3.05 * S)} && mx < .62 && sat < .42){ vec2 k = vec2(wp.z, wp.y + wp.z * ${f(TOP / P1)}) / .20, sc = vec2(.25, .125), a = vec2(k.x * .25, (3.25 + fract(k.y) * .5) / 4.); vec3 z = pow(textureGrad(zl, a, dFdx(k) * sc, dFdy(k) * sc).rgb, vec3(.4545)); float L = dot(pow(textureLod(map, vMapUv, 3.5).rgb, vec3(.4545)), vec3(.35, .45, .20)); c = z * (.30 + 1.0 * L); n = fn; gls = .5; gold = 0.; }
       // بلاط الرصيف وحلقة الساحة: يُعرف كل منهما بارتفاعه بالمليمتر، ويبقى ظل الصورة المخبوزة عليه
@@ -62,7 +69,7 @@ export function polished(map, { S, P1, TOP, CZ, lite, ...extra }){
       if (gls > 0.){ c = mix(c, dusk(normalize(r2)), Fr * gls * .72); float br = .55 + .75 * sn1(vec2(wp.x * 3.1, wp.z * 7.)); if (n.y > .5) c += vec3(1., .86, .60) * gls * (pow(nh, 1400.) * 2.6 + pow(nh, 160.) * .55 + pow(nl, 42.) * .30 * br + pow(nl, 420.) * .34 * br) * (1. + .8 * wet); }
       if (gold > .01){ vec3 rg = reflect(-dv, fn); rg.y = abs(rg.y) + .02; vec3 hs = h; hs.x *= .35; hs = normalize(hs); c = mix(c, c * (.62 + .85 * dusk(normalize(rg))) , gold * .8) + vec3(1., .80, .40) * gold * (pow(max(dot(normalize(fn + vec3(0., .75, 0.)), hs), 0.), 60.) * .75 + .10 * pow(1. - abs(dot(fn, dv)), 3.)); }
       vec3 fl = normalize(cross(dFdx(wp), dFdy(wp))); if (gls == 0.) c += vec3(.60, .46, .26) * .22 * max(dot(fn, md), 0.) * (.35 + c) * (.55 + pow(1. - max(dot(fn, dv), 0.), 2.));
-      c = mix(c, dusk(vec3(-dv.x, .03 + max(-dv.y, 0.), -dv.z)), (1. - exp(-max(ds - 25., 0.) * .0036)) * .85); outgoingLight = pow(max(c, 0.), vec3(2.2));\n#include <opaque_fragment>`).replace(/texture2DLodEXT/g, 'textureLod'); }; m.customProgramCacheKey = () => 'polished6' + !!lite; return m;
+      c = mix(c, dusk(vec3(-dv.x, .03 + max(-dv.y, 0.), -dv.z)), (1. - exp(-max(ds - 25., 0.) * .0036)) * .85); outgoingLight = pow(max(c, 0.), vec3(2.2));\n#include <opaque_fragment>`).replace(/texture2DLodEXT/g, 'textureLod'); }; m.customProgramCacheKey = () => 'polished7' + !!lite; return m;
 }
 
 /* ───── السلسبيل: ماء رقيق ينساب على الدرجة، ثم ينحني على حافتها ويسقط ستارًا، ويرغو حيث يقع ───── */
@@ -73,8 +80,8 @@ export function cascade({ S, P1, TOP, WL }){
   let L = 0; const len = prof.map((p, i) => i ? L += Math.hypot(p[0] - prof[i - 1][0], p[1] - prof[i - 1][1]) : 0);
   for (const s of [-1, 1]) for (let i = 0; i < STEPS; i++){ const z0 = P1 - dz * (i + 1), y0 = dy * (i + 1) - dy + .052 + dy * 0, b = P.length / 3, m = prof.length; for (let j = 0; j < m; j++) for (let k = 0; k <= nx; k++){ const u = k / nx, wob = prof[j][2] * .018 * Math.sin(u * 17 + i * 2.7 + s) + (prof[j][2] > .39 ? .012 * Math.sin(u * 31 + i * 5.1) : 0), a = prof[Math.max(0, j - 1)], c = prof[Math.min(m - 1, j + 1)], tz = c[0] - a[0], ty = c[1] - a[1], l = Math.hypot(tz, ty) || 1; P.push(s * (2.055 + .43 * u) * S, y0 + dy * 0 + prof[j][1], z0 + prof[j][0] + wob); N.push(0, tz / l, -ty / l); U.push(u + i * 1.37 + (s > 0 ? 9 : 0), len[j] - i * L, prof[j][2], u); RN.push(len[j]); if (j < m - 1 && k < nx){ const A = b + j * (nx + 1) + k; I.push(A, A + nx + 1, A + 1, A + 1, A + nx + 1, A + nx + 2); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(U, 4)); g.setAttribute('run', new THREE.Float32BufferAttribute(RN, 1)); g.setIndex(I);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: time, md: { value: MOON }, sunD: { value: SUN }, skyT: SKYT }, vertexShader: 'attribute vec4 q; attribute float run; varying float rn; varying vec4 u; varying vec3 w, n; uniform float t; void main(){ u = q; rn = run; n = normal; vec4 p = modelMatrix * vec4(position, 1.); p.z += q.z * .006 * sin(t * 9. + q.x * 23. + q.y * 30.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
-    fragmentShader: `varying float rn; varying vec4 u; varying vec3 w, n; uniform float t; uniform vec3 md; ${DUSK} ${NS} void main(){ vec3 e = normalize(cameraPosition - w); float fall = smoothstep(.12, .5, u.z), sp = mix(.55, 1.25, fall), y = u.y - t * sp;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...GRAIN, t: time, md: { value: MOON }, sunD: { value: SUN }, skyT: SKYT }, vertexShader: 'attribute vec4 q; attribute float run; varying float rn; varying vec4 u; varying vec3 w, n; uniform float t; void main(){ u = q; rn = run; n = normal; vec4 p = modelMatrix * vec4(position, 1.); p.z += q.z * .006 * sin(t * 9. + q.x * 23. + q.y * 30.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+    fragmentShader: `varying float rn; varying vec4 u; varying vec3 w, n; uniform float t; uniform vec3 md; ${DUSK} ${NT} ${NS} void main(){ vec3 e = normalize(cameraPosition - w); float fall = smoothstep(.12, .5, u.z), sp = mix(.55, 1.25, fall), y = u.y - t * sp;
       // خيوط الماء: طويلة مع الجريان، تتقطع وهي تسقط
       float s1 = sn1(vec2(u.x * 11., y * mix(7., 3.4, fall))), s2 = sn1(vec2(u.x * 27. + 3., y * mix(13., 6.5, fall))), s3 = sn1(vec2(u.x * 61., y * 11.)), st = s1 * .45 + s2 * .35 + s3 * .20; float hx = sn1(vec2(u.x * 11. + .35, y * mix(7., 3.4, fall))) - s1, hy = sn1(vec2(u.x * 11., y * mix(7., 3.4, fall) + .35)) - s1;
       vec3 m = normalize(n + vec3(hx, 0., 0.) * mix(.55, 1.1, fall) + vec3(0., n.z, -n.y) * hy * .45); float fr = .03 + .97 * pow(1. - max(dot(m, e), 0.), 4.); vec3 r = reflect(-e, m); r.y = abs(r.y) + .02; vec3 h = normalize(e + md);

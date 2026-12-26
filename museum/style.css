@@ -120,6 +120,7 @@ body.cinema .top,body.cinema .stagebar{display:none}
 #iris{--ir:150vmax;position:fixed;inset:0;z-index:60;pointer-events:none;visibility:hidden;display:grid;place-items:center;align-content:center;text-align:center;color:#fff;transition:--ir .6s var(--move),visibility 0s .6s;background:radial-gradient(circle at 50% 38%,transparent var(--ir),var(--night) calc(var(--ir) + 1.5px))}
 #iris.shut{--ir:0px;visibility:visible;pointer-events:auto;transition:--ir .6s var(--move)}
 #iris.now{transition:none}
+#iris.dry{--ir:60vmax;opacity:.004;pointer-events:none;transition:none} #iris.dry *{transition:none!important}
 #iris.shut.wide{--ir:150vmax;pointer-events:none;transition:--ir 1s cubic-bezier(.6,0,.5,1)}
 #iris .dot{position:absolute;left:50%;top:38%;width:18px;height:18px;margin:-9px;opacity:0;transform:scale(.4);transition:opacity .2s ease,transform .3s var(--ease)}
 #iris.shut .dot{opacity:1;transform:none;transition:opacity .2s ease .42s,transform .5s var(--ease) .42s;animation:glow 1.5s ease-in-out .9s infinite} #iris.wide .dot{opacity:0;transform:scale(6);transition:opacity .35s ease,transform .5s ease;animation:none}

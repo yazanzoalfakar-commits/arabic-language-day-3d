@@ -1,7 +1,8 @@
 // مسرح المتحف: واجهة «الضاد» والقمر نقطتها، ثم القاعات الأربع والنور يتبع الزائر من لوحة إلى لوحة.
 // الصور مرسومة في بلندر بطبقتين: ضوء السماء وضوء المصابيح، ويجمعهما الموقع فيشعل ويطفئ كما يشاء.
 import * as THREE from 'three';
-const V = new URL(import.meta.url).search, url = f => new URL('./' + f + V, import.meta.url).href;
+const V = '?v=20261224-2', url =          // نسخة الصور وحدها، ومثلها في سطر التحميل المسبق أول index.html
+  f => new URL('./' + f + V, import.meta.url).href;
 const TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const ease = { io: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: t => 1 - Math.pow(1 - t, 4), in: t => t * t * t };
 
@@ -13,18 +14,23 @@ export const HALLS = {
   scripts:   { id: 4, bays: 9,  kinds: 3, r: 10.35, y: 2.45, w: 3.1,  h: 2.75, exp: 1.05, sky: .95, lamp: 1.35, dim: .4, tint: [1, 1, 1], frame: 0x111111, plaque: '#14161F', mote: '#111111', water: 1 },
 };
 
-const DECODE = `vec3 dec(vec4 t){ vec3 x = min(pow(t.rgb, vec3(2.2)), vec3(.985)); return x / (1. - x); }
+const DECODE = `vec4 T2(sampler2D s, vec2 u){ return texture2D(s, vec2(u.x, 1. - u.y)); } vec3 dec(vec4 t){ vec3 x = min(pow(t.rgb, vec3(2.2)), vec3(.985)); return x / (1. - x); }
   vec3 film(vec3 x){ x = max(x, 0.); return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }`;
 
 export function createStage({ canvas, reduced = false, onSelect, onOpen, onMiss, onMove }){
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-  renderer.setClearColor(0x070b22, 1); renderer.toneMapping = THREE.NoToneMapping;
+  renderer.setClearColor(0x070b22, 1); renderer.toneMapping = THREE.NoToneMapping; renderer.debug.checkShaderErrors = /[?&]check\b/.test(location.search);          // سؤاله عن أخطاء الخامات يوقف الصورة: للفحص فقط
+  // الجوال قد يسترد ذاكرة الرسوم والصفحة في الخلفية، والصور تُحذف من الذاكرة بعد إرسالها: فتُفتح الصفحة من جديد في مكانها
+  canvas.addEventListener('webglcontextrestored', () => { try { if (Date.now() - (+sessionStorage.getItem('dad-gl') || 0) < 3e4) return; sessionStorage.setItem('dad-gl', Date.now()); location.reload(); } catch (_){} });
   const small = Math.min(innerWidth, innerHeight) < 700 || matchMedia('(pointer: coarse)').matches;
   let dpr = Math.min(devicePixelRatio || 1, small ? 2 : 1.75); renderer.setPixelRatio(dpr);
-  const loader = new THREE.TextureLoader();
-  const tex = (f, srgb) => new Promise((ok, no) => loader.load(url(f), t => { t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; ok(t); }, undefined, no));
+  // الصورة تُفك في الخلفية لا عند أول رسم، فلا تقف القاعة لحظة فتحها. تصل بلا قلب، والخامة تقرؤها مقلوبة (T2)
+  const bits = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status + ' ' + u); const b = await r.blob(); try { return await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch (_){ const im = new Image(), s = im.src = URL.createObjectURL(b); try { await im.decode(); } finally { URL.revokeObjectURL(s); } return im; } };          // المتصفح القديم يفكها كصورة عادية
+  const wrapT = (im, srgb) => { const t = new THREE.Texture(im); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; t.onUpdate = () => { im.close?.(); t.onUpdate = null; }; return t; };
+  const tex = async (f, srgb) => wrapT(await bits(url(f)), srgb), beat = () => new Promise(r => { const id = setTimeout(r, 90); requestAnimationFrame(() => { clearTimeout(id); r(); }); });
+  const send = async L => { for (const t of L){ renderer.initTexture(t); await beat(); } };          // إلى كرت الشاشة صورة في كل إطار
   const tries = async (f, s) => { for (let k = 0; ; k++) try { return await tex(f, s); } catch (e){ if (k > 2) throw e; await new Promise(r => setTimeout(r, 600 * (k + 1))); } };
   const L = small ? '-s' : '';
   const T = { v: 0 }, timers = new Set();
@@ -41,19 +47,19 @@ export function createStage({ canvas, reduced = false, onSelect, onOpen, onMiss,
     vec2 uv(vec2 p){ return vec2((p.x + X)/(2.*X), (p.y - Y0)/(Y1 - Y0)); }
     void main(){
       vec2 p = uC + q*vec2(uH*uA, uH), s = p; float below = smoothstep(Y0 + .03, Y0 - .03, p.y);
-      s.y = max(s.y, Y0 + .002); vec4 m = texture2D(uMask, uv(s));
+      s.y = max(s.y, Y0 + .002); vec4 m = T2(uMask, uv(s));
       // الماء يتموّج
       float d = clamp((-.045 - p.y)/.32, 0., 1.2), wv = (vn(vec2(p.x*26., p.y*150./(.35 + d) + uT*.55)) - .5) + .5*(vn(vec2(p.x*60. + 7., p.y*330./(.4 + d) - uT*.8)) - .5);
-      vec2 w = s + vec2(wv*.011*d, wv*.004*d); if (texture2D(uMask, uv(w)).r > .5 && m.r > .5) s = w;
-      vec2 u = clamp(uv(s), .0005, .9995); vec3 sk = dec(texture2D(uSky, u)), la = dec(texture2D(uLamp, u));
+      vec2 w = s + vec2(wv*.011*d, wv*.004*d); if (T2(uMask, uv(w)).r > .5 && m.r > .5) s = w;
+      vec2 u = clamp(uv(s), .0005, .9995); vec3 sk = dec(T2(uSky, u)), la = dec(T2(uLamp, u));
       vec2 gi = (u - vec2(.47, .42))/vec2(.18, .23); vec2 e = smoothstep(vec2(0.), vec2(.04), gi)*smoothstep(vec2(1.), vec2(.96), gi); float gz = e.x*e.y*smoothstep(.34, .2, uH);
-      if (gz > .001){ sk = mix(sk, dec(texture2D(uGS, gi)), gz); la = mix(la, dec(texture2D(uGL, gi)), gz); }
+      if (gz > .001){ sk = mix(sk, dec(T2(uGS, gi)), gz); la = mix(la, dec(T2(uGL, gi)), gz); }
       float sky = 1. - m.a; vec3 c = sk*(.78 + .34*uGlow); c = mix(vec3(dot(c, vec3(.25, .5, .25))), c, .86);
       // نجوم
       vec2 g = p*vec2(58.), id = floor(g); float h = hash(id); vec2 o = vec2(hash(id + 3.1), hash(id + 7.7))*.7 + .15; float st = step(.86, h)*pow(fract(h*57.), 1.6)*1.25*smoothstep(.062*(.5 + fract(h*31.)*.9), 0., length(fract(g) - o)); st *= (.55 + .45*sin(uT*(1. + h*2.) + h*40.))*smoothstep(.06, .34, p.y);
       c += st*vec3(.75, .85, 1.)*sky*.9;
       // القمر، وهالته، وانعكاسه
-      vec2 r = (p - uM.xy)/uM.z; float R = length(r); vec4 mo = texture2D(uMoon, clamp(r*.49 + .5, 0., 1.)); float disc = smoothstep(1.0, .97, R);
+      vec2 r = (p - uM.xy)/uM.z; float R = length(r); vec4 mo = T2(uMoon, clamp(r*.49 + .5, 0., 1.)); float disc = smoothstep(1.0, .97, R);
       c = mix(c, pow(mo.rgb, vec3(2.4))*vec3(1.0, 1.0, .95)*(.8 + .5*uGlow), disc*sky);
       c += vec3(.40, .52, .95)*(.07/(1. + R*R*.55) + .26*uGlow*exp(-R*.55))*(1. - disc)*sky*smoothstep(.02, .1, uM.y);
       float gl = exp(-pow((p.x - uM.x)/(.02 + .05*d), 2.))*smoothstep(-.17, -.30, p.y)*smoothstep(.45, .62, vn(vec2(p.x*34., p.y*210. + uT*.9)));
@@ -67,7 +73,7 @@ export function createStage({ canvas, reduced = false, onSelect, onOpen, onMiss,
     }` })));
   const MOON = { x: .0732, y: .334, r: .0345 }, DOOR = { x: .0732, y: .138 };
   let gateReady = null, view0 = { x: 0, y: .12, h: .4 };
-  function loadGate(){ return gateReady ||= Promise.all([tries('gate-sky.webp'), tries('gate-lamp.webp'), tries('door-sky.webp'), tries('door-lamp.webp'), tries('gate-mask.png'), tries('moon.webp')]).then(([a, b, c, d, e, f]) => { G.uSky.value = a; G.uLamp.value = b; G.uGS.value = c; G.uGL.value = d; G.uMask.value = e; G.uMoon.value = f; }); }
+  function loadGate(){ return gateReady ||= Promise.all([tries('gate-sky.webp'), tries('gate-lamp.webp'), tries('door-sky.webp'), tries('door-lamp.webp'), tries('gate-mask.png'), tries('moon.webp')]).then(async L => { await send(L); const [a, b, c, d, e, f] = L; G.uSky.value = a; G.uLamp.value = b; G.uGS.value = c; G.uGL.value = d; G.uMask.value = e; G.uMoon.value = f; renderer.compileAsync(hall, cam).catch(() => {}); }); }
   function gateLayout(){ const A = innerWidth / innerHeight; G.uA.value = A;
     // في العرض: الحرف في الوسط. وفي الطول: الحرف يملأ العرض، والعنوان تحته على الماء
     let h = Math.min(.395, .82 / A), y = .125, x = 0; if (A < 1.05){ h = .315 / A; y = .135 - (h - .3) * .34; x = -.02; } view0 = { x, y, h }; if (!entering){ G.uC.value.set(x, y); G.uH.value = h; } }
@@ -95,8 +101,8 @@ export function createStage({ canvas, reduced = false, onSelect, onOpen, onMiss,
       if (uWater > .5 && P.y < .02){ float n = length(P.xz); if (n < 9.0){ float k = smoothstep(9., 7.5, n); lon += (vn(P.xz*2.6 + uT*.22) - .5)*.010*k; lat += (vn(P.xz*3.4 - uT*.3) - .5)*.014*k; } }
       float b = floor(lon/uStep + .5), l = lon - b*uStep, n = floor(6.28319/uStep + .5), id = floor(mod(b + n*4. + .5, n)), v = floor(mod(id + .5, uK));
       float u = clamp((v*uStep + l + uStep*.5)/(uK*uStep), .0006, .9994);
-      vec3 sk, la; if (lat < .6981){ vec2 t = vec2(u, clamp((lat + .5934)/1.2915, .001, .999)); sk = dec(texture2D(tBS, t)); la = dec(texture2D(tBL, t)); }
-      else { vec2 t = vec2(u, clamp((lat - .6981)/.8727, .002, .998)); sk = dec(texture2D(tCS, t)); la = dec(texture2D(tCL, t)); }
+      vec3 sk, la; if (lat < .6981){ vec2 t = vec2(u, clamp((lat + .5934)/1.2915, .001, .999)); sk = dec(T2(tBS, t)); la = dec(T2(tBL, t)); }
+      else { vec2 t = vec2(u, clamp((lat - .6981)/.8727, .002, .998)); sk = dec(T2(tCS, t)); la = dec(T2(tCL, t)); }
       float a = abs(mod(lon + uYaw + 3.14159, 6.28319) - 3.14159)/uStep, w = mix(uDim*(1. - .6*uOpen), 1., 1. - smoothstep(.34, 1.05, a));
       w = mix(w, 1., smoothstep(.75, 1.1, lat)*.6);
       vec3 c = sk*uTint*uSkyOn*(1. - .55*uOpen) + la*uLampOn*w; c *= 1. - smoothstep(-.42, -.6, lat)*.9; c = mix(vec3(dot(c, vec3(.28, .52, .2))), c, .82);
@@ -110,15 +116,19 @@ export function createStage({ canvas, reduced = false, onSelect, onOpen, onMiss,
   const shadowT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.shadowColor = '#000'; x.shadowBlur = 24; x.shadowOffsetX = 200; x.fillStyle = '#000'; x.fillRect(-176, 24, 80, 80); return new THREE.CanvasTexture(c); })();
   const fadeT = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#000'); g.addColorStop(.35, '#111'); g.addColorStop(1, '#8a8a8a'); x.fillStyle = g; x.fillRect(0, 0, 4, 128); return new THREE.CanvasTexture(c); })();
   let H = null, items = [], pieces = [], N = 1, STEP = 1, key = null, cur = 0, texs = {};
-  const frameTex = {};
-  function blank(it, dark){ const c = document.createElement('canvas'); c.width = 320; c.height = 420; const x = c.getContext('2d'); x.fillStyle = dark ? '#171a2b' : '#1a2042'; x.fillRect(0, 0, 320, 420); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
-  function plaque(text, color, plate){ const c = document.createElement('canvas'); c.width = 768; c.height = 128; const x = c.getContext('2d'); x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = color; let f = 58; do { x.font = `600 ${f}px "El Messiri"`; f -= 2; } while (x.measureText(text).width > 740 && f > 26); if (plate){ const w = Math.min(760, x.measureText(text).width + 70); x.fillStyle = plate; x.beginPath(); x.roundRect(384 - w / 2, 14, w, 98, 12); x.fill(); x.fillStyle = color; } x.fillText(text, 384, 68); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+  let row = Promise.resolve();
+  // إطار فارغ واحد لكل القاعة حتى تصل صورها
+  const blanks = {}; function blank(dark){ return blanks[dark] ||= (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 4; const x = c.getContext('2d'); x.fillStyle = dark ? '#171a2b' : '#1a2042'; x.fillRect(0, 0, 4, 4); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(); }
+  // اسم المعروض يُكتب مرة ويبقى
+  const plates = new Map(), plaque = (...a) => { const k = a.join('|'); if (!plates.has(k)) plates.set(k, write(...a)); return plates.get(k); };
+  function write(text, color, plate){ const c = document.createElement('canvas'); c.width = 768; c.height = 128; const x = c.getContext('2d'); x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = color; let f = 58; do { x.font = `600 ${f}px "El Messiri"`; f -= 2; } while (x.measureText(text).width > 740 && f > 26); if (plate){ const w = Math.min(760, x.measureText(text).width + 70); x.fillStyle = plate; x.beginPath(); x.roundRect(384 - w / 2, 14, w, 98, 12); x.fill(); x.fillStyle = color; } x.fillText(text, 384, 68); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
   function build(k, list){
-    pieces.forEach(p => p.g.traverse(o => { if (o.material && o.material !== roomMat){ if (o.material.map && o.material.map !== shadowT) o.material.map.dispose(); o.material.dispose(); } })); arts.clear(); pieces = [];
+    pieces.forEach(p => p.g.traverse(o => { if (o.material && o.material !== roomMat){ if (o.material.map && o.material.map !== shadowT) o.material.map.dispose(); o.material.dispose();          // ما يبقى منها (الأسماء والإطار الفارغ) يُرسل من جديد عند الحاجة
+        } })); arts.clear(); pieces = [];
     H = HALLS[k]; items = list; N = list.length; STEP = TAU / H.bays; key = k;
     list.forEach((it, i) => {
       const a = i * STEP, g = new THREE.Group(); g.rotation.y = a; const f = new THREE.Group(); f.position.set(0, H.y, -H.r); g.add(f);
-      const M = o => new THREE.MeshBasicMaterial(o), sh = new THREE.Mesh(plane, M({ map: shadowT, transparent: true, opacity: k === 'scripts' ? .42 : .75, depthWrite: false })), fr = new THREE.Mesh(box, M({ color: H.frame })), pic = new THREE.Mesh(plane, M({ map: blank(it, k === 'scripts') })), rf = new THREE.Mesh(plane, M({ map: pic.material.map, transparent: true, alphaMap: fadeT, depthTest: false, depthWrite: false, opacity: k === 'scripts' ? .55 : .5 })), pl = new THREE.Mesh(plane, M({ map: plaque(it.short, H.plaque, H.plate), transparent: true, depthWrite: false }));
+      const M = o => new THREE.MeshBasicMaterial(o), sh = new THREE.Mesh(plane, M({ map: shadowT, transparent: true, opacity: k === 'scripts' ? .42 : .75, depthWrite: false })), fr = new THREE.Mesh(box, M({ color: H.frame })), pic = new THREE.Mesh(plane, M({ map: blank(k === 'scripts') })), rf = new THREE.Mesh(plane, M({ map: pic.material.map, transparent: true, alphaMap: fadeT, depthTest: false, depthWrite: false, opacity: k === 'scripts' ? .55 : .5 })), pl = new THREE.Mesh(plane, M({ map: plaque(it.short, H.plaque, H.plate), transparent: true, depthWrite: false }));
       sh.renderOrder = 1; fr.renderOrder = 2; pic.renderOrder = 3; pl.renderOrder = 3; rf.renderOrder = 1; f.add(sh, fr, pic, pl, rf); pic.userData.i = i; arts.add(g);
       const p = { g, f, sh, fr, pic, pl, rf, a, w: 1, h: 1, lit: 0 }; pieces.push(p); size(p, H.w * .8, Math.min(H.h, H.w * 1.05));
       if (it.imgEl) photo(i, it.imgEl);
@@ -128,7 +138,9 @@ export function createStage({ canvas, reduced = false, onSelect, onOpen, onMiss,
   function size(p, w, h){ p.w = w; p.h = h; const y = (H.h - h) * .06; p.pic.scale.set(w, h, 1); p.pic.position.set(0, y, .06); p.fr.scale.set(w + .1, h + .1, .1); p.fr.position.set(0, y, 0); p.sh.scale.set((w + .1) * 1.62, (h + .1) * 1.6, 1); p.sh.position.set(.04, y - .09, -.09);
     p.pl.scale.set(1.62, .27, 1); p.pl.position.set(0, y - h / 2 - .25, .02); p.rf.scale.set(w, h, 1); p.rf.scale.y = -h; p.rf.position.set(0, -2 * H.y - y, .06); }
   function photo(i, img){ const p = pieces[i]; if (!p) return; const r = img.width / img.height; let w = H.w, h = w / r; if (h > H.h){ h = H.h; w = h * r; } size(p, w, h);
-    const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; const old = p.pic.material.map; p.pic.material.map = p.rf.material.map = t; p.pic.material.needsUpdate = p.rf.material.needsUpdate = true; old.dispose(); p.born = T.v; }
+    const put = t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; const old = p.pic.material.map; p.pic.material.map = p.rf.material.map = t; if (!Object.values(blanks).includes(old)) old.dispose(); p.born = T.v; };
+    // تُفك في الخلفية وتُرسل واحدة بعد واحدة، فلا تتقطع الحركة والصور تصل
+    row = row.then(async () => { let t; try { const im = await createImageBitmap(await (await fetch(img.currentSrc || img.src)).blob(), { premultiplyAlpha: 'none' }); if (pieces[i] !== p){ im.close(); return; } t = new THREE.Texture(im); t.flipY = false; t.repeat.y = -1; t.offset.y = 1; t.onUpdate = () => { im.close(); t.onUpdate = null; }; } catch (_){ if (pieces[i] !== p) return; t = new THREE.Texture(img); } put(t); renderer.initTexture(t); await beat(); }); }
   // غبار مضيء، وكل ذرة منه حرف
   let dust = null; const AB = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
   function motes(k){
@@ -142,9 +154,11 @@ export function createStage({ canvas, reduced = false, onSelect, onOpen, onMiss,
     dust.material.map = t; dust.renderOrder = 5; dust.frustumCulled = false; hall.add(dust);
   }
   const name = (k, n) => `hall${HALLS[k].id}-${n}${n[0] === 'b' ? L : ''}.webp`, cache = {}; const want = k => cache[k] ||= Promise.all(['b-sky', 'b-lamp', 'c-sky', 'c-lamp'].map(n => tries(name(k, n)))).catch(e => { delete cache[k]; throw e; });
-  function release(){ for (const k in cache) if (k !== key) cache[k].then(a => a.forEach(t => t.dispose())); }   // تُفرَّغ من كرت الشاشة وتبقى في الذاكرة
+  function release(){ for (const k in cache) if (k !== key){ const c = cache[k]; delete cache[k]; c.then(a => a.forEach(t => { t.onUpdate?.(); t.dispose(); })).catch(() => {}); } }   // تُفرَّغ من كرت الشاشة، وملفاتها تبقى عند المتصفح
 
-  async function openHall(k, list, i = 0){ const t = await want(k); [U.tBS.value, U.tBL.value, U.tCS.value, U.tCL.value] = t; build(k, list); release(); cur = i; yaw = goal = i * STEP; vel = 0; mode = 'hall'; layout(); snap(); }
+  // تجهيز القاعة والزائر ما زال أمام البوابة: صورها وأسماؤها وخاماتها، قليلًا قليلًا
+  async function prep(k, list){ const t = await want(k); await send(t); const Q = HALLS[k]; for (const it of list){ plaque(it.short, Q.plaque, Q.plate); await beat(); await beat(); } await renderer.compileAsync(hall, cam).catch(() => {}); }
+  async function openHall(k, list, i = 0){ const t = await want(k); await send(t); [U.tBS.value, U.tBL.value, U.tCS.value, U.tCL.value] = t; build(k, list); release(); cur = i; yaw = goal = i * STEP; vel = 0; mode = 'hall'; layout(); snap(); }
   // دخول القاعة: النظر على القبة ثم ينزل إلى اللوحة الأولى
   function reveal(ms = 2600, flash = 0){ if (!H) return Promise.resolve(); if (reduced){ look.p = 0; U.uLampOn.value = H.lamp; U.uSkyOn.value = H.sky; U.uFade.value = 1; U.uFlash.value = 0; return Promise.resolve(); }
     const y0 = goal; U.uFade.value = 1; U.uSkyOn.value = H.sky;
@@ -199,7 +213,7 @@ export function createStage({ canvas, reduced = false, onSelect, onOpen, onMiss,
     frame(); renderer.render(hall, cam);
   }
   layout(); tick();
-  return { loadGate, rise, enter, openHall, reveal, want, photo, goTo, layout, tween, ease, file: (k, n) => url(name(k, n)),
+  return { loadGate, rise, enter, openHall, prep, reveal, want, photo, goTo, layout, tween, ease, file: (k, n) => url(name(k, n)),
     setPad(p){ Object.assign(pad, p); layout(); }, setOpen(v){ openTo = v ? 1 : 0; }, fade(v, ms = 400){ const a = U.uFade.value; return tween(ms, t => U.uFade.value = lerp(a, v, t)); },
     cinema(fn){ show = fn; mode = fn ? 'cine' : 'hall'; canvas.style.cursor = 'grab'; if (!fn) layout(); }, tries,
     leaveGate(){ mode = 'hall'; entering = false; }, get mode(){ return mode; }, get current(){ return cur; }, get count(){ return N; }, set paused(v){ paused = v; }, get paused(){ return paused; }, _: { U, G, cam, F, F1, hall, renderer, T, look, get yaw(){ return yaw; } } };

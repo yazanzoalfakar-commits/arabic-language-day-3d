@@ -2,7 +2,7 @@
 // الوحدة: سنتيمتر، والوجه نحو ‎+z، ويمينه نحو ‎-x
 import * as THREE from '../vendor/three/three.module.min.js';
 import { clamp, lerp, smooth, smin, smax, rng, ellipsoid, sphere, capsule, sculpt, geometry, hair, addMorphs, sheet } from './sculpt.js?v=20261225-1';
-import { gauss, EYE, MOUTH, eyeRing, MORPHS, trunk, makeArm, openHand, gripHand, GRIP, handSDF, handColor, canvasTex, speckle, threads, cloth, envTex, pores, detail, cyl, sculptAll, surfZ, ringAt, creep, rigArm, makeEyes, animate, loadBaked, morphFrom, shapeLids } from './mutanabbi-model.js?v=20261225-1';
+import { gauss, EYE, MOUTH, eyeRing, MORPHS, trunk, makeArm, openHand, gripHand, GRIP, handSDF, handColor, canvasTex, grainTex, speckle, threads, cloth, envTex, pores, detail, cyl, sculptAll, surfZ, ringAt, creep, rigArm, makeEyes, animate, loadBaked, morphFrom, shapeLids } from './mutanabbi-model.js?v=20261226-1';
 
 /* ═════════════ الرأس: وجه أصغر سنًا وأنحف ═════════════ */
 const HEAD = [0, 157, 2.5];
@@ -130,7 +130,7 @@ export async function buildImru(progress = () => {}, { light = false } = {}){
   const root = new THREE.Group(); root.scale.setScalar(.0098);
   const add = (parent, g, m, shadow = true) => { const o = new THREE.Mesh(g, m); o.castShadow = shadow; o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
   const R = rng(517), env = envTex(), V = (...a) => new THREE.Vector3(...a), std = o => new THREE.MeshStandardMaterial(o);
-  const weaveT = canvasTex(128, 128, threads(4), { data: true }), poreT = canvasTex(256, 256, pores, { data: true });
+  const { weaveT, poreT } = grainTex();
   const M = {
     skin: detail(std({ vertexColors: true, roughness: .5, envMap: env, envMapIntensity: .3 }), poreT, .22, .03, .09, true), face: detail(std({ vertexColors: true, roughness: .5, envMap: env, envMapIntensity: .3 }), poreT, .24, .032, .12, 'face'),
     beard: detail(std({ vertexColors: true, roughness: .85 }), poreT, .5, .1, 1.2),

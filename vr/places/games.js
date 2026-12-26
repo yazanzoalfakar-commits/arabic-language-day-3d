@@ -35,6 +35,8 @@ export function gamesPlace(){
   let discN = -1; function hud(){ const { g, c } = disc, W = c.width, r = W / 2 - 10, k = left / ROUND; g.clearRect(0, 0, W, W); g.fillStyle = '#f7e6c6'; g.beginPath(); g.arc(W / 2, W / 2, r, 0, TAU); g.fill(); g.fillStyle = k < .16 ? COL.coral : COL.saf; g.beginPath(); g.moveTo(W / 2, W / 2); g.arc(W / 2, W / 2, r, -Math.PI / 2 - TAU * k, -Math.PI / 2); g.fill(); g.fillStyle = COL.paper; g.beginPath(); g.arc(W / 2, W / 2, r * .70, 0, TAU); g.fill(); g.fillStyle = COL.ink; g.textAlign = 'center'; g.font = '700 104px "El Messiri"'; g.fillText(ar(points), W / 2, W / 2 + 34); disc.done(); }
   // طائران من السرب يحملان اللوح من طرفيه
   R.carry = (m, W = 0, HH = 0) => { if (!m){ for (let i = 0; i < 2; i++) if (carriers[i]){ carriers[i].free(); carriers[i] = null; } return; } for (let i = 0; i < 2; i++){ m.updateWorldMatrix(true, false); v.set((i ? -1 : 1) * W * .47, HH / 2 + .07, .02).applyMatrix4(m.matrixWorld); if (!carriers[i]){ const b = F.free(v, carriers[1 - i]); if (!b) continue; if (b.slot) b.slot.b = null; b.slot = null; carriers[i] = b; } carriers[i].go(v, 9, 9); } };
+  // طائر اللوح إذا احتاجته اللعبة يترك اللوح ويحمله غيره، وإلا بقي معلقًا باللوح ووقفت الجولة
+  R.spare = b => { const i = carriers.indexOf(b); if (i >= 0) carriers[i] = null; };
 
   /* ── المحطات ── */
   function sign(k){ const s = signs[k], G = S.find(x => x.key === k), b = best.get(k); s.base(COL.paper, G.color); const y = b ? 0 : 32; s.text(G.title, 150 + y, 128, G.color); s.text(G.sub, 232 + y, 54, COL.ink, '500 PX "IBM Plex Sans Arabic"'); if (b) s.text(`أعلى رقم هنا ${ar(b)}`, 306, 42, '#8a6a4c', '500 PX "IBM Plex Sans Arabic"'); s.done(); }
