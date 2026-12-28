@@ -4,7 +4,7 @@ import bpy, bmesh, math, random, json, os, sys
 import numpy as np
 from mathutils import Vector, Matrix, noise
 HERE = os.path.dirname(os.path.abspath(__file__)); pi = math.pi
-RIBS, NS, NT, R0, HGT, SPAN, THICK = 15, 26, 8, 1.0, .30, math.radians(74), .016
+RIBS, NS, NT, R0, HGT, SPAN, THICK = 15, 30, 11, 1.0, .30, math.radians(74), .016
 
 def smooth(a, b, x): t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
 def point(s, k):
@@ -13,7 +13,7 @@ def point(s, k):
     r = R0 * (1 - .10 * abs(k) ** 3.2) * (1 + .030 * rib * smooth(.75, 1, s)); q = s ** .93
     x, y = r * q * math.sin(th) * (1 + .06 * (1 - s)), -r * q * math.cos(th)
     d = HGT * (max(0, math.sin(pi * s ** .62)) ** .80) * (1 - .55 * abs(k) ** 2.6) * (.82 + .18 * (1 - s))    # انتفاخ المصراع، أعمقه قرب المفصل
-    band = .0035 * math.sin(s ** 1.35 * 58) * smooth(.12, .4, s) + .006 * noise.noise(Vector((x * 5, y * 5, 3)))
+    band = (.0030 * math.sin(s ** 1.35 * 58) + .0045 * max(0, math.sin(s ** 1.5 * 23 + .8)) ** 6) * smooth(.12, .4, s) + .006 * noise.noise(Vector((x * 5, y * 5, 3)))
     return Vector((x, y, -d - rib * (.004 + .024 * s ** 1.15) - band))
 
 def valve():
@@ -73,11 +73,19 @@ def uvnode(nt, su, sv):
 def m_in(nt, b):                                                         # عرق اللؤلؤ: عاجي في الوسط، وردي وبنفسجي نحو الحافة
     v, s = uvnode(nt, 1, 1); g = ramp(nt, s, [(0, hexc('#d9a7a0')), (.18, hexc('#f3dccf')), (.55, hexc('#f7ecdf')), (.82, hexc('#efc9c4')), (.95, hexc('#c98fb0')), (1, hexc('#8d5f8f'))])
     v2, _ = uvnode(nt, 3, 26); w = noise_n(nt, 3.5, 5, v2, .6); c = mix(nt, g, hexc('#dfe9f2'), ramp(nt, w, [(.45, (0, 0, 0)), (.75, (.55, .55, .55))])); nt.links.new(c, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .28
-def m_out(nt, b):                                                        # الظاهر: أحزمة نمو رملية ومرجانية، وكلس في الأخاديد
-    v2, s = uvnode(nt, 5, 1); w = nt.nodes.new('ShaderNodeMath'); w.operation = 'ADD'; n = nt.nodes.new('ShaderNodeMath'); n.operation = 'MULTIPLY'; n.inputs[1].default_value = .09; nt.links.new(noise_n(nt, 5, 5), n.inputs[0]); nt.links.new(s, w.inputs[0]); nt.links.new(n.outputs[0], w.inputs[1])
-    g = ramp(nt, w.outputs[0], [(.05, hexc('#f1dcc4')), (.24, hexc('#e6a98a')), (.36, hexc('#f4e2cd')), (.52, hexc('#d9826b')), (.62, hexc('#f0cdb0')), (.78, hexc('#c96a60')), (.90, hexc('#f3dcc6')), (1, hexc('#b8566a'))])
-    c = mix(nt, g, hexc('#fff3e2'), ramp(nt, noise_n(nt, 34, 6), [(.52, (0, 0, 0)), (.72, (.6, .6, .6))])); nt.links.new(c, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .62
-    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .35; bp.inputs['Distance'].default_value = .01; nt.links.new(noise_n(nt, 60, 5), bp.inputs['Height']); nt.links.new(bp.outputs[0], b.inputs['Normal'])
+def m_out(nt, b):                                                        # الظاهر: أحزمة نمو مرجانية، وخطوط سنوية دقيقة، وكلس أبيض على تيجان الأضلاع
+    v2, s = uvnode(nt, 26, 3); L = nt.links.new
+    def op(kind, x, y, z=None):
+        n = nt.nodes.new('ShaderNodeMath'); n.operation = kind
+        for k, v in enumerate((x, y, z)):
+            if v is None: continue
+            if hasattr(v, 'is_output'): L(v, n.inputs[k])
+            else: n.inputs[k].default_value = v
+        return n.outputs[0]
+    w = op('MULTIPLY_ADD', noise_n(nt, 3.2, 5, v2), .055, s); w = op('MULTIPLY_ADD', noise_n(nt, 3, 3), .05, w)
+    g = ramp(nt, w, [(.12, hexc('#f3e3cd')), (.27, hexc('#e9a987')), (.36, hexc('#f7ead8')), (.50, hexc('#df7f66')), (.58, hexc('#f4d6bb')), (.71, hexc('#cf6a5e')), (.80, hexc('#f6e2cd')), (.93, hexc('#c9586a')), (1, hexc('#8e3c66'))])
+    lines = op('MULTIPLY', op('POWER', op('ABSOLUTE', op('SINE', op('MULTIPLY', w, 62), 0), 0), 6), .55); c = mix(nt, g, hexc('#a8544a'), lines, 'MIX')
+    c = mix(nt, c, hexc('#fffaf0'), ramp(nt, noise_n(nt, 42, 8), [(.53, (0, 0, 0)), (.74, (.42, .42, .42))])); c = mix(nt, c, hexc('#7b5a52'), ramp(nt, noise_n(nt, 95, 6), [(.60, (0, 0, 0)), (.74, (.55, .55, .55))])); L(c, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .6
 
 def pearl():
     """لؤلؤة نصف قطرها ١٧ سم، والضاد منحوتة على وجهها نحو الزائر"""
@@ -144,7 +152,7 @@ if __name__ == '__main__':
             for m in lo.data.materials: n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = im; m.node_tree.nodes.active = n
             C['pearl'].hide_render = C['dad'].hide_render = True; snap(lo, kind, spp, 'IMAGE_TEXTURES'); q = np.empty(N * N * 4, 'f'); im.pixels.foreach_get(q); R[kind] = q.reshape(N, N, 4)[..., :3]
         c = np.clip(R['DIFFUSE'] * (.30 + .70 * np.clip(R['AO'], 0, 1) ** 1.25), 0, 1); c = np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055)
-        im = bpy.data.images.new('out', N, N); im.pixels.foreach_set(np.dstack([c, np.ones((N, N), 'f')]).astype('f').ravel()); im.update(); im.file_format = 'WEBP'; im.save(filepath=os.path.join(out, 'shell.webp'), quality=88)
+        im = bpy.data.images.new('out', N, N); im.pixels.foreach_set(np.dstack([c, np.ones((N, N), 'f')]).astype('f').ravel()); im.update(); im.file_format = 'WEBP'; im.save(filepath=os.path.join(out, 'sadafa.webp'), quality=92)
         # المرجان والحصى: لون في كل نقطة
         L = []; dg = bpy.context.evaluated_depsgraph_get()
         for o in C['rest']: me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); k = bpy.data.objects.new(o.name + '_b', me); k.matrix_world = o.matrix_world; S.collection.objects.link(k); L.append(k); o.hide_render = True
@@ -159,6 +167,6 @@ if __name__ == '__main__':
         def vc(nt, b): q = nt.nodes.new('ShaderNodeVertexColor'); q.layer_name = 'Color'; nt.links.new(q.outputs[0], b.inputs['Base Color'])      # المصدّر لا يكتب ألوان النقاط إلا إن استعملتها خامة
         reef.data.materials.append(mat('MAT_Reef', vc))
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'shell.blend'), compress=True, copy=True)
-        bpy.ops.object.select_all(action='DESELECT'); [k.select_set(True) for k in (lo, C['pearl'], C['dad'], reef)]; f = os.path.join(out, 'shell.glb')
+        bpy.ops.object.select_all(action='DESELECT'); [k.select_set(True) for k in (lo, C['pearl'], C['dad'], reef)]; f = os.path.join(out, 'sadafa.glb')
         bpy.ops.export_scene.gltf(filepath=f, export_format='GLB', use_selection=True, export_yup=True, export_normals=True, export_texcoords=True, export_vertex_color='MATERIAL', export_materials='EXPORT', export_animations=False)
-        print('BAKED', os.path.getsize(f) // 1024, 'KB', os.path.getsize(os.path.join(out, 'shell.webp')) // 1024, 'KB', {k.name: (len(k.data.vertices), sum(len(p.vertices) - 2 for p in k.data.polygons)) for k in (lo, C['pearl'], C['dad'], reef)})
+        print('BAKED', os.path.getsize(f) // 1024, 'KB', os.path.getsize(os.path.join(out, 'sadafa.webp')) // 1024, 'KB', {k.name: (len(k.data.vertices), sum(len(p.vertices) - 2 for p in k.data.polygons)) for k in (lo, C['pearl'], C['dad'], reef)})

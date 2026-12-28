@@ -49,7 +49,7 @@ export function gatePlace(){
       root.add(glows([[0, Y(15.55), Z(1.3), 1]], { size: 6.5, power: .20, color: '#ffd89a' }), mist(api.headset)); spray = drops(); root.add(spray.m);
       zoo = await life({ ground: water.ground, WL, splash: (x, z, k, big) => { spray.burst(x, z, WL, big ? 40 + 30 * k | 0 : 10, 2.7 * k, .45 * k); water.hit(x, z, k, .5 + k); if (big) api.audio.burst?.(null, { f: 1100, q: .5, g: .05 * k, d: .5 }); } }); root.add(zoo.group); this.zoo = zoo; lens = createLens(); this.lens = lens; if (api.headset || api.renderer.xr.enabled){ visor = createVisor({ renderer: api.renderer, scene: api.scene, camera: api.camera, sun: MOON }); visor.hide = v => sun.pause(v); this.visor = visor; }
       // أول ما يُفتح المتحف فقط: كل ما بُني يصير عالمًا يُخفى حتى تنفتح الصدفة
-      if (this.from === '' && !api.inside){ const world = new THREE.Group(); world.name = 'العالم'; world.add(...root.children); root.add(world); intro = await opening({ api, spawn: this.spawn, world, sounds: A => this.sounds(A) }); root.add(intro.group); }
+      if (this.from === '' && !api.inside){ const world = new THREE.Group(); world.name = 'العالم'; world.add(...root.children); root.add(world); intro = await opening({ api, spawn: this.spawn, water: water.under, world, sounds: A => this.sounds(A) }); root.add(intro.group); }
     },
     // نظارة تعبت: انعكاس أصغر
     ease(){ if (water) water.soft = true; },
@@ -58,7 +58,7 @@ export function gatePlace(){
     begin(){ intro?.begin(); }, skip(){ intro?.finish(true); }, get intro(){ return intro; }, hud(){ return intro?.active && intro.state !== 'land' ? [['تخطَّ المقدمة', () => intro.finish(true)]] : []; }, prime(v){ if (!intro) return; intro.prime(v); ready = v; if (v){ this.update(.016, time.value, kit3.player, kit3); lens?.render(renderer3); } },          // البحر والعدسة يعملان مرة وراء الستارة، فلا تقف الصورة لحظة الخروج إلى السماء
     async settle(){ if (visor) visor.G.visible = true; if (!renderer3.xr.isPresenting) await lens?.warm(renderer3); },
     post(renderer){ if (!intro?.below) lens?.render(renderer); },
-    update(dt, t, P, api){ if (!water) return; if (!ready) intro?.update(dt, t, P); if (intro?.below && !ready) return; const h = P.head; water.update(api.xr, dt); lens.update(dt); sun.update(dt, api.camera, api.xr); visor?.update(dt, api.xr); const wet = k => api.xr ? visor?.wet(k) : lens.wet(k);
+    update(dt, t, P, api){ if (!water) return; if (!ready) intro?.update(dt, t, P); if (intro?.below && !ready){ water.still(); return; } const h = P.head; water.update(api.xr, dt); lens.update(dt); sun.update(dt, api.camera, api.xr); visor?.update(dt, api.xr); const wet = k => api.xr ? visor?.wet(k) : lens.wet(k);
       const near = Math.abs(h.x) < 3 && h.z < 3.4 && h.y > TOP - .5, to = near || this.hot ? 1 : 0; vel += ((to - open) * 7 - vel * 4.8) * dt; open = clamp(open + vel * dt); op.value = open; for (const q of this.leaves) q.rotation.y = -q.userData.s * open * 1.5; if (to && !heard && open > .02){ heard = true; api.audio.open(); } if (!to && open < .02) heard = false;
       zoo.update(dt, t, h);
       // أول موجة كبيرة تصل بعد ثوانٍ من الدخول، ثم مجموعة كل ٢٦ ثانية. ترتطم بالساحة فترش، ويصل رذاذها إلى الوجه
