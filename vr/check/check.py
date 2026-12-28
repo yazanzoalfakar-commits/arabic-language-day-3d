@@ -17,7 +17,7 @@ JS_PLACE = '''async () => {
   if (pl.complete) r.boards = pl.complete();
   P.enter(pl, s); return r; }'''
 def flat(pg, base):
-    out = {}; pg.goto(base + '/vr/#gate'); pg.wait_for_function('window.museum && museum.key && !museum.busy', timeout=180000); pg.evaluate('museum.enter()'); first = None
+    out = {}; pg.goto(base + '/vr/#gate'); pg.wait_for_function('window.museum && museum.key && !museum.busy', timeout=180000); pg.evaluate('museum.enter(); museum.place.skip()'); first = None
     for k in WANT:
         if k != 'gate': pg.evaluate('k => museum.travel(k)', k); pg.wait_for_function('k => museum.key === k && !museum.busy', arg=k, timeout=180000)
         pg.evaluate('museum.player.freeze(true)'); pg.wait_for_timeout(1500)

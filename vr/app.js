@@ -36,7 +36,7 @@ const player = createPlayer({ renderer, scene, camera, canvas, audio, act, menu,
 const inside = parent !== window && new URLSearchParams(location.search).get('in') === 'museum', tell = (m, x) => parent.postMessage({ museum: m, ...x }, location.origin);
 if (inside) addEventListener('message', e => { if (e.origin === location.origin && e.source === parent && e.data?.museum === 'go') travel(e.data.to); });
 let now = null, root = null, busy = false, key = '', entered = false, note = null;
-const api = { audio, player, renderer, scene, camera, travel, headset, strong, modest: small || headset && !strong, small, near, read: it => { if (!renderer.xr.isPresenting) sheet(it.a); }, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, get xr(){ return renderer.xr.isPresenting; },
+const api = { inside, audio, player, renderer, scene, camera, travel, headset, strong, modest: small || headset && !strong, small, near, read: it => { if (!renderer.xr.isPresenting) sheet(it.a); }, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, get xr(){ return renderer.xr.isPresenting; },
   // الصور الثقيلة تُرسل إلى كرت الشاشة واحدة واحدة، لا دفعة واحدة
   upload(t){ return (queue = queue.then(async () => { renderer.initTexture(t); await pause(30); })); } };
 let queue = Promise.resolve();
@@ -59,7 +59,7 @@ async function open(k, from){
 }
 // كل شيء يُرسم مرة وراء الستارة، حتى ما كان خلف الزائر، فلا تقف الصورة عند أول التفات
 let cull = null;          // تختار الأقواس الظاهرة في كل إطار
-async function warm(g){ const L = []; g.traverse(o => { if (o.geometry && o.frustumCulled){ o.frustumCulled = false; L.push(o); } }); for (let i = 0; i < 2; i++) await frameDone(); for (const o of L) o.frustumCulled = true; cull = root === g ? ringCull(g) : null; await frameDone(); }
+async function warm(g){ now?.prime?.(true); const L = []; g.traverse(o => { if (o.geometry && o.frustumCulled){ o.frustumCulled = false; L.push(o); } }); for (let i = 0; i < 2; i++) await frameDone(); for (const o of L) o.frustumCulled = true; now?.prime?.(false); cull = root === g ? ringCull(g) : null; await frameDone(); }
 // ما قد يزوره بعدها يُنزَّل ملفًا بعد ملف، ولا يُرسل إلى كرت الشاشة
 const seen = new Set(); async function ahead(k){ if (!PLACES[k] || seen.has(k) || k === key) return; seen.add(k); const p = PLACES[k](); for (const f of p.files || []){ while (busy) await pause(400); await grab(f + V).catch(() => {}); await pause(80); } p.ahead?.(); }
 async function travel(k, opt = {}){
@@ -135,9 +135,9 @@ const Q = { load(){ try { return Math.min(2, +localStorage.getItem('dad-xr-ease'
 async function startXR(){
   audio.unlock(); try {
     const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: apple ? ['local-floor'] : ['local-floor', 'bounded-floor', 'hand-tracking', 'layers'] });
-    s.addEventListener('visibilitychange', () => { const h = s.visibilityState === 'hidden'; audio.pause(h); now?.hide?.(h); }); s.addEventListener('end', () => { closeMenu(); now?.reset?.(); player.session(false); setTimeout(() => { size(); if (now) player.enter(now, { ...now.spawn }); player.fade(0); }, 60); });
+    s.addEventListener('visibilitychange', () => { const h = s.visibilityState === 'hidden'; audio.pause(h); now?.hide?.(h); }); s.addEventListener('end', () => { closeMenu(); now?.reset?.(); now?.skip?.(); player.session(false); setTimeout(() => { size(); if (now) player.enter(now, { ...now.spawn }); player.fade(0); }, 60); });
     player.fade(1); renderer.xr.setFramebufferScaleFactor(Q.scale(s)); await renderer.xr.setSession(s); Q.begin(); try { const f = s.supportedFrameRates; if (f?.length) await s.updateTargetFrameRate([...f].includes(72) ? 72 : Math.max(...f)); } catch (_){}
-    renderer.xr.getReferenceSpace()?.addEventListener('reset', () => { player.measure(); }); $('read').hidden = true; sheet(null); enter(); await pause(350); if (now && !busy){ player.freeze(true); try { player.enter(now, now.spawn); await warm(root); } finally { player.freeze(false); } } player.fade(0); readyMenu();
+    renderer.xr.getReferenceSpace()?.addEventListener('reset', () => { player.measure(); }); $('read').hidden = true; sheet(null); enter(); await pause(350); if (now && !busy){ player.freeze(true); try { now.begin?.(); player.enter(now, now.spawn); await warm(root); } finally { player.freeze(false); } } player.fade(0); readyMenu();
   } catch (e){ console.warn('xr', e); fail('تعذّر بدء جلسة النظارة. افتح الصفحة في متصفح النظارة عبر رابط https أو localhost.'); player.fade(0); }
 }
 $('go-vr').onclick = $('vr2').onclick = startXR;

@@ -9,20 +9,21 @@ import { life } from '../life.js';
 import { grove, SHADE } from '../palms.js';
 import { polished, cascade } from '../stairs.js';
 import { createLens } from '../lens.js';
+import { opening } from '../shell.js';
 
 // مقاس بلندر: المبنى عند س=5.7، وسطح الرصيف عند -4.95. يُصغَّر إلى 0.8 ويوضع أول الدرج عند الصفر. القيم نفسها في blender/vr/gate3.py
 const S = .8, AX = 5.7, Y0 = -4.95, WL = (-5.2 - Y0) * S; const X = x => (x - AX) * S, Y = z => (z - Y0) * S, Z = y => -y * S;
 const P1 = Z(-15.6), P2 = Z(0), P3 = Z(2.15), TOP = Y(2.66), CZ = Z(-36), CR = 2.72, HY = 3.37, DW = 3.3, DOORZ = Z(HY);
 export function gatePlace(){
-  let water = null, zoo = null, wood = null, marbleM = null, lens = null, visor = null, sun = null, spray = null, open = 0, vel = 0, heard = false, calm = 0, started = false, seen = -1, renderer3 = null; const op = { value: 0 };
+  let water = null, zoo = null, wood = null, marbleM = null, lens = null, visor = null, sun = null, spray = null, intro = null, ready = false, kit3 = null, open = 0, vel = 0, heard = false, calm = 0, started = false, seen = -1, renderer3 = null; const op = { value: 0 };
   return { key: 'gate', title: 'متحف الضاد', next: ['lobby'], files: ['assets/building.glb', ...['mus', 'step', 'land'].map(a => `assets/building-${a}.webp`), 'assets/sea.bin', 'assets/sea.json', 'assets/life.json', 'assets/gate-view.webp', 'assets/clouds.webp'], spawn: { x: 0, z: 28.2, yaw: innerWidth < innerHeight ? .18 : .16, pitch: .12 }      // النظر أول الدخول: الضاد كلها ونقطتها، والشمس عن يسارها
     ,
     arrive(from){ return from === 'lobby' ? { x: 0, z: P2 + .7, yaw: Math.PI, pitch: -.05 } : this.spawn; },
-    walk(x, z){ const a = Math.abs(x);
+    walk(x, z){ if (intro?.below) return intro.walk(x, z); const a = Math.abs(x);
       if (Math.hypot(x, z - CZ) < CR) return 0; if (z <= CZ && z > P1 && a < 1.42) return 0; if (a < 6 && z <= P1 && z > P2) return a < 1.5 ? clamp((P1 - z) / (P1 - P2)) * TOP : null; if (a < 6 && z <= P2 && z > P3) return a < 1.55 ? TOP : null;
       return null; },
     base: (x, z) => z < P2 + .5 && Math.abs(x) < 6 ? TOP - 2 : WL, surface: () => 'marble',
-    async build(root, api){ renderer3 = api.renderer;
+    async build(root, api){ renderer3 = api.renderer; kit3 = api;
       const [m, a, st, b, lat, view, cl] = await Promise.all([model('building'), texture('assets/building-mus.webp'), texture('assets/building-step.webp'), texture('assets/building-land.webp'), texture('assets/girih.webp', { srgb: false }), texture('assets/gate-view.webp', { flip: true }), texture('assets/clouds.webp', { mips: false })]); cl.wrapS = THREE.RepeatWrapping; CLOUD.value = cl;
       const W = new THREE.Group(); W.scale.setScalar(S); W.position.set(-AX * S, -Y0 * S, 0); W.name = 'المبنى'; root.add(W); const solid = [], up = y => [new THREE.Plane(new THREE.Vector3(0, 1, 0), y)], cut = [new THREE.Plane(new THREE.Vector3(0, -1, 0), WL + .03)], R = new THREE.Group(); R.name = 'انعكاس'; R.scale.set(S, -S, S); R.position.set(-AX * S, 2 * WL + Y0 * S, 0); root.add(R);
       water = await sea({ S, AX, WL, renderer: api.renderer, camera: api.camera, rig: api.player.rig, moonDir: MOON, mirrored: R, lite: api.modest }); this.water = water;
@@ -47,24 +48,28 @@ export function gatePlace(){
       const L = []; for (const i of [0, 2, 4, 6, 8]){ const f = i / 8, y = -15.6 * f, z = 3.26 + (-4.3 - 3.26) * f; for (const s of [-1, 1]) L.push([X(AX + s * 2.78), Y(z + .45), Z(y - .1), 1.1]); } for (const y of [-20.1, -25.9, -31.7]) for (const s of [-1, 1]) L.push([X(AX + s * 1.8), Y(-4.95 + .4), Z(y), .9]); for (const s of [-1, 1]) L.push([X(AX + s * 2.52), TOP + 3.3, Z(2.49), 1.5]); L.push([0, TOP + 3.7, Z(2.8), 1.7]); for (let i = 0; i < 9; i++){ const t = -Math.PI * .5 - 1.95 + 3.9 * i / 8; L.push([3.74 * S * Math.cos(t), .5, CZ - 3.74 * S * Math.sin(t), .7]); } if (!api.headset) root.add(glows(L, { size: .55, power: .05 }));          // نهار: دفء بسيط حول الفوانيس لا وهج
       root.add(glows([[0, Y(15.55), Z(1.3), 1]], { size: 6.5, power: .20, color: '#ffd89a' }), mist(api.headset)); spray = drops(); root.add(spray.m);
       zoo = await life({ ground: water.ground, WL, splash: (x, z, k, big) => { spray.burst(x, z, WL, big ? 40 + 30 * k | 0 : 10, 2.7 * k, .45 * k); water.hit(x, z, k, .5 + k); if (big) api.audio.burst?.(null, { f: 1100, q: .5, g: .05 * k, d: .5 }); } }); root.add(zoo.group); this.zoo = zoo; lens = createLens(); this.lens = lens; if (api.headset || api.renderer.xr.enabled){ visor = createVisor({ renderer: api.renderer, scene: api.scene, camera: api.camera, sun: MOON }); visor.hide = v => sun.pause(v); this.visor = visor; }
+      // أول ما يُفتح المتحف فقط: كل ما بُني يصير عالمًا يُخفى حتى تنفتح الصدفة
+      if (this.from === '' && !api.inside){ const world = new THREE.Group(); world.name = 'العالم'; world.add(...root.children); root.add(world); intro = await opening({ api, spawn: this.spawn, world, sounds: A => this.sounds(A) }); root.add(intro.group); }
     },
     // نظارة تعبت: انعكاس أصغر
     ease(){ if (water) water.soft = true; },
-    targets(){ return this.doorMeshes; },
+    targets(){ return intro?.active ? intro.targets : this.doorMeshes; },
+    // البداية: تُعاد مع أول لبس للنظارة، وتُنهى إن خرج منها أو تخطاها
+    begin(){ intro?.begin(); }, skip(){ intro?.finish(true); }, get intro(){ return intro; }, hud(){ return intro?.active && intro.state !== 'land' ? [['تخطَّ المقدمة', () => intro.finish(true)]] : []; }, prime(v){ if (!intro) return; intro.prime(v); ready = v; if (v){ this.update(.016, time.value, kit3.player, kit3); lens?.render(renderer3); } },          // البحر والعدسة يعملان مرة وراء الستارة، فلا تقف الصورة لحظة الخروج إلى السماء
     async settle(){ if (visor) visor.G.visible = true; if (!renderer3.xr.isPresenting) await lens?.warm(renderer3); },
-    post(renderer){ lens?.render(renderer); },
-    update(dt, t, P, api){ if (!water) return; const h = P.head; water.update(api.xr, dt); lens.update(dt); sun.update(dt, api.camera, api.xr); visor?.update(dt, api.xr); const wet = k => api.xr ? visor?.wet(k) : lens.wet(k);
+    post(renderer){ if (!intro?.below) lens?.render(renderer); },
+    update(dt, t, P, api){ if (!water) return; if (!ready) intro?.update(dt, t, P); if (intro?.below && !ready) return; const h = P.head; water.update(api.xr, dt); lens.update(dt); sun.update(dt, api.camera, api.xr); visor?.update(dt, api.xr); const wet = k => api.xr ? visor?.wet(k) : lens.wet(k);
       const near = Math.abs(h.x) < 3 && h.z < 3.4 && h.y > TOP - .5, to = near || this.hot ? 1 : 0; vel += ((to - open) * 7 - vel * 4.8) * dt; open = clamp(open + vel * dt); op.value = open; for (const q of this.leaves) q.rotation.y = -q.userData.s * open * 1.5; if (to && !heard && open > .02){ heard = true; api.audio.open(); } if (!to && open < .02) heard = false;
       zoo.update(dt, t, h);
       // أول موجة كبيرة تصل بعد ثوانٍ من الدخول، ثم مجموعة كل ٢٦ ثانية. ترتطم بالساحة فترش، ويصل رذاذها إلى الوجه
-      if (!started && !P.frozen){ started = true; water.aim(0, CZ + 3.2, 4.5); }
+      if (!started && !P.frozen && !intro?.active){ started = true; water.aim(0, CZ + 3.2, 4.5); }
       calm -= dt; const on = Math.hypot(h.x, h.z - CZ) < CR + .6, e = water.wave(0, CZ + 3.2), ce = Math.cos(e.f), near2 = clamp(1 - Math.max(0, CZ - 1.5 - h.z) / 15);
       if (ce > .9 && calm < 0){ calm = 2.6; const k = clamp((e.g - .72) / .7); if (k > .02){ for (let i = 0; i < 5 + 9 * k; i++){ const a = Math.random() * Math.PI, x = Math.cos(a) * 3.2, z = CZ + Math.sin(a) * 3.2; spray.burst(x, z, WL + .12, 16 + 34 * k, 1.7 + 3.4 * k, .38, x * .12 - Math.cos(a) * .4, -1.0 - 1.9 * k); water.hit(x, z, .9, 1.4); } api.audio.burst?.(null, { f: 520, q: .35, g: (.10 + .34 * k) * near2, d: 1.5 }); setTimeout(() => api.audio.burst?.(null, { f: 2600, q: .4, g: (.04 + .12 * k) * near2, d: 2.2 }), 420); if (k > .45 && near2 > .55) wet((.30 + .35 * k) * near2); } }          // قطرات قليلة مع الموجة الكبيرة القريبة وحدها
       if (visor) visor.near = near2 > .4; spray.update(dt, h, () => { if (lens.amount > .05 && !api.xr) lens.wet(lens.amount + .03); }); },
     // البحر من أمامك: هدير عميق مع كل موجة (٥٫٢ ثانية)، وفوقه هسهسة الزبد وهو يذوب، ونسيم، ونورس بعيد، وصفير الدلافين
-    sounds(A){ A.bed({ freq: 170, q: .5, gain: .34, rate: .192, sway: .9, pos: [0, 0, 44], ref: 9 }); A.bed({ freq: 480, q: .3, gain: .62, rate: .192, sway: .88, pos: [-9, 0, 42], ref: 8 }); A.bed({ freq: 520, q: .3, gain: .62, rate: .285, sway: .85, pos: [12, 0, 41], ref: 8 }); A.bed({ freq: 3200, q: .35, gain: .16, rate: .192, sway: .8, pos: [0, 0, 36], ref: 6 }); A.bed({ freq: 300, q: .4, gain: .06, rate: .07, sway: .85 }); A.bed({ freq: 1300, q: .8, gain: .018, rate: .05, sway: .95 }); A.bed({ freq: 900, q: .5, gain: .10, rate: .3, sway: .5, pos: [-3, -.2, 26], ref: 1.5 }); for (const s of [-1, 1]) A.bed({ freq: 1500, q: .5, gain: .16, rate: .8, sway: .2, pos: [s * 1.8, .4, 12], ref: 1.2 }); for (const y of [-20, -31]) A.crackle([1.4, .4, -y * S], .05);
+    sounds(A){ if (intro?.below) return intro.sounds(A); A.bed({ freq: 170, q: .5, gain: .34, rate: .192, sway: .9, pos: [0, 0, 44], ref: 9 }); A.bed({ freq: 480, q: .3, gain: .62, rate: .192, sway: .88, pos: [-9, 0, 42], ref: 8 }); A.bed({ freq: 520, q: .3, gain: .62, rate: .285, sway: .85, pos: [12, 0, 41], ref: 8 }); A.bed({ freq: 3200, q: .35, gain: .16, rate: .192, sway: .8, pos: [0, 0, 36], ref: 6 }); A.bed({ freq: 300, q: .4, gain: .06, rate: .07, sway: .85 }); A.bed({ freq: 1300, q: .8, gain: .018, rate: .05, sway: .95 }); A.bed({ freq: 900, q: .5, gain: .10, rate: .3, sway: .5, pos: [-3, -.2, 26], ref: 1.5 }); for (const s of [-1, 1]) A.bed({ freq: 1500, q: .5, gain: .16, rate: .8, sway: .2, pos: [s * 1.8, .4, 12], ref: 1.2 }); for (const y of [-20, -31]) A.crackle([1.4, .4, -y * S], .05);
       A.every(9, 24, o => { const n = 2 + Math.random() * 3 | 0; for (let i = 0; i < n; i++) A.tone(o, { f: 1500 + Math.random() * 220, g: .030, d: .28, bend: .66, delay: i * .36, echo: .7 }); }, () => [-14 + Math.random() * 28, 11, 34 + Math.random() * 14]); A.every(7, 16, o => { for (let i = 0; i < 2 + Math.random() * 3; i++) A.tone(o, { f: 3400 + Math.random() * 2200, g: .016, d: .20, bend: 1.7, delay: i * .22, echo: .5 }); }, () => [Math.random() * 24 - 12, 0, 46]); A.hum([82.4, 123.5], .008); },
-    dispose(){ CLOUD.value?.dispose(); CLOUD.value = null; marbleM?.userData.free(); marbleM = null; wood?.dispose(); water?.dispose(); lens?.dispose(); visor?.dispose(); sun?.dispose(); water = wood = zoo = lens = visor = sun = spray = null; }
+    dispose(){ intro?.dispose(); intro = null; CLOUD.value?.dispose(); CLOUD.value = null; marbleM?.userData.free(); marbleM = null; wood?.dispose(); water?.dispose(); lens?.dispose(); visor?.dispose(); sun?.dispose(); water = wood = zoo = lens = visor = sun = spray = null; }
   };
 }
 // سجادة الترحيب أمام الباب، على أرض المدخل نفسها
