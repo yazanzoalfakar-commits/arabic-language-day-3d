@@ -48,8 +48,8 @@ async function brew(){
   const all = [], cut = new Map(); scene.traverse(o => { if (!o.material) return; const n = [o.material].flat()[0]?.clippingPlanes?.length || 0; if (n) (cut.get(n) || cut.set(n, []).get(n)).push(o); }); const held = [...cut.values()].flat().map(o => [o, o.material]); held.forEach(([o]) => { o.material = null; }); all.push(renderer.compileAsync(scene, camera)); held.forEach(([o, m]) => { o.material = m; });
   for (const [n, L] of cut){ planes(n); const G = new THREE.Group(); G.children = L; all.push(renderer.compileAsync(G, camera, scene)); planes(0); G.children = []; } await Promise.all(all);
 }
-async function open(k, from){
-  const place = PLACES[k](), g = new THREE.Group(); g.name = 'مكان:' + k; g.visible = false; place.from = from;
+async function open(k, from, home){
+  const place = PLACES[k](), g = new THREE.Group(); g.name = 'مكان:' + k; g.visible = false; place.from = from; place.fresh = !!home || from === '';
   await place.build(g, api); place.doorMeshes = (place.doors || []).flatMap(d => [d.userData.mesh, ...(d.userData.plate ? [d.userData.plate] : [])]);
   scene.add(g); g.updateMatrixWorld(true);
   // التجهيز وراء الستارة: الخامات والصور والأشكال كلها تصل إلى كرت الشاشة قبل أن يرى الزائر شيئًا
@@ -67,7 +67,7 @@ async function travel(k, opt = {}){
   try {
     const t0 = performance.now(); await player.fade(1); slow = setTimeout(() => { say('جارٍ فتح المكان…'); }, 700); audio.clear();
     if (now){ cull = null; player.leave(); now.dispose?.(); free(root); now = root = null; renderer.renderLists.dispose(); }           // تُحرَّر القاعة السابقة قبل تحميل التالية
-    const { place, g } = await open(k, from); now = place; root = g; key = k; size(); const s = opt.spawn || opt.home && place.spawn || place.arrive?.(from) || place.spawn; player.enter(place, s); await place.settle?.(); await warm(g);
+    const { place, g } = await open(k, from, opt.home); now = place; root = g; key = k; size(); const s = opt.spawn || opt.home && place.spawn || place.arrive?.(from) || place.spawn; player.enter(place, s); await place.settle?.(); await warm(g);
     clearTimeout(slow); say(''); document.title = `${place.title} · متحف الضاد`; $('where').textContent = place.title; $('home').hidden = k === 'lobby' || k === 'gate'; document.body.dataset.place = k; history.replaceState(null, '', '#' + k);
     if (entered) place.sounds?.(audio); place.after?.(api); player.freeze(!entered); busy = false; ready(); if (renderer.xr.isPresenting) Q.begin(); api.took = performance.now() - t0; await player.fade(0); place.shown?.(api); if (inside){ enter(); tell('ready', { key: k }); }
     if (place.next?.length) setTimeout(async () => { for (const n of place.next) if (now === place) await ahead(n); }, 2500);
@@ -113,7 +113,8 @@ function menu(){
   menuG.position.copy(player.head).addScaledVector(player.dir.setY(0).normalize(), 1.35); menuG.position.y = player.head.y - .12; menuG.lookAt(player.head.x, menuG.position.y, player.head.z); scene.add(menuG);
 }
 // أول المتحف: الساحة على البحر، من أي مكان كان الزائر
-async function start(){ if (busy) return; if (key !== 'gate') return travel('gate', { home: true }); player.freeze(true); await player.fade(1); player.enter(now, now.spawn); player.freeze(false); player.fade(0); }
+// البداية من الصدفة دائمًا: تُعاد في مكانها إن كانت مبنية، وإلا فُتحت الساحة من جديد بها
+async function start(){ if (busy) return; if (key !== 'gate' || !now.intro) return travel('gate', { home: true }); player.freeze(true); await player.fade(1); now.begin(); player.enter(now, now.spawn); player.freeze(false); player.fade(0); }
 function setSound(v){ audio.unlock(); audio.set(v); $('sound').setAttribute('aria-pressed', v); now?.muted?.(!v); }
 $('sound').setAttribute('aria-pressed', audio.on); $('sound').onclick = () => setSound(!audio.on); $('home').onclick = () => { audio.unlock(); travel('lobby'); };
 
@@ -165,7 +166,7 @@ function frame(stamp){
   if (xr && entered && !busy) Q.tick(raw);
   if (!xr && entered && !busy && dt < .049){ avg += (raw - avg) * .03; if (++n > 120 && avg > 1 / 32 && ratio > 1){ ratio = Math.max(1, ratio - .25); size(); n = 0; avg = 1 / 60; } }
 }
-const v3 = new THREE.Vector3(); export const app = { get place(){ return now; }, get root(){ return root; }, get key(){ return key; }, get busy(){ return busy; }, get menu(){ return menuG; }, get took(){ return api.took; }, player, renderer, scene, camera, travel, stats, quality: Q, start, menuOpen: menu, audio, enter, startXR, PLACES, THREE };
+const v3 = new THREE.Vector3(); export const app = { get place(){ return now; }, get root(){ return root; }, get key(){ return key; }, get busy(){ return busy; }, get menu(){ return menuG; }, get took(){ return api.took; }, openMenu: menu, player, renderer, scene, camera, travel, stats, quality: Q, start, menuOpen: menu, audio, enter, startXR, PLACES, THREE };
 
 (async () => {
   if (!renderer.getContext()){ fail('متصفحك لا يدعم العرض ثلاثي الأبعاد.'); return; }
