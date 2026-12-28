@@ -22,7 +22,7 @@ export function hallPlace(key){
       if (H.gain) for (const q of Object.values(mat)) q.color.setScalar(H.gain);
       for (let v = 0; v < H.kinds; v++){ const src = m['bay' + v], at = []; for (let i = 0; i < H.bays; i++) if (i % H.kinds === v) at.push(i); const I = new THREE.InstancedMesh(src.geometry, mat[A[Math.floor(v * A.length / H.kinds)]], at.length), M = new THREE.Matrix4(); I.name = 'أقواس' + v; at.forEach((i, j) => I.setMatrixAt(j, M.makeRotationY(-i * step))); I.computeBoundingSphere(); hall.add(I); solid.push(I); }
       if (!H.open){ m.room.material = mat.room; m.room.name = 'قبة'; hall.add(m.room); solid.push(m.room); }
-      pieces = hang(root, H.list, H, { bays: H.bays, k: S, standR: H.stand[0] * S, standX: H.stand[1] * S });
+      pieces = hang(root, H.list, H, { bays: H.bays, k: S, standR: H.stand[0] * S, standX: H.stand[1] * S, face: H.stand[0] * S - 2.4 });
       if (core){ m.center.material = mat.center; hall.add(m.center); }
       if (!H.solid){ const g = gloss(10.9 * S, { color: H.floor, base: H.gloss * 1.6, rough: H.water ? 0 : .35 }); root.add(g);
       mirror(hall, solid); mirror(root, pieces.reflect); }
@@ -37,7 +37,7 @@ export function hallPlace(key){
     // إن انقطع الاتصال بويكيميديا أُعيدت المحاولة
     after(api, n = 0){ const me = pieces; me.load(api.upload).catch(e => { if (me.dead) return; if (n < 4) return setTimeout(() => { if (!me.dead) this.after(api, n + 1); }, 2500 * (n + 1)); console.warn('تعذّر تحميل الصور من ويكيميديا', e.message); }); },
     targets(){ return [...pieces.items.map(i => i.pic), ...this.doorMeshes, ...(pieces.B.visible ? [pieces.board] : [])]; },
-    update(dt, t, P, api){ const a = P.pointing; const it = a?.kind === 'exhibit' ? a.it : a?.kind === 'board' || P.aimed?.object === pieces.board ? pieces.shown : pieces.nearest(P.head, P.dir) || (this.hold && Math.hypot(P.head.x - this.hold.pos.x, P.head.z - this.hold.pos.z) < 3.2 ? this.hold : null); this.hold = it; pieces.show(it || null); pieces.update(dt, P.head); api.near(it || null); },
+    update(dt, t, P, api){ const it = pieces.pick(P, 4, 5.5); pieces.update(dt, P.head); api.near(it || null); },
     sounds(A){
       if (key === 'scripts'){ A.hum([174.6, 261.6, 349.2], .009); A.bed({ freq: 700, q: .3, gain: .014 }); A.every(6, 15, o => { for (let i = 0; i < 3; i++) setTimeout(() => A.burst(o, { f: 2600 + i * 500, q: 3, g: .05, d: .2 }), i * 230); }, () => { const a = Math.random() * TAU; return [Math.sin(a) * 7, 1.6, Math.cos(a) * 7]; }); } },
     dispose(){ if (pieces) pieces.dead = true; pieces = null; }
